@@ -829,6 +829,10 @@
                                         </Border>
                                     </StackPanel>
                                 </RadioButton>
+                                <RadioButton GroupName="TopicTab" Classes="topicTab" IsChecked="{Binding IsTopicTabDay, Mode=TwoWay}" ToolTip.Tip="{Binding L[TipTopicTabDay]}"
+                                             IsVisible="{Binding HasDayTab}">
+                                    <TextBlock Text="{Binding L[TopicTabDay]}" />
+                                </RadioButton>
                                 <RadioButton GroupName="TopicTab" Classes="topicTab" IsChecked="{Binding IsTopicTabSummary, Mode=TwoWay}" ToolTip.Tip="{Binding L[TipTopicTabSummary]}"
                                              IsVisible="{Binding HasGroupTabs}">
                                     <StackPanel Orientation="Horizontal">
@@ -1154,6 +1158,112 @@
                                                    Text="{Binding TasksEmptyHint}"
                                                    IsVisible="{Binding !HasTaskItems}" />
                                     </Panel>
+                                </Border>
+                            </Grid>
+                        </Border>
+
+                        <!-- «Итоги дня» (on «Все встречи»): one summary of a day's meetings, ‹ › go through the days (MainViewModel.DayDigest.cs). -->
+                        <Border Grid.Row="2"
+                                Margin="0,16,0,0"
+                                Padding="24,16,16,14"
+                                CornerRadius="16"
+                                Background="{DynamicResource EchoSurfaceBrush}"
+                                BorderBrush="{DynamicResource EchoBorderBrush}"
+                                BorderThickness="1"
+                                IsVisible="{Binding ShowDayPanel}">
+                            <Grid RowDefinitions="Auto,Auto,*">
+                                <Grid ColumnDefinitions="Auto,*,Auto">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button Classes="ghost"
+                                                Width="34"
+                                                Height="34"
+                                                Padding="0"
+                                                FontSize="18"
+                                                HorizontalContentAlignment="Center"
+                                                VerticalContentAlignment="Center"
+                                                Command="{Binding PreviousDigestDayCommand}"
+                                                ToolTip.Tip="{Binding L[TipDayPrevious]}"
+                                                Content="‹" />
+                                        <Button Classes="ghost"
+                                                Width="34"
+                                                Height="34"
+                                                Margin="2,0,12,0"
+                                                Padding="0"
+                                                FontSize="18"
+                                                HorizontalContentAlignment="Center"
+                                                VerticalContentAlignment="Center"
+                                                Command="{Binding NextDigestDayCommand}"
+                                                ToolTip.Tip="{Binding L[TipDayNext]}"
+                                                Content="›" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock FontSize="18"
+                                                   FontWeight="ExtraBold"
+                                                   Foreground="{DynamicResource EchoTextBrush}"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   Text="{Binding DigestDayTitle}" />
+                                        <StackPanel Margin="0,3,0,0" Orientation="Horizontal">
+                                            <controls:EchoThinkingDots Margin="0,0,8,0" VerticalAlignment="Center" IsVisible="{Binding IsDayDigestBusy}" />
+                                            <TextBlock Classes="staleStatus"
+                                                       Classes.stale="{Binding IsDayDigestOutdated}"
+                                                       FontSize="13"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       Text="{Binding DayDigestStatus}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button Height="34"
+                                                Padding="16,0"
+                                                Command="{Binding MakeDayDigestCommand}"
+                                                ToolTip.Tip="{Binding L[TipDayDigestMake]}"
+                                                Content="{Binding MakeDayDigestText}" />
+                                        <Button Height="34"
+                                                Margin="8,0,0,0"
+                                                Padding="14,0"
+                                                Command="{Binding CopyDayDigestCommand}"
+                                                ToolTip.Tip="{Binding L[TipCopyDayDigest]}"
+                                                Content="{Binding L[CopyText]}" />
+                                    </StackPanel>
+                                </Grid>
+                                <!-- The day's meetings; a click opens one. -->
+                                <ItemsControl Grid.Row="1"
+                                              Margin="0,10,0,0"
+                                              ItemsSource="{Binding DayMeetings}"
+                                              IsVisible="{Binding HasDayMeetings}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Button Classes="chip"
+                                                    Margin="0,0,6,6"
+                                                    MaxWidth="320"
+                                                    Command="{Binding $parent[Window].DataContext.OpenTaskMeetingCommand}"
+                                                    CommandParameter="{Binding}"
+                                                    ToolTip.Tip="{Binding $parent[Window].DataContext.L[TipOpenTaskMeeting]}">
+                                                <TextBlock TextTrimming="CharacterEllipsis" Text="{Binding TimeAndTitle}" />
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Border Grid.Row="2" Margin="0,8,0,0" BorderBrush="{DynamicResource EchoBorderBrush}" BorderThickness="0,1,0,0">
+                                    <Grid Margin="0,12,0,0">
+                                        <controls:MarkdownDocumentView Markdown="{Binding DayDigestText}"
+                                                                       IsVisible="{Binding HasDayDigest}" />
+                                        <TextBlock MaxWidth="480"
+                                                   Margin="0,40,0,0"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Top"
+                                                   TextAlignment="Center"
+                                                   TextWrapping="Wrap"
+                                                   FontSize="14"
+                                                   LineHeight="21"
+                                                   Foreground="{DynamicResource EchoMutedBrush}"
+                                                   Text="{Binding DayDigestEmptyHint}"
+                                                   IsVisible="{Binding !HasDayDigest}" />
+                                    </Grid>
                                 </Border>
                             </Grid>
                         </Border>
@@ -1520,8 +1630,8 @@
                                              TextWrapping="Wrap"
                                              ScrollViewer.VerticalScrollBarVisibility="Auto"
                                              VerticalContentAlignment="Center"
-                                             Watermark="{Binding L[TopicAskPlaceholder]}"
-                                             ToolTip.Tip="{Binding L[TipTopicAskBox]}"
+                                             Watermark="{Binding AskPlaceholderText}"
+                                             ToolTip.Tip="{Binding AskBoxTipText}"
                                              Text="{Binding TopicQuestionText}" />
                                     <Button Grid.Column="1"
                                             Classes="accent"
@@ -1531,7 +1641,7 @@
                                             VerticalAlignment="Bottom"
                                             FontSize="14"
                                             Command="{Binding AskTopicCommand}"
-                                            ToolTip.Tip="{Binding L[TipTopicAsk]}"
+                                            ToolTip.Tip="{Binding AskTipText}"
                                             Content="{Binding L[TopicAsk]}" />
                                 </Grid>
                             </Border>
@@ -1590,19 +1700,19 @@
                                            FontSize="22"
                                            FontWeight="ExtraBold"
                                            Foreground="{DynamicResource EchoTextBrush}"
-                                           Text="{Binding L[QuestionsEmptyTitle]}" />
+                                           Text="{Binding QuestionsEmptyTitleText}" />
                                 <TextBlock Margin="0,8,0,18"
                                            TextAlignment="Center"
                                            TextWrapping="Wrap"
                                            FontSize="14"
                                            LineHeight="21"
                                            Foreground="{DynamicResource EchoMutedBrush}"
-                                           Text="{Binding L[QuestionsEmptyHint]}" />
+                                           Text="{Binding QuestionsEmptyHintText}" />
                                 <WrapPanel HorizontalAlignment="Center">
-                                    <Button Classes="chip" Command="{Binding AskTopicSuggestionCommand}" CommandParameter="{Binding L[QuestionSuggestion1]}" Content="{Binding L[QuestionSuggestion1]}" />
-                                    <Button Classes="chip" Command="{Binding AskTopicSuggestionCommand}" CommandParameter="{Binding L[QuestionSuggestion2]}" Content="{Binding L[QuestionSuggestion2]}" />
-                                    <Button Classes="chip" Command="{Binding AskTopicSuggestionCommand}" CommandParameter="{Binding L[QuestionSuggestion3]}" Content="{Binding L[QuestionSuggestion3]}" />
-                                    <Button Classes="chip" Command="{Binding AskTopicSuggestionCommand}" CommandParameter="{Binding L[QuestionSuggestion4]}" Content="{Binding L[QuestionSuggestion4]}" />
+                                    <Button Classes="chip" Command="{Binding AskTopicSuggestionCommand}" CommandParameter="{Binding QuestionSuggestion1Text}" Content="{Binding QuestionSuggestion1Text}" />
+                                    <Button Classes="chip" Command="{Binding AskTopicSuggestionCommand}" CommandParameter="{Binding QuestionSuggestion2Text}" Content="{Binding QuestionSuggestion2Text}" />
+                                    <Button Classes="chip" Command="{Binding AskTopicSuggestionCommand}" CommandParameter="{Binding QuestionSuggestion3Text}" Content="{Binding QuestionSuggestion3Text}" />
+                                    <Button Classes="chip" Command="{Binding AskTopicSuggestionCommand}" CommandParameter="{Binding QuestionSuggestion4Text}" Content="{Binding QuestionSuggestion4Text}" />
                                 </WrapPanel>
                             </StackPanel>
 

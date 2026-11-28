@@ -92,19 +92,25 @@ public partial class MainViewModel
     public bool IsTopicTabGraph { get => ShownTopicTab == TopicTabGraph; set { if (value) TopicTab = TopicTabGraph; } }
 
     /// <summary>
-    /// The page shown on the right: the chosen tab when the selected list has it, else the meetings. A group has every
-    /// tab; «Все встречи» and «Без группы» have «Встречи» and «Задачи».
+    /// The page shown on the right: the chosen tab when the selected list has it, else the meetings. A group has its
+    /// tabs, «Все встречи» has «Встречи», «Задачи», «Итоги дня» and «Вопросы», «Без группы» «Встречи» and «Задачи».
     /// </summary>
     public string ShownTopicTab => IsTabAvailable(TopicTab) ? TopicTab : TopicTabSessions;
 
     /// <summary>The tabs of a group only («Сводка», «База знаний», «Граф», «Как помогать»).</summary>
     public bool HasGroupTabs => IsTopicSelected;
 
+    /// <summary>«Вопросы»: about a group, or about every meeting on «Все встречи» (MainViewModel.History.cs).</summary>
     public bool HasQuestionsTab => IsTabAvailable(TopicTabQuestions);
+
+    /// <summary>«Итоги дня»: on «Все встречи» only (MainViewModel.DayDigest.cs).</summary>
+    public bool HasDayTab => IsTabAvailable(TopicTabDay);
 
     private bool IsTabAvailable(string tab) => tab switch
     {
         TopicTabSessions or TopicTabTasks => true,
+        TopicTabQuestions => IsTopicSelected || IsAllMeetingsSelected,
+        TopicTabDay => IsAllMeetingsSelected,
         _ => IsTopicSelected
     };
 
@@ -115,7 +121,7 @@ public partial class MainViewModel
     public bool ShowGraphPanel => ShownTopicTab == TopicTabGraph;
 
     public int KnowledgeSourcesCount => SelectedTopic?.Sources.Count ?? 0;
-    public int TopicQuestionsCount => SelectedTopic?.Questions.Count ?? 0;
+    public int TopicQuestionsCount => CurrentQuestions?.Count ?? 0;
 
     public KnowledgeItemViewModel? SelectedKnowledgeItem
     {
@@ -447,7 +453,9 @@ public partial class MainViewModel
         }
     }
 
-    private bool CanAskTopic => SelectedTopic != null && !IsTopicQuestionBusy && TopicHasMaterial(SelectedTopic);
+    private bool CanAskTopic => !IsTopicQuestionBusy && (SelectedTopic != null
+        ? TopicHasMaterial(SelectedTopic)
+        : IsAllMeetingsSelected && CompletedSessions.Count > 0);
 
     private bool TopicHasMaterial(SessionTopic? topic) =>
         topic != null && ((_selectedTopicItem?.SessionCount ?? 0) > 0 || topic.Sources.Any(s => s.ParsedAt != null));
@@ -464,6 +472,9 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(ShownTopicTab));
         OnPropertyChanged(nameof(HasGroupTabs));
         OnPropertyChanged(nameof(HasQuestionsTab));
+        OnPropertyChanged(nameof(HasDayTab));
+        OnPropertyChanged(nameof(IsTopicTabDay));
+        OnPropertyChanged(nameof(ShowDayPanel));
         OnPropertyChanged(nameof(ShowTasksPanel));
         OnPropertyChanged(nameof(ShowSessionsPanel));
         OnPropertyChanged(nameof(ShowMeetingsPanel));
@@ -477,18 +488,26 @@ public partial class MainViewModel
             OnPropertyChanged(nameof(IsGraphStale));
         }
 
+        OnQuestionsScopeChanged();
         RefreshTasks();
+        RefreshDayDigest();
     }
 
     /// <summary>Selected topic changed, or its sessions or sources did.</summary>
     private void OnTopicWorkspaceChanged()
     {
+        // The questions of the group, or of «Все встречи»; built again when the list they belong to changes.
+        if (!ReferenceEquals(_questionItemsOwner, CurrentQuestions))
+        {
+            _questionItemsOwner = CurrentQuestions;
+            RebuildQuestionItems();
+        }
+
         if (_knowledgeItemsTopicId != SelectedTopic?.Id)
         {
             _knowledgeItemsTopicId = SelectedTopic?.Id;
             LoadTopicMeetingStyle();
             RebuildKnowledgeItems();
-            RebuildQuestionItems();
             LoadGraph();
         }
         else
@@ -518,6 +537,7 @@ public partial class MainViewModel
     }
 
     private string? _knowledgeItemsTopicId;
+    private List<TopicQuestionEntry>? _questionItemsOwner;
 
     private void RebuildKnowledgeItems()
     {
@@ -1273,7 +1293,7 @@ public partial class MainViewModel
         _isQuestionSelectionMode = false;
         OnPropertyChanged(nameof(IsQuestionSelectionMode));
         QuestionItems.Clear();
-        IEnumerable<TopicQuestionEntry> entries = SelectedTopic?.Questions ?? [];
+        IEnumerable<TopicQuestionEntry> entries = CurrentQuestions ?? [];
         foreach (TopicQuestionEntry entry in entries.Reverse())
         {
             QuestionItems.Add(NewQuestionItem(entry, expanded: QuestionItems.Count == 0));
@@ -1323,8 +1343,9 @@ public partial class MainViewModel
     private void RemoveQuestions(IReadOnlyList<TopicQuestionItemViewModel> items)
     {
         SessionTopic? topic = SelectedTopic;
+        List<TopicQuestionEntry>? questions = CurrentQuestions;
         List<TopicQuestionItemViewModel> removable = items.Where(i => !i.IsPending).ToList();
-        if (topic == null || removable.Count == 0)
+        if (questions == null || removable.Count == 0)
         {
             return;
         }
@@ -1340,20 +1361,32 @@ public partial class MainViewModel
 
         foreach (TopicQuestionItemViewModel item in removable)
         {
-            topic.Questions.Remove(item.Entry);
+            questions.Remove(item.Entry);
             QuestionItems.Remove(item);
         }
 
-        if (topic.Questions.Count == 0)
+        if (questions.Count == 0)
         {
-            // 1.0.1 kept the last answer separately; it must not come back as a question.
-            topic.LastQuestion = string.Empty;
-            topic.LastAnswer = string.Empty;
-            topic.LastAnswerAt = null;
+            if (topic != null)
+            {
+                // 1.0.1 kept the last answer separately; it must not come back as a question.
+                topic.LastQuestion = string.Empty;
+                topic.LastAnswer = string.Empty;
+                topic.LastAnswerAt = null;
+            }
+
             IsQuestionSelectionMode = false;
         }
 
-        SaveTopics();
+        if (topic != null)
+        {
+            SaveTopics();
+        }
+        else
+        {
+            SaveHome();
+        }
+
         OnQuestionItemsChanged();
         AppendLog($"[topics] Removed {removable.Count} question(s).");
         ShowFeedback(string.Format(L["QuestionsRemovedFeedback"], removable.Count));
@@ -1368,6 +1401,12 @@ public partial class MainViewModel
     /// <summary>Asks about the topic; the answer is built from the sessions and documents themselves, so it is current.</summary>
     private async Task AskTopicAsync(string questionText)
     {
+        if (SelectedTopic == null)
+        {
+            await AskHistoryAsync(questionText);
+            return;
+        }
+
         SessionTopic? topic = SelectedTopic;
         string question = questionText.Trim();
         if (topic == null || IsTopicQuestionBusy || question.Length == 0)

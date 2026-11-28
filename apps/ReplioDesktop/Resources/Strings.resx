@@ -1350,4 +1350,31 @@
   <data name="TipTaskDone" xml:space="preserve"><value>Mark as done</value></data>
   <data name="TipOpenTaskMeeting" xml:space="preserve"><value>Open the meeting</value></data>
   <data name="TipCopyTasks" xml:space="preserve"><value>Copy the open tasks as a list</value></data>
+  <data name="TopicTabDay" xml:space="preserve"><value>Day summary</value></data>
+  <data name="TipTopicTabDay" xml:space="preserve"><value>One summary of all the day's meetings: decisions, tasks and promises, open questions</value></data>
+  <data name="DayToday" xml:space="preserve"><value>Today</value></data>
+  <data name="DayYesterday" xml:space="preserve"><value>Yesterday</value></data>
+  <data name="DayDigestMake" xml:space="preserve"><value>Make day summary</value></data>
+  <data name="DayDigestRemake" xml:space="preserve"><value>Update summary</value></data>
+  <data name="DayDigestBusy" xml:space="preserve"><value>Making the day summary…</value></data>
+  <data name="DayNoMeetings" xml:space="preserve"><value>No meetings this day</value></data>
+  <data name="DayMeetingsCount" xml:space="preserve"><value>Meetings: {0}</value></data>
+  <data name="DayDigestOutdated" xml:space="preserve"><value>the day's meetings changed, update the summary</value></data>
+  <data name="DayDigestMadeAt" xml:space="preserve"><value>made at {0}</value></data>
+  <data name="DayDigestMadeOn" xml:space="preserve"><value>made on {0}</value></data>
+  <data name="DayDigestHint" xml:space="preserve"><value>Press «Make day summary»: Replio brings all the day's meetings into one summary — the main points, decisions, who promised what and what is still open.</value></data>
+  <data name="DayNoMeetingsHint" xml:space="preserve"><value>There were no meetings this day. Use the arrows to go to days with meetings.</value></data>
+  <data name="TipDayPrevious" xml:space="preserve"><value>Previous day with meetings</value></data>
+  <data name="TipDayNext" xml:space="preserve"><value>Next day with meetings</value></data>
+  <data name="TipDayDigestMake" xml:space="preserve"><value>Bring all the day's meetings into one summary</value></data>
+  <data name="TipCopyDayDigest" xml:space="preserve"><value>Copy the day summary</value></data>
+  <data name="HistoryQuestionsEmptyTitle" xml:space="preserve"><value>Ask about all meetings</value></data>
+  <data name="HistoryQuestionsEmptyHint" xml:space="preserve"><value>The answer is looked for in every meeting recorded: Replio finds the ones that match the question's words and dates and names the meeting each fact comes from.</value></data>
+  <data name="HistoryAskPlaceholder" xml:space="preserve"><value>Ask about all meetings — for example, what I promised this week</value></data>
+  <data name="TipHistoryAskBox" xml:space="preserve"><value>A question about all meetings. Enter sends, Shift+Enter starts a new line</value></data>
+  <data name="TipHistoryAsk" xml:space="preserve"><value>Answer from the summaries and transcripts of all meetings</value></data>
+  <data name="HistorySuggestion1" xml:space="preserve"><value>What did I promise this week?</value></data>
+  <data name="HistorySuggestion2" xml:space="preserve"><value>What was decided in the last month?</value></data>
+  <data name="HistorySuggestion3" xml:space="preserve"><value>When was the budget last discussed?</value></data>
+  <data name="HistorySuggestion4" xml:space="preserve"><value>Who agreed to what last week?</value></data>
 </root>

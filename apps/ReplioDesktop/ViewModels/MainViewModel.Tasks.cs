@@ -73,9 +73,16 @@ public partial class MainViewModel
     private void InitializeTasks()
     {
         CopyTasksCommand = new RelayCommand(CopyTasks, () => TaskItems.Count > 0);
+        // The meeting of a task, or one of the day's meetings in «Итоги дня».
         OpenTaskMeetingCommand = new RelayCommand(parameter =>
         {
-            if (parameter is MeetingTaskItem { Session: { } session })
+            SessionSummary? session = parameter switch
+            {
+                MeetingTaskItem item => item.Session,
+                SessionSummary meeting => meeting,
+                _ => null
+            };
+            if (session != null)
             {
                 IsSelectionMode = false;
                 OpenSessionCommand.Execute(session);

@@ -442,6 +442,10 @@ public class SessionSummary : ObservableObject
         }
     }
 
+    /// <summary>«10:30 · Планёрка»: a meeting among the day's meetings («Итоги дня»).</summary>
+    [JsonIgnore]
+    public string TimeAndTitle => StartedAt.ToString("HH:mm", CultureInfo.InvariantCulture) + " · " + Title;
+
     public string DayGroupLabel
     {
         get

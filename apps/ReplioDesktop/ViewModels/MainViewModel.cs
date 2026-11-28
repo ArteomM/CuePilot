@@ -322,6 +322,7 @@ public partial class MainViewModel : ObservableObject
         InitializeMeetingStyles();
         InitializeSearch();
         OpenAiAssistClient.ReplioRefused += ex => OnReplioRefusal(ex);
+        InitializeHistory();
         InitializeLibrary();
         InitializeScreenshots();
         InitializeMarks();
@@ -329,6 +330,7 @@ public partial class MainViewModel : ObservableObject
         InitializeMeetingAudio();
         InitializeVoices();
         InitializeTasks();
+        InitializeDayDigest();
         InitializeSettingsLayout();
         InitializePrompter();
         InitializeAddons();

@@ -1350,4 +1350,31 @@
   <data name="TipTaskDone" xml:space="preserve"><value>Отметить выполненной</value></data>
   <data name="TipOpenTaskMeeting" xml:space="preserve"><value>Открыть встречу</value></data>
   <data name="TipCopyTasks" xml:space="preserve"><value>Скопировать открытые задачи списком</value></data>
+  <data name="TopicTabDay" xml:space="preserve"><value>Итоги дня</value></data>
+  <data name="TipTopicTabDay" xml:space="preserve"><value>Одна сводка всех встреч дня: решения, задачи и обещания, открытые вопросы</value></data>
+  <data name="DayToday" xml:space="preserve"><value>Сегодня</value></data>
+  <data name="DayYesterday" xml:space="preserve"><value>Вчера</value></data>
+  <data name="DayDigestMake" xml:space="preserve"><value>Собрать итоги дня</value></data>
+  <data name="DayDigestRemake" xml:space="preserve"><value>Обновить итоги</value></data>
+  <data name="DayDigestBusy" xml:space="preserve"><value>Собираю итоги дня…</value></data>
+  <data name="DayNoMeetings" xml:space="preserve"><value>В этот день встреч не было</value></data>
+  <data name="DayMeetingsCount" xml:space="preserve"><value>Встреч: {0}</value></data>
+  <data name="DayDigestOutdated" xml:space="preserve"><value>встречи дня изменились, обновите итоги</value></data>
+  <data name="DayDigestMadeAt" xml:space="preserve"><value>итоги собраны в {0}</value></data>
+  <data name="DayDigestMadeOn" xml:space="preserve"><value>итоги собраны {0}</value></data>
+  <data name="DayDigestHint" xml:space="preserve"><value>Нажмите «Собрать итоги дня»: Replio сведёт все встречи дня в одну сводку — главное, решения, кто что пообещал и что осталось открытым.</value></data>
+  <data name="DayNoMeetingsHint" xml:space="preserve"><value>В этот день встреч не было. Стрелками можно перейти к дням со встречами.</value></data>
+  <data name="TipDayPrevious" xml:space="preserve"><value>Предыдущий день со встречами</value></data>
+  <data name="TipDayNext" xml:space="preserve"><value>Следующий день со встречами</value></data>
+  <data name="TipDayDigestMake" xml:space="preserve"><value>Свести все встречи дня в одну сводку</value></data>
+  <data name="TipCopyDayDigest" xml:space="preserve"><value>Скопировать итоги дня</value></data>
+  <data name="HistoryQuestionsEmptyTitle" xml:space="preserve"><value>Спросите обо всех встречах</value></data>
+  <data name="HistoryQuestionsEmptyHint" xml:space="preserve"><value>Ответ ищется по всем записанным встречам: Replio находит подходящие по словам и датам вопроса и указывает, из какой встречи взят каждый факт.</value></data>
+  <data name="HistoryAskPlaceholder" xml:space="preserve"><value>Спросите обо всех встречах — например, что я обещал на этой неделе</value></data>
+  <data name="TipHistoryAskBox" xml:space="preserve"><value>Вопрос обо всех встречах. Enter — отправить, Shift+Enter — новая строка</value></data>
+  <data name="TipHistoryAsk" xml:space="preserve"><value>Ответить по итогам и расшифровкам всех встреч</value></data>
+  <data name="HistorySuggestion1" xml:space="preserve"><value>Что я пообещал на этой неделе?</value></data>
+  <data name="HistorySuggestion2" xml:space="preserve"><value>Какие решения приняли за последний месяц?</value></data>
+  <data name="HistorySuggestion3" xml:space="preserve"><value>Когда последний раз обсуждали бюджет?</value></data>
+  <data name="HistorySuggestion4" xml:space="preserve"><value>С кем и о чём договорились на прошлой неделе?</value></data>
 </root>

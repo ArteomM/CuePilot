@@ -20,7 +20,7 @@ public static class DataLocation
     public const string PointerFileName = "data-folder.txt";
 
     /// <summary>Data that moves with the folder; everything else stays per device.</summary>
-    public static readonly string[] DataEntries = ["sessions", "topics.json", "knowledge", "visual-context", "exports", "audio"];
+    public static readonly string[] DataEntries = ["sessions", "topics.json", "home.json", "knowledge", "visual-context", "exports", "audio"];
 
     // «C:\Users\x\AppData\Roaming\Replio\visual-context», «/Users/x/Library/…/Replio/visual-context»: any root.
     private static readonly Regex ForeignVisualRoot = new(
