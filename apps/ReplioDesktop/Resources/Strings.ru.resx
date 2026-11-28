@@ -1207,4 +1207,29 @@
   <data name="TipTabHints" xml:space="preserve"><value>Что Replio подсказывал во время встречи и на какие вопросы</value></data>
   <data name="SessionHintsEmpty" xml:space="preserve"><value>Во время этой встречи подсказок не было. Нажмите «Что сказать» на мини-панели во время звонка, и ответы Replio сохранятся здесь.</value></data>
   <data name="SearchPlaceholder" xml:space="preserve"><value>Поиск по встречам и группам</value></data>
+  <data name="ImportRecording" xml:space="preserve"><value>Расшифровать запись</value></data>
+  <data name="TipImportRecording" xml:space="preserve"><value>Запись встречи, звонка или диктофона станет встречей: расшифровка, итоги и название. Файлы можно просто перетащить в окно.</value></data>
+  <data name="ImportRecordingTitle" xml:space="preserve"><value>Выберите записи встреч</value></data>
+  <data name="ImportRecordingNotMedia" xml:space="preserve"><value>Это не аудио и не видео. Replio расшифровывает MP3, M4A, WAV, MP4 и другие записи.</value></data>
+  <data name="ImportRecordingAddedOne" xml:space="preserve"><value>Запись добавлена, расшифровываю. Встреча уже в списке.</value></data>
+  <data name="ImportRecordingAddedMany" xml:space="preserve"><value>Записей добавлено: {0}. Расшифровываю по очереди.</value></data>
+  <data name="ImportRecordingQueuedNote" xml:space="preserve"><value>Запись ждёт расшифровки. Итоги появятся здесь, когда она будет готова.</value></data>
+  <data name="ImportRecordingPreparingNote" xml:space="preserve"><value>Готовлю запись к расшифровке…</value></data>
+  <data name="ImportRecordingTranscribingNote" xml:space="preserve"><value>Расшифровываю запись: {0} из {1}. Итоги появятся здесь, когда она будет готова.</value></data>
+  <data name="ImportRecordingTranscribingUnknownNote" xml:space="preserve"><value>Расшифровываю запись: готово {0}. Итоги появятся здесь, когда она будет готова.</value></data>
+  <data name="ImportRecordingSummaryNote" xml:space="preserve"><value>Запись расшифрована, составляю итоги…</value></data>
+  <data name="ImportRecordingEmptyNote" xml:space="preserve"><value>В записи не нашлось речи, поэтому итоги не составлялись.</value></data>
+  <data name="ImportRecordingFailedNote" xml:space="preserve"><value>Не получилось расшифровать запись. {0}</value></data>
+  <data name="ImportRecordingFailedHint" xml:space="preserve"><value>Добавьте её ещё раз кнопкой «Расшифровать запись» или перетащите файл в окно.</value></data>
+  <data name="ImportRecordingMissing" xml:space="preserve"><value>Файл записи не найден: возможно, его переместили или удалили.</value></data>
+  <data name="ImportRecordingNoSound" xml:space="preserve"><value>В файле не нашлось звука, который можно разобрать.</value></data>
+  <data name="ImportRecordingTooManyAttempts" xml:space="preserve"><value>Расшифровка несколько раз прерывалась.</value></data>
+  <data name="ImportSpeakerName" xml:space="preserve"><value>Участники</value></data>
+  <data name="ImportBadgeQueued" xml:space="preserve"><value>В очереди</value></data>
+  <data name="ImportBadgePreparing" xml:space="preserve"><value>Подготовка</value></data>
+  <data name="ImportBadgeTranscribing" xml:space="preserve"><value>Расшифровка {0}%</value></data>
+  <data name="ImportBadgeTranscribingUnknown" xml:space="preserve"><value>Расшифровка</value></data>
+  <data name="ImportBadgeSummary" xml:space="preserve"><value>Итоги…</value></data>
+  <data name="ImportBadgeFailed" xml:space="preserve"><value>Не расшифрована</value></data>
+  <data name="ImportDropHint" xml:space="preserve"><value>Отпустите записи: каждая станет встречей</value></data>
 </root>

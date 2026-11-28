@@ -964,8 +964,12 @@ public sealed class CallAssistant
 
         try
         {
-            SessionTopic topic = _viewModel.ImportMediaFiles(paths, CallText.Get("ImportTopic"));
-            Toast(CallText.Format(messageKey, topic.Name));
+            // Each recording becomes a meeting of its own, as on the computer (MainViewModel.Import.cs); a file
+            // shared to Replio opens, a call recording found after a call does not take the screen.
+            if (_viewModel.ImportRecordingsAsMeetings(paths, open: messageKey == "ImportedShared") > 0)
+            {
+                Toast(CallText.Get(messageKey));
+            }
         }
         catch (Exception ex)
         {

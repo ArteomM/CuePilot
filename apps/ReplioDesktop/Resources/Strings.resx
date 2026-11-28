@@ -1207,4 +1207,29 @@
   <data name="TipTabHints" xml:space="preserve"><value>What Replio suggested during the meeting and for which questions</value></data>
   <data name="SessionHintsEmpty" xml:space="preserve"><value>There were no hints during this meeting. Press «What to say» on the mini panel during a call, and Replio’s answers are kept here.</value></data>
   <data name="SearchPlaceholder" xml:space="preserve"><value>Search meetings and groups</value></data>
+  <data name="ImportRecording" xml:space="preserve"><value>Transcribe a recording</value></data>
+  <data name="TipImportRecording" xml:space="preserve"><value>A recording of a meeting, a call or a dictaphone becomes a meeting: transcript, summary and name. You can also drop files onto the window.</value></data>
+  <data name="ImportRecordingTitle" xml:space="preserve"><value>Choose meeting recordings</value></data>
+  <data name="ImportRecordingNotMedia" xml:space="preserve"><value>This is not audio or video. Replio transcribes MP3, M4A, WAV, MP4 and other recordings.</value></data>
+  <data name="ImportRecordingAddedOne" xml:space="preserve"><value>The recording is added and is being transcribed. The meeting is in the list.</value></data>
+  <data name="ImportRecordingAddedMany" xml:space="preserve"><value>Recordings added: {0}. They are transcribed one by one.</value></data>
+  <data name="ImportRecordingQueuedNote" xml:space="preserve"><value>The recording is waiting to be transcribed. The summary appears here when it is ready.</value></data>
+  <data name="ImportRecordingPreparingNote" xml:space="preserve"><value>Preparing the recording…</value></data>
+  <data name="ImportRecordingTranscribingNote" xml:space="preserve"><value>Transcribing the recording: {0} of {1}. The summary appears here when it is ready.</value></data>
+  <data name="ImportRecordingTranscribingUnknownNote" xml:space="preserve"><value>Transcribing the recording: {0} done. The summary appears here when it is ready.</value></data>
+  <data name="ImportRecordingSummaryNote" xml:space="preserve"><value>The recording is transcribed, writing the summary…</value></data>
+  <data name="ImportRecordingEmptyNote" xml:space="preserve"><value>No speech was recognised in the recording, so there is no summary.</value></data>
+  <data name="ImportRecordingFailedNote" xml:space="preserve"><value>The recording could not be transcribed. {0}</value></data>
+  <data name="ImportRecordingFailedHint" xml:space="preserve"><value>Add it again with «Transcribe a recording» or drop the file onto the window.</value></data>
+  <data name="ImportRecordingMissing" xml:space="preserve"><value>The file is not found: it may have been moved or deleted.</value></data>
+  <data name="ImportRecordingNoSound" xml:space="preserve"><value>There is no sound in the file that could be recognised.</value></data>
+  <data name="ImportRecordingTooManyAttempts" xml:space="preserve"><value>The transcription was interrupted several times.</value></data>
+  <data name="ImportSpeakerName" xml:space="preserve"><value>Participants</value></data>
+  <data name="ImportBadgeQueued" xml:space="preserve"><value>Queued</value></data>
+  <data name="ImportBadgePreparing" xml:space="preserve"><value>Preparing</value></data>
+  <data name="ImportBadgeTranscribing" xml:space="preserve"><value>Transcribing {0}%</value></data>
+  <data name="ImportBadgeTranscribingUnknown" xml:space="preserve"><value>Transcribing</value></data>
+  <data name="ImportBadgeSummary" xml:space="preserve"><value>Summary…</value></data>
+  <data name="ImportBadgeFailed" xml:space="preserve"><value>Not transcribed</value></data>
+  <data name="ImportDropHint" xml:space="preserve"><value>Drop recordings here: each becomes a meeting</value></data>
 </root>

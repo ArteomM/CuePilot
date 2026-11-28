@@ -145,7 +145,14 @@ public partial class MainViewModel
     /// The AI endpoint for the prompter's translations: through the Replio gateway they carry «X-Replio-Purpose: prompter»
     /// (the add-on or the trial pays for them); only these requests do.
     /// </summary>
-    private LlmEndpoint PrompterEndpoint()
+    private LlmEndpoint PrompterEndpoint() => EndpointWithPurpose("prompter");
+
+    /// <summary>
+    /// The AI endpoint with «X-Replio-Purpose» for the Replio gateway: «prompter» (translations of the prompter),
+    /// «record» (a meeting made from a file: its hours count at half, MainViewModel.Import.cs). Other services get
+    /// the usual endpoint.
+    /// </summary>
+    private LlmEndpoint EndpointWithPurpose(string purpose)
     {
         LlmEndpoint endpoint = BuildLlmEndpoint();
         if (!IsManagedAi)
@@ -160,7 +167,7 @@ public partial class MainViewModel
             EndpointPath = endpoint.EndpointPath,
             ApiKeyHeaderName = endpoint.ApiKeyHeaderName,
             ApiKeyPrefix = endpoint.ApiKeyPrefix,
-            ExtraHeaders = [.. endpoint.ExtraHeaders, ("X-Replio-Purpose", "prompter")]
+            ExtraHeaders = [.. endpoint.ExtraHeaders, ("X-Replio-Purpose", purpose)]
         };
     }
 

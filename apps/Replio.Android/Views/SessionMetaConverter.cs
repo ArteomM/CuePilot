@@ -16,7 +16,8 @@ public sealed class SessionMetaConverter : IMultiValueConverter
     {
         string time = values.Count > 0 && values[0] is DateTime at ? at.ToString("HH:mm", CultureInfo.InvariantCulture) : string.Empty;
         double minutes = values.Count > 1 && values[1] is double m ? m : 0;
-        string length = Length(minutes);
+        // A file being turned into a meeting shows its progress instead of the length (MainViewModel.Import.cs).
+        string length = values.Count > 2 && values[2] is string { Length: > 0 } progress ? progress : Length(minutes);
         return length.Length == 0 ? time : time + " · " + length;
     }
 

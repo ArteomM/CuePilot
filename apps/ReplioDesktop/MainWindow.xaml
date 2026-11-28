@@ -13,7 +13,14 @@
         Height="860"
         Width="1280"
         MinHeight="680"
-        MinWidth="980">
+        MinWidth="980"
+        AllowDrop="True"
+        PreviewDragEnter="Window_OnPreviewDragOver"
+        PreviewDragOver="Window_OnPreviewDragOver"
+        DragEnter="Window_OnDragOver"
+        DragOver="Window_OnDragOver"
+        DragLeave="Window_OnDragLeave"
+        Drop="Window_OnDrop">
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
         <controls:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibility" />
@@ -1225,15 +1232,26 @@
                                 </StackPanel>
                             </Button>
 
-                            <Button Grid.Column="4"
-                                    MinWidth="200"
-                                    Height="44"
-                                    VerticalAlignment="Center"
-                                    FontSize="16"
-                                    Command="{Binding StartCaptureCommand}"
-                                    Style="{StaticResource EchoAccentButtonStyle}"
-                                    ToolTip="{Binding L[TipStartCapture]}"
-                                    Content="{Binding L[StartReplio]}" />
+                            <!-- «Расшифровать запись»: a file becomes a meeting (MainViewModel.Import.cs); files can also be dropped on the window. -->
+                            <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Height="44"
+                                        Margin="0,0,10,0"
+                                        Padding="18,0"
+                                        VerticalAlignment="Center"
+                                        FontSize="15"
+                                        Command="{Binding ImportRecordingCommand}"
+                                        Style="{StaticResource EchoButtonStyle}"
+                                        ToolTip="{Binding L[TipImportRecording]}"
+                                        Content="{Binding L[ImportRecording]}" />
+                                <Button MinWidth="200"
+                                        Height="44"
+                                        VerticalAlignment="Center"
+                                        FontSize="16"
+                                        Command="{Binding StartCaptureCommand}"
+                                        Style="{StaticResource EchoAccentButtonStyle}"
+                                        ToolTip="{Binding L[TipStartCapture]}"
+                                        Content="{Binding L[StartReplio]}" />
+                            </StackPanel>
                         </Grid>
                     </Border>
 
@@ -1661,7 +1679,7 @@
                                                             <TextBlock Foreground="{DynamicResource EchoMutedBrush}"
                                                                        FontSize="12.5"
                                                                        FontWeight="SemiBold"
-                                                                       Text="{Binding Usage.SessionDurationText}" />
+                                                                       Text="{Binding DurationBadgeText}" />
                                                         </Border>
                                                         <TextBlock Grid.Column="3"
                                                                    Margin="18,0,40,0"
@@ -3961,6 +3979,34 @@
                         <Hyperlink Style="{StaticResource AddonLinkStyle}" Foreground="{DynamicResource EchoMutedBrush}" Command="{Binding NeverShowCommand}"><Run Text="{Binding L[AddonNeverShow], Mode=OneWay}" /></Hyperlink>
                     </TextBlock>
                 </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- Audio or video dragged over the window: each file becomes a meeting (MainWindow.Import.cs). -->
+        <Grid x:Name="RecordingDropOverlay"
+              Grid.RowSpan="3"
+              Margin="12"
+              IsHitTestVisible="False"
+              Visibility="Collapsed">
+            <Rectangle Opacity="0.9"
+                       RadiusX="18"
+                       RadiusY="18"
+                       Fill="{DynamicResource EchoDropTargetBrush}"
+                       Stroke="{DynamicResource EchoAccentBrush}"
+                       StrokeThickness="2"
+                       StrokeDashArray="5 4" />
+            <Border HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Padding="24,16"
+                    CornerRadius="14"
+                    Background="{DynamicResource EchoPopupBrush}"
+                    BorderBrush="{DynamicResource EchoAccentSoftBorderBrush}"
+                    BorderThickness="1">
+                <TextBlock HorizontalAlignment="Center"
+                           FontSize="17"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource EchoTextBrush}"
+                           Text="{Binding L[ImportDropHint]}" />
             </Border>
         </Grid>
     </Grid>

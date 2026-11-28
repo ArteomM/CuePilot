@@ -223,6 +223,7 @@ public partial class MainWindow : Window
         SyncSessionTab();
         InitializeLibraryUi();
         InitializeTopicWorkspaceUi();
+        InitializeRecordingDropUi();
         InitializeTrayIcon();
         InitializeMacIntegration(settings);
         Deactivated += (_, _) => _deactivatedAt = DateTime.UtcNow;

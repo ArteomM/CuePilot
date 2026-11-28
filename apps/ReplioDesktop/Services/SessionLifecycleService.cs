@@ -62,6 +62,121 @@ public sealed class SessionLifecycleService : IDisposable
         return session;
     }
 
+    /// <summary>
+    /// A meeting made from a recording file (MainViewModel.Import.cs). It is completed from the start, so a live
+    /// recording never mixes with it, and stands in the list by the file's time; the transcript comes with
+    /// <see cref="FinishImportTranscript"/>.
+    /// </summary>
+    public SessionSummary StartImported(
+        string path,
+        string title,
+        string autoTitle,
+        DateTime startedAt,
+        string topicId,
+        string modeName,
+        string modeRealtimePrompt,
+        string modeNotesTemplate,
+        string note)
+    {
+        var session = new SessionSummary
+        {
+            Title = string.IsNullOrWhiteSpace(title) ? "Untitled session" : title,
+            AutoTitle = string.IsNullOrWhiteSpace(autoTitle) ? null : autoTitle,
+            StartedAt = startedAt,
+            EndedAt = startedAt,
+            Status = SessionStatus.Completed,
+            SummaryText = note,
+            TopicId = topicId ?? string.Empty,
+            ModeName = string.IsNullOrWhiteSpace(modeName) ? AppSettings.GeneralModeName : modeName,
+            ModeRealtimePrompt = modeRealtimePrompt ?? string.Empty,
+            ModeNotesTemplate = modeNotesTemplate ?? string.Empty,
+            ImportedFrom = path,
+            ImportState = "queued"
+        };
+
+        lock (_sync)
+        {
+            InsertByTime(session);
+            MarkDirty(session.Id);
+        }
+
+        Flush();
+        return session;
+    }
+
+    /// <summary>The import's stage and the note shown as its summary until the real one is made; false when the meeting is gone.</summary>
+    public bool SetImportState(string sessionId, string? state, string? note = null, bool countAttempt = false)
+    {
+        lock (_sync)
+        {
+            SessionSummary? session = Find(sessionId);
+            if (session == null)
+            {
+                return false;
+            }
+
+            session.ImportState = state;
+            if (note != null)
+            {
+                session.SummaryText = note;
+            }
+
+            if (countAttempt)
+            {
+                session.ImportAttempts++;
+            }
+
+            MarkDirty(sessionId);
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// The transcribed file: its lines, the real start and length of the recording (the meeting moves to its place
+    /// in the list). The summary is still to come, so the stage becomes «summary».
+    /// </summary>
+    public bool FinishImportTranscript(string sessionId, DateTime startedAt, TimeSpan duration, IReadOnlyList<SessionTranscriptItem> lines, double sttCostRub)
+    {
+        lock (_sync)
+        {
+            SessionSummary? session = Find(sessionId);
+            if (session == null)
+            {
+                return false;
+            }
+
+            session.Transcript = [.. lines];
+            session.StartedAt = startedAt;
+            session.EndedAt = startedAt + duration;
+            session.Usage.TranscriptItemsCount = lines.Count;
+            session.Usage.SessionDurationMinutes = Math.Max(0.1, duration.TotalMinutes);
+            if (sttCostRub > 0)
+            {
+                session.Usage.SttCostRub += sttCostRub;
+            }
+
+            session.ImportState = "summary";
+            _sessions.Remove(session);
+            InsertByTime(session);
+            MarkDirty(sessionId);
+        }
+
+        Flush();
+        return true;
+    }
+
+    /// <summary>The meeting from a file is ready: its summary (or the note of an empty recording) is in place.</summary>
+    public void CompleteImport(string sessionId, string summaryText)
+    {
+        Mutate(sessionId, session =>
+        {
+            session.SummaryText = summaryText;
+            session.SummaryUpdatedAt = DateTime.Now;
+            session.ImportState = null;
+        });
+        Flush();
+    }
+
     public SessionSummary? GetActive()
     {
         lock (_sync)
@@ -428,6 +543,13 @@ public sealed class SessionLifecycleService : IDisposable
     private void MarkDirty(string sessionId)
     {
         _dirty.Add(sessionId);
+    }
+
+    /// <summary>Newest first, like the list loaded from the files: an old recording added today goes down to its day.</summary>
+    private void InsertByTime(SessionSummary session)
+    {
+        int index = _sessions.FindIndex(s => s.StartedAt <= session.StartedAt);
+        _sessions.Insert(index < 0 ? _sessions.Count : index, session);
     }
 
     private static void CompleteSession(SessionSummary session, string summaryText)

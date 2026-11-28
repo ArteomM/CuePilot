@@ -42,40 +42,6 @@ public partial class MainViewModel
         AddKnowledgeSources(topic, files.Select(MediaSource));
     }
 
-    /// <summary>
-    /// Adds recordings made outside Replio (the phone's own call recorder, a file shared to Replio) to the chosen
-    /// topic, or to a topic named <paramref name="fallbackTopicName"/> when none is chosen, and starts transcribing them
-    /// like «+ Медиа». Used by the Android app; returns the topic.
-    /// </summary>
-    public SessionTopic ImportMediaFiles(IReadOnlyList<string> paths, string fallbackTopicName)
-    {
-        SessionTopic? topic = SelectedTopic ?? _topics.FirstOrDefault(t => string.Equals(t.Name, fallbackTopicName, StringComparison.CurrentCultureIgnoreCase));
-        if (topic == null)
-        {
-            topic = new SessionTopic { Name = fallbackTopicName };
-            _topics.Add(topic);
-            SaveTopics();
-            RebuildTopicItems();
-        }
-
-        if (!ReferenceEquals(SelectedTopic, topic))
-        {
-            SelectedTopicItem = TopicItems.FirstOrDefault(item => item.Topic == topic);
-        }
-
-        AddKnowledgeSources(topic, paths.Select(MediaSource));
-        var added = new HashSet<string>(paths, StringComparer.Ordinal);
-        foreach (KnowledgeItemViewModel item in KnowledgeItems.Where(i => added.Contains(i.Source.Path)).ToList())
-        {
-            if (ParseKnowledgeItemCommand.CanExecute(item))
-            {
-                ParseKnowledgeItemCommand.Execute(item);
-            }
-        }
-
-        return topic;
-    }
-
     private static KnowledgeSource MediaSource(string path) => new()
     {
         Kind = KnowledgeSourceKind.Media,
@@ -99,55 +65,8 @@ public partial class MainViewModel
     /// </summary>
     private async Task<string> TranscribeMediaSourceAsync(KnowledgeItemViewModel item, KnowledgeSource source)
     {
-        (string captureDir, string whisperBin, string whisperModel, string sttDir) = await Task.Run(ResolveCaptureTools);
-        if (!CanUseLocalStt)
-        {
-            whisperBin = whisperModel = string.Empty;
-        }
-        bool useApi = EffectiveUseApiStt;
-        if (useApi && !IsDeveloperMode && _settings.CloudSpeechConfirmPending)
-        {
-            // «Локально» ended: a recording is not sent to Replio's servers until the user agrees (Addons.cs).
-            throw new InvalidOperationException(L["AddonLocalEndedBlocked"]);
-        }
-
-        (string apiUrl, string apiModel, string apiKey, string apiHeaders) = useApi ? ResolveSttApi(null) : (string.Empty, string.Empty, string.Empty, string.Empty);
-        if (useApi && IsManagedAi && !IsSignedIn)
-        {
-            throw new InvalidOperationException(L["AccountSignInRequired"]);
-        }
-
-        if (useApi && string.IsNullOrWhiteSpace(apiKey))
-        {
-            useApi = false;
-            AppendLog("[media] API transcription is on, but the key is missing: using local whisper.");
-        }
-
-        bool hasLocal = whisperBin.Length > 0 && whisperModel.Length > 0;
-        if (!useApi && !hasLocal)
-        {
-            throw new InvalidOperationException(L["MediaNoSpeechEngine"]);
-        }
-
-        string engine = useApi
-            ? string.Format(L["MediaEngineApi"], IsManagedAi ? "Replio" : apiModel)
-            : string.Format(L["MediaEngineLocal"], Path.GetFileNameWithoutExtension(whisperModel));
-        var request = new MediaTranscriptionRequest
-        {
-            MediaPath = source.Path,
-            WorkingDirectory = captureDir,
-            WhisperBin = whisperBin,
-            WhisperModel = whisperModel,
-            SttDir = sttDir,
-            Language = _settings.CaptureLanguage,
-            SilenceThreshold = _settings.SttSilenceThreshold,
-            SttGlossary = SttGlossaryFor(_topics.FirstOrDefault(t => t.Sources.Contains(source))),
-            UseApiStt = useApi,
-            SttApiUrl = apiUrl,
-            SttApiModel = apiModel,
-            SttApiKey = apiKey,
-            SttExtraHeaders = apiHeaders
-        };
+        (MediaTranscriptionRequest request, string engine) = await BuildMediaRequestAsync(
+            source.Path, _topics.FirstOrDefault(t => t.Sources.Contains(source)));
 
         // Progress arrives on the UI thread (Progress<T> captures it), so the row and the header can be updated directly.
         var progress = new Progress<MediaTranscriptionProgress>(p =>
@@ -179,6 +98,88 @@ public partial class MainViewModel
             item.CanStop = false;
             StopKnowledgeItemCommand.RaiseCanExecuteChanged();
         }
+    }
+
+    /// <summary>
+    /// What the recognition settings say for a media file: local whisper or the STT API (through Replio: the
+    /// standard speech model unless the user chose another one, and «X-Replio-Purpose: record», so the gateway counts
+    /// a recording at half of a meeting's hours). Throws with a readable reason when there is no speech engine.
+    /// </summary>
+    private async Task<(MediaTranscriptionRequest Request, string Engine)> BuildMediaRequestAsync(string mediaPath, SessionTopic? topic)
+    {
+        (string captureDir, string whisperBin, string whisperModel, string sttDir) = await Task.Run(ResolveCaptureTools);
+        if (!CanUseLocalStt)
+        {
+            whisperBin = whisperModel = string.Empty;
+        }
+        bool useApi = EffectiveUseApiStt;
+        if (useApi && !IsDeveloperMode && _settings.CloudSpeechConfirmPending)
+        {
+            // «Локально» ended: a recording is not sent to Replio's servers until the user agrees (Addons.cs).
+            throw new InvalidOperationException(L["AddonLocalEndedBlocked"]);
+        }
+
+        (string apiUrl, string apiModel, string apiKey, string apiHeaders) = useApi ? ResolveSttApi(null) : (string.Empty, string.Empty, string.Empty, string.Empty);
+        if (useApi && IsManagedAi && !IsSignedIn)
+        {
+            throw new InvalidOperationException(L["AccountSignInRequired"]);
+        }
+
+        if (useApi && IsManagedAi)
+        {
+            apiModel = RecordSttModel();
+            apiHeaders = string.IsNullOrEmpty(apiHeaders) ? "X-Replio-Purpose=record" : apiHeaders + ";X-Replio-Purpose=record";
+        }
+
+        if (useApi && string.IsNullOrWhiteSpace(apiKey))
+        {
+            useApi = false;
+            AppendLog("[media] API transcription is on, but the key is missing: using local whisper.");
+        }
+
+        bool hasLocal = whisperBin.Length > 0 && whisperModel.Length > 0;
+        if (!useApi && !hasLocal)
+        {
+            throw new InvalidOperationException(L["MediaNoSpeechEngine"]);
+        }
+
+        string engine = useApi
+            ? string.Format(L["MediaEngineApi"], IsManagedAi ? "Replio" : apiModel)
+            : string.Format(L["MediaEngineLocal"], Path.GetFileNameWithoutExtension(whisperModel));
+        var request = new MediaTranscriptionRequest
+        {
+            MediaPath = mediaPath,
+            WorkingDirectory = captureDir,
+            WhisperBin = whisperBin,
+            WhisperModel = whisperModel,
+            SttDir = sttDir,
+            Language = _settings.CaptureLanguage,
+            SilenceThreshold = _settings.SttSilenceThreshold,
+            SttGlossary = SttGlossaryFor(topic),
+            UseApiStt = useApi,
+            SttApiUrl = apiUrl,
+            SttApiModel = apiModel,
+            SttApiKey = apiKey,
+            SttExtraHeaders = apiHeaders
+        };
+        return (request, engine);
+    }
+
+    /// <summary>
+    /// Recordings are recognised with the standard model (Arteom 2026-11-28, «час записи за полчаса»): a recording
+    /// has no live hints, so it costs less; a model the user chose in Settings is kept.
+    /// </summary>
+    private string RecordSttModel()
+    {
+        string saved = _settings.ReplioSttModel ?? string.Empty;
+        if (saved.Length > 0 && (ReplioSttModels.Count == 0 || ReplioSttModels.Any(m => m.Id == saved)))
+        {
+            return saved;
+        }
+
+        return ReplioSttModels.Count == 0 || ReplioSttModels.Any(m => m.Id == "replio-speech")
+            ? "replio-speech"
+            : EffectiveReplioModel(null, ReplioSttModels, _account?.DefaultStt ?? "replio-speech");
     }
 
     private void AppendLogFromWorker(string line) => RunOnUi(() => AppendLog(line));

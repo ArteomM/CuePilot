@@ -611,15 +611,26 @@
                             </StackPanel>
                         </Button>
 
-                        <Button Grid.Column="4"
-                                Classes="accent"
-                                MinWidth="200"
-                                Height="44"
-                                VerticalAlignment="Center"
-                                FontSize="16"
-                                Command="{Binding StartCaptureCommand}"
-                                ToolTip.Tip="{Binding L[TipStartCapture]}"
-                                Content="{Binding L[StartReplio]}" />
+                        <!-- «Расшифровать запись»: a file becomes a meeting (MainViewModel.Import.cs); files can also be dropped on the window. -->
+                        <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Height="44"
+                                    Margin="0,0,10,0"
+                                    Padding="18,0"
+                                    VerticalAlignment="Center"
+                                    VerticalContentAlignment="Center"
+                                    FontSize="15"
+                                    Command="{Binding ImportRecordingCommand}"
+                                    ToolTip.Tip="{Binding L[TipImportRecording]}"
+                                    Content="{Binding L[ImportRecording]}" />
+                            <Button Classes="accent"
+                                    MinWidth="200"
+                                    Height="44"
+                                    VerticalAlignment="Center"
+                                    FontSize="16"
+                                    Command="{Binding StartCaptureCommand}"
+                                    ToolTip.Tip="{Binding L[TipStartCapture]}"
+                                    Content="{Binding L[StartReplio]}" />
+                        </StackPanel>
                     </Grid>
                 </Border>
 
@@ -958,7 +969,7 @@
                                                         <TextBlock Foreground="{DynamicResource EchoMutedBrush}"
                                                                    FontSize="12.5"
                                                                    FontWeight="SemiBold"
-                                                                   Text="{Binding Usage.SessionDurationText}" />
+                                                                   Text="{Binding DurationBadgeText}" />
                                                     </Border>
                                                     <TextBlock Grid.Column="3"
                                                                Margin="18,0,40,0"
@@ -2835,6 +2846,34 @@
                     <Button Margin="0,14,0,0" Classes="addonLink" Foreground="{DynamicResource EchoMutedBrush}" FontSize="13"
                             Command="{Binding NeverShowCommand}" Content="{Binding L[AddonNeverShow]}" />
                 </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- Audio or video dragged over the window: each file becomes a meeting (MainWindow.Import.cs). -->
+        <Grid x:Name="RecordingDropOverlay"
+              Grid.RowSpan="3"
+              Margin="12"
+              IsHitTestVisible="False"
+              IsVisible="False">
+            <Rectangle Opacity="0.9"
+                       RadiusX="18"
+                       RadiusY="18"
+                       Fill="{DynamicResource EchoDropTargetBrush}"
+                       Stroke="{DynamicResource EchoAccentBrush}"
+                       StrokeThickness="2"
+                       StrokeDashArray="5,4" />
+            <Border HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Padding="24,16"
+                    CornerRadius="14"
+                    Background="{DynamicResource EchoPopupBrush}"
+                    BorderBrush="{DynamicResource EchoAccentSoftBorderBrush}"
+                    BorderThickness="1">
+                <TextBlock HorizontalAlignment="Center"
+                           FontSize="17"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource EchoTextBrush}"
+                           Text="{Binding L[ImportDropHint]}" />
             </Border>
         </Grid>
     </Grid>

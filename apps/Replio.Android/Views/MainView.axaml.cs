@@ -1047,6 +1047,8 @@ public partial class MainView : UserControl
     {
         var actions = new List<(string, Action, bool)>
         {
+            // An audio or video file from the phone becomes a meeting (MainViewModel.Import.cs).
+            (_viewModel.L["ImportRecording"], () => Execute(_viewModel.ImportRecordingCommand), false),
             (_viewModel.L["SelectSessions"], () => Execute(_viewModel.ToggleSelectionModeCommand), false)
         };
         if (_viewModel.IsTopicSelected)

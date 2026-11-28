@@ -659,6 +659,7 @@
                                                                 <MultiBinding Converter="{x:Static views:SessionMetaConverter.Instance}">
                                                                     <Binding Path="StartedAt" />
                                                                     <Binding Path="Usage.SessionDurationMinutes" />
+                                                                    <Binding Path="ImportProgress" />
                                                                 </MultiBinding>
                                                             </TextBlock.Text>
                                                         </TextBlock>

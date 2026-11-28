@@ -325,7 +325,9 @@ public partial class MainViewModel : ObservableObject
         InitializeSettingsLayout();
         InitializePrompter();
         InitializeAddons();
+        InitializeRecordingImport();
         RefreshSessionList();
+        _ = ResumeInterruptedImportsAsync();
         CleanupVisualContextInBackground();
         // %AppData%\Replio\AGENTS.md tells a local AI agent where the «replio» command and the sessions are.
         _ = Task.Run(() => AgentGuide.WriteIfChanged(AgentGuide.FindCli()));
@@ -1773,7 +1775,8 @@ public partial class MainViewModel : ObservableObject
         }
     }
 
-    private async Task<string> BuildFinalSessionSummaryAsync(SessionSummary? session)
+    /// <summary><paramref name="purpose"/>: «record» for a meeting made from a file (its hours count at half on the gateway).</summary>
+    private async Task<string> BuildFinalSessionSummaryAsync(SessionSummary? session, string? purpose = null)
     {
         string fallback = BuildSummaryText(session);
         if (session == null)
@@ -1793,7 +1796,7 @@ public partial class MainViewModel : ObservableObject
         {
             AssistResult result = await _conversationAssistService.BuildSessionSummaryAsync(
                 session,
-                BuildAssistOptions(session: session));
+                BuildAssistOptions(session: session, purpose: purpose));
             RecordAssistUsage(session, L["ActionSummary"], result);
             if (!string.IsNullOrWhiteSpace(result.Text))
             {
@@ -2519,6 +2522,9 @@ public partial class MainViewModel : ObservableObject
             return false;
         }
 
+        // A meeting still being made from a file stops there: nothing more is sent or counted for it.
+        CancelImport(sessionId);
+
         _ = Task.Run(() => _visualContextCapture.DeleteSessionFiles(sessionId));
 
         if (SelectedSession?.Id == sessionId)
@@ -2938,13 +2944,13 @@ public partial class MainViewModel : ObservableObject
     }
 
     /// <summary>With a session: also the meeting variant of its topic (or of meetings without a topic).</summary>
-    private AssistOptions BuildAssistOptions(string topicContext = "", SessionSummary? session = null)
+    private AssistOptions BuildAssistOptions(string topicContext = "", SessionSummary? session = null, string? purpose = null)
     {
         ApplyAssistProviderSettings();
         MeetingStyle? style = session == null ? null : ResolveMeetingStyle(session);
         return new AssistOptions
         {
-            Endpoint = BuildLlmEndpoint(),
+            Endpoint = purpose == null ? BuildLlmEndpoint() : EndpointWithPurpose(purpose),
             FastModel = EffectiveFastModel,
             AnalysisModel = EffectiveAnalysisModel,
             // «Глубокий режим» is gone (Arteom 2026-11-25): through replio.ru it changed nothing, so every request

@@ -115,9 +115,8 @@ public static class CallText
         ["PlaybackHint"] = ("Видео, трансляции, встреча в браузере. Звонки в мессенджерах Android так отдать не даёт.", "Video, broadcasts, a meeting in a browser. Android doesn't share messenger calls this way."),
         ["SetupRecordings"] = ("Записи звонков телефона", "The phone's call recordings"),
         ["SetupRecordingsHint"] = ("Если телефон сам записывает звонки, Replio заберёт запись и расшифрует обе стороны.", "If the phone records calls itself, Replio picks the recording up and transcribes both sides."),
-        ["ImportedRecording"] = ("Запись звонка из телефона добавлена в группу «{0}», расшифровываю", "The phone's call recording was added to «{0}», transcribing"),
-        ["ImportedShared"] = ("Файл добавлен в группу «{0}», расшифровываю", "The file was added to «{0}», transcribing"),
-        ["ImportTopic"] = ("Записи звонков", "Call recordings"),
+        ["ImportedRecording"] = ("Запись звонка добавлена во встречи, расшифровываю", "The call recording is added to meetings, transcribing"),
+        ["ImportedShared"] = ("Запись добавлена во встречи, расшифровываю", "The recording is added to meetings, transcribing"),
     };
 
     public static string Get(string key) =>

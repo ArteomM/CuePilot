@@ -1,0 +1,70 @@
+using System.IO;
+using System.Windows;
+using ReplioDesktop.Services;
+
+namespace ReplioDesktop;
+
+/// <summary>
+/// Audio or video files dropped anywhere on the window (outside «База знаний», which takes them as sources) become
+/// meetings: MainViewModel.Import.cs.
+/// </summary>
+public partial class MainWindow
+{
+    private static string[] DroppedRecordings(IDataObject data)
+    {
+        if (!data.GetDataPresent(DataFormats.FileDrop) || data.GetData(DataFormats.FileDrop) is not string[] paths)
+        {
+            return [];
+        }
+
+        return paths.Where(path => File.Exists(path) && MediaTranscriptionService.IsMedia(path)).ToArray();
+    }
+
+    /// <summary>
+    /// Runs first on every move: the overlay is shown again by <see cref="Window_OnDragOver"/> only where nothing
+    /// inside took the drag («База знаний», a group row).
+    /// </summary>
+    private void Window_OnPreviewDragOver(object sender, DragEventArgs e)
+    {
+        RecordingDropOverlay.Visibility = Visibility.Collapsed;
+    }
+
+    private void Window_OnDragOver(object sender, DragEventArgs e)
+    {
+        // A meeting dragged to a group is not a file: that drag is left as the group rows set it.
+        if (e.Handled || DroppedRecordings(e.Data).Length == 0)
+        {
+            return;
+        }
+
+        e.Effects = DragDropEffects.Copy;
+        RecordingDropOverlay.Visibility = Visibility.Visible;
+        e.Handled = true;
+    }
+
+    private void Window_OnDragLeave(object sender, DragEventArgs e)
+    {
+        // Moving between elements raises DragLeave too: hide only when the cursor has left the window.
+        Point point = e.GetPosition(this);
+        if (point.X <= 0 || point.Y <= 0 || point.X >= ActualWidth || point.Y >= ActualHeight)
+        {
+            RecordingDropOverlay.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private void Window_OnDrop(object sender, DragEventArgs e)
+    {
+        RecordingDropOverlay.Visibility = Visibility.Collapsed;
+        if (e.Handled)
+        {
+            return;
+        }
+
+        string[] recordings = DroppedRecordings(e.Data);
+        if (recordings.Length > 0)
+        {
+            _viewModel.ImportRecordingsAsMeetings(recordings);
+            e.Handled = true;
+        }
+    }
+}

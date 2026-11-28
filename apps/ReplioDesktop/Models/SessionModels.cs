@@ -264,6 +264,53 @@ public class SessionSummary : ObservableObject
     public List<SessionScreenshot> Screenshots { get; set; } = [];
     public SessionUsage Usage { get; set; } = new();
 
+    /// <summary>
+    /// «Расшифровать запись»: the audio or video file this meeting was made from (MainViewModel.Import.cs);
+    /// null for meetings recorded in Replio, so older files stay as they were.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ImportedFrom { get; set; }
+
+    /// <summary>
+    /// Where the file's transcription is: «queued», «running», «summary» (transcribed, the summary is being made) or
+    /// «failed»; null once the meeting is ready. A meeting left «queued», «running» or «summary» by a closed app is
+    /// picked up again on the next launch.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ImportState { get; set; }
+
+    /// <summary>How many times the transcription of <see cref="ImportedFrom"/> was started (a file that keeps failing is not retried forever).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int ImportAttempts { get; set; }
+
+    private string _importProgress = string.Empty;
+
+    /// <summary>«Расшифровка 40%», «Итоги…» on the history card while the file is being turned into a meeting; not saved.</summary>
+    [JsonIgnore]
+    public string ImportProgress
+    {
+        get => _importProgress;
+        set
+        {
+            value ??= string.Empty;
+            if (_importProgress == value)
+            {
+                return;
+            }
+
+            _importProgress = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(DurationBadgeText));
+        }
+    }
+
+    /// <summary>The badge on the history card: the length of the meeting, or the progress of a file being transcribed.</summary>
+    [JsonIgnore]
+    public string DurationBadgeText => _importProgress.Length > 0 ? _importProgress : Usage.SessionDurationText;
+
+    /// <summary>The card's badge reads the length again (an imported meeting gets it once the file is transcribed).</summary>
+    public void RaiseDurationChanged() => OnPropertyChanged(nameof(DurationBadgeText));
+
     /// <summary>Topic name shown on the history card; filled from the topic list, not saved.</summary>
     [JsonIgnore]
     public string TopicName

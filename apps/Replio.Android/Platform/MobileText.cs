@@ -183,6 +183,8 @@ public sealed class MobileText : System.ComponentModel.INotifyPropertyChanged
     private static readonly Dictionary<string, (string Ru, string En)> SharedOverrides = new()
     {
         ["TopicNoSessions"] = ("В группе пока нет сессий. Запишите разговор кнопкой «Записать» или перенесите сюда сессию: нажмите на её карточку и подержите.", "No sessions in this group yet. Record a conversation with «Record» or move a session here: press and hold its card."),
+        ["ImportRecordingFailedHint"] = ("Добавьте её ещё раз: «⋯» над списком встреч, «Расшифровать запись».", "Add it again: «⋯» above the meetings, «Transcribe a recording»."),
+        ["TipImportRecording"] = ("Запись встречи, звонка или диктофона станет встречей: расшифровка, итоги и название.", "A recording of a meeting, a call or a dictaphone becomes a meeting: transcript, summary and name."),
         ["KnowledgeListHint"] = ("Добавьте документы, аудио, видео, папку или свой текст кнопками выше. Replio разберёт их в Markdown (речь из аудио и видео станет текстом) и будет использовать в сводке, ответах и графе.", "Add documents, audio, video, a folder or your own text with the buttons above. Replio turns them into Markdown (speech in audio and video becomes text) and uses them in the summary, answers and graph."),
     };
 
