@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The dictaphone widget: one row, 3×1 (Platform/Calls/Dictaphone.cs keeps it current; no periodic updates). -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/widget_description"
+    android:initialLayout="@layout/replio_widget"
+    android:previewLayout="@layout/replio_widget"
+    android:minWidth="180dp"
+    android:minHeight="56dp"
+    android:minResizeWidth="140dp"
+    android:minResizeHeight="48dp"
+    android:targetCellWidth="3"
+    android:targetCellHeight="1"
+    android:resizeMode="horizontal"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen|keyguard" />

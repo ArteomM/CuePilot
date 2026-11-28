@@ -63,6 +63,9 @@ public sealed class CallAssistant
 
     public bool IsRecording { get; private set; }
 
+    /// <summary>The app's view model exists: a recording can start at once (after a reboot it has to be woken first).</summary>
+    public bool IsReady => _viewModel != null;
+
     public DateTime RecordingStarted { get; private set; }
 
     public bool InCall => _watcher?.InCall == true;
@@ -482,6 +485,7 @@ public sealed class CallAssistant
         _startedFromBubble = false;
         _overlay.Refresh();
         ReplioService.Refresh();
+        Dictaphone.Refresh();
         StateChanged?.Invoke();
     }
 

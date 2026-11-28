@@ -133,6 +133,8 @@ public class ReplioService : Service
         base.OnCreate();
         Instance = this;
         CallAssistant.Instance.StartWatching(this);
+        // After the process was closed mid-recording the tile and the widget would still show it.
+        Dictaphone.Refresh();
     }
 
     public override StartCommandResult OnStartCommand(Intent? intent, StartCommandFlags flags, int startId)

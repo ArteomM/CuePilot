@@ -78,6 +78,7 @@ public partial class MainView
         try
         {
             FillCallCard();
+            UpdateDictaphoneCard();
         }
         catch (Exception ex)
         {
