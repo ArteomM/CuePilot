@@ -52,8 +52,8 @@
   <data name="NoDataYet" xml:space="preserve"><value>No data yet</value></data>
   <data name="StatsAvgShort" xml:space="preserve"><value>avg</value></data>
   <data name="StatsPeakShort" xml:space="preserve"><value>peak</value></data>
-  <data name="WarningDiagnosticsTitle" xml:space="preserve"><value>Diagnostics</value></data>
-  <data name="WarningDiagnosticsNotReady" xml:space="preserve"><value>Diagnostics are not ready for capture. Open the Diagnostics tab and resolve ERROR states.</value></data>
+  <data name="WarningDiagnosticsTitle" xml:space="preserve"><value>Replio</value></data>
+  <data name="WarningDiagnosticsNotReady" xml:space="preserve"><value>Replio could not find its sound recording module. Download and install Replio again from replio.ru: settings and meetings are kept.</value></data>
   <data name="ErrorTitle" xml:space="preserve"><value>Error</value></data>
   <data name="ErrorCaptureStart" xml:space="preserve"><value>Failed to start capture process:</value></data>
   <data name="OverlayWindowTitle" xml:space="preserve"><value>Replio</value></data>
@@ -213,7 +213,7 @@
   <data name="OverlayActionFollowUpQuestions" xml:space="preserve"><value>• Follow-up questions</value></data>
   <data name="OverlayActionRecap" xml:space="preserve"><value>• Recap</value></data>
   <data name="IndicatorHide" xml:space="preserve"><value>Hide</value></data>
-  <data name="IndicatorAsk" xml:space="preserve"><value>Show</value></data>
+  <data name="IndicatorAsk" xml:space="preserve"><value>Open chat</value></data>
   <data name="WhatsNewButtonText" xml:space="preserve"><value>What's new in Replio {0} ↗</value></data>
   <data name="WhatsNewTitle" xml:space="preserve"><value>Replio {0} highlights</value></data>
   <data name="WhatsNewBody" xml:space="preserve"><value>Replio 1.1.4:&#x0a;• Topics are now called groups: «New group», «Update group», «No group». Everything in them stays.&#x0a;• «Check sound» no longer starts a recording: Replio plays a melody and shows the levels of the microphone and the computer sound, like call apps do.&#x0a;• Settings → Speech lets you choose the microphone (on Windows also the device the others are recorded from). If a device is busy or unplugged, the recording goes on with another one.&#x0a;• On the recording bar the Replio mark moves like an equalizer while sound is heard, and the microphone button switches devices during a recording.&#x0a;• Recordings with no recognised speech are no longer processed: they are named «Empty recording» and Replio offers to delete them.&#x0a;• A group updates by itself after each meeting: its summary and graph are ready without pressing «Update group». While it runs, the button shows the progress.&#x0a;• The «Hidden from screen share» badge shows the real state and switches with a click.&#x0a;• Graph: labels no longer overlap, the legend and the hint moved under the graph.&#x0a;• The Replio icon in the tray blinks during a recording; its menu has «Open the live transcript», «Stop recording» and «Take a screenshot».&#x0a;• The recording bar no longer covers the main window's input box, the «Statistics» tab is gone, «Select several» sits above the meeting list.&#x0a;• New meetings, groups and the knowledge base live in the .replio folder in your home folder, like .claude for Claude. Earlier data stays where it was; move it in Settings → Data and updates.&#x0a;&#x0a;Replio 1.1.3:&#x0a;• Settings are split into sections: «Account», «Meetings», «Speech», «Assistant», «Windows and look», «Hotkeys», «Data and updates». Changes are saved by themselves, there is no «Save» button any more.&#x0a;• Each plan sees only what it can use: on «Local» speech is recognised on the computer, on «Pro» and «Team» you can choose the recognition quality.&#x0a;• «Meetings (default)» in Settings apply to every group that has no setup of its own.&#x0a;• Names and terms can now also be set per group on the «How to help» tab: they are added to the common list and recognised better.&#x0a;• «Private» plan: Replio hints and speech recognition run through the company's server, which the administrator connects once in the account on replio.ru.&#x0a;• The «Deep mode» switch is gone: it changed nothing.&#x0a;&#x0a;Replio 1.1.2:&#x0a;• «Modes» are replaced by the group tab «How to help»: meeting type (sales, interview, negotiation, stand-up, consultation or your own), how to hint and which sections to add to the summary. Meetings without a group are set up in Settings.&#x0a;• The search in the header looks everywhere: groups, group summaries, meeting summaries, transcripts, emails, the knowledge base and questions. A click opens the right place.&#x0a;• «Update group» also redoes out-of-date meeting summaries of the group and replaces «Rewrite summary» in a group's meeting.&#x0a;• A limit bar in the header shows what is left today and this month: yellow when little is left, red at the very end.&#x0a;• «Help» opens as a small window with short cards and pictures.&#x0a;• Settings now have «Open account page» and «Data folder»: keep meetings, groups and the knowledge base in Yandex Disk, OneDrive or iCloud Drive to have them on all your computers.&#x0a;• New logo, as on the site. The plan from your account is picked up by itself.&#x0a;&#x0a;Replio 1.1.0 — the first version.&#x0a;• Live hints during a call: «What to say», «What to answer», «What to ask» and follow-up questions in a separate window that is hidden from screen share.&#x0a;• Meeting summary, follow-up email and transcript with «Copy» buttons; screenshots are kept with the meeting.&#x0a;• Groups: sessions, a knowledge base (documents, folders, audio and video, your own text), «Summary», «Questions» with sources and a relation graph. One «Update group» button parses new materials and refreshes the summary and graph.&#x0a;• The speech language is detected automatically for each side of the call; it can also be chosen in Settings.&#x0a;• Replio account: sign in on replio.ru; the key is stored encrypted on the computer. Hints, summaries and recognition run on your plan.&#x0a;• Updates arrive in the app: a new version shows an «Update» button. Settings and the key are kept on update.&#x0a;• The replio command and an MCP server for AI agents (Claude Code, Codex, Cursor): details in %AppData%\Replio\AGENTS.md.</value></data>
@@ -281,7 +281,7 @@
   <data name="SttKeySourceMissing" xml:space="preserve"><value>Recognition key not found: API recognition will fall back to local whisper.</value></data>
   <data name="VisualStatusDisabled" xml:space="preserve"><value>Screenshots are off.</value></data>
   <data name="VisualStatusAuto" xml:space="preserve"><value>Auto snapshots: screen is checked every {0} ms, a frame is kept when it changes.</value></data>
-  <data name="VisualStatusManualOnly" xml:space="preserve"><value>Manual snapshots only (📷 or Ctrl+Shift+S).</value></data>
+  <data name="VisualStatusManualOnly" xml:space="preserve"><value>Manual snapshots only (📷 or the screenshot key).</value></data>
   <data name="VisualStatusIdle" xml:space="preserve"><value>Screenshots: waiting for capture to start.</value></data>
   <data name="VisualLastFrame" xml:space="preserve"><value>Last snapshot {0} ({1}), stored: {2}</value></data>
   <data name="VisualSourceManual" xml:space="preserve"><value>manual</value></data>
@@ -304,11 +304,11 @@
   <data name="TrayExit" xml:space="preserve"><value>Exit</value></data>
   <data name="IndicatorStopHint" xml:space="preserve"><value>Stop recording</value></data>
   <data name="IndicatorStartHint" xml:space="preserve"><value>Start recording</value></data>
-  <data name="IndicatorHomeHint" xml:space="preserve"><value>Open the live transcript of the meeting. The mark moves when Replio hears sound</value></data>
-  <data name="IndicatorSnapshotHint" xml:space="preserve"><value>Screenshot (Ctrl+Shift+S): kept with the meeting and used by the next question to Replio.</value></data>
+  <data name="IndicatorHomeHint" xml:space="preserve"><value>Open Replio (during a recording, the meeting's live transcript). Click again to minimize the window</value></data>
+  <data name="IndicatorSnapshotHint" xml:space="preserve"><value>Screenshot: kept with the meeting and used by the next question to Replio. The key is set in «Settings → Hotkeys».</value></data>
   <data name="HiddenFromShareBadge" xml:space="preserve"><value>Hidden from screen share</value></data>
   <data name="ScreenShareBadgeHint" xml:space="preserve"><value>Click to switch. Green dot: Replio windows are hidden from screen sharing, recordings and screenshots. Grey: others on the call can see them.</value></data>
-  <data name="StartReplio" xml:space="preserve"><value>Start Replio</value></data>
+  <data name="StartReplio" xml:space="preserve"><value>Start recording</value></data>
   <data name="TabSummary" xml:space="preserve"><value>Summary</value></data>
   <data name="SummaryDiscussionTitle" xml:space="preserve"><value>Discussion</value></data>
   <data name="TabTranscript" xml:space="preserve"><value>Transcript</value></data>
@@ -331,11 +331,11 @@
   <data name="SettingsKeyHeader" xml:space="preserve"><value>Key header</value></data>
   <data name="SettingsKeyPrefix" xml:space="preserve"><value>Key prefix</value></data>
   <data name="HotkeyShowHide" xml:space="preserve"><value>Show/hide overlay</value></data>
-  <data name="HotkeyAsk" xml:space="preserve"><value>Ask</value></data>
+  <data name="HotkeyAsk" xml:space="preserve"><value>What to say</value></data>
   <data name="HotkeyClearChat" xml:space="preserve"><value>Clear chat</value></data>
   <data name="HotkeyStartStop" xml:space="preserve"><value>Start/stop recording</value></data>
-  <data name="HotkeyMove" xml:space="preserve"><value>Move overlay (← → ↑ ↓)</value></data>
-  <data name="HotkeyScroll" xml:space="preserve"><value>Scroll chat</value></data>
+  <data name="HotkeyMove" xml:space="preserve"><value>Move the hints window (← → ↑ ↓)</value></data>
+  <data name="HotkeyScroll" xml:space="preserve"><value>Summary / transcript</value></data>
   <data name="HotkeySnapshot" xml:space="preserve"><value>Screenshot</value></data>
   <data name="TestMicrophone" xml:space="preserve"><value>Test microphone</value></data>
   <data name="TestAudioCapture" xml:space="preserve"><value>Check sound</value></data>
@@ -397,7 +397,7 @@
   <data name="TabEmail" xml:space="preserve"><value>Email</value></data>
   <data name="ThemeDark" xml:space="preserve"><value>Night</value></data>
   <data name="ThemeLight" xml:space="preserve"><value>Day</value></data>
-  <data name="TipAsk" xml:space="preserve"><value>Ask about the conversation. The question and answer also appear in the overlay (Ctrl+Enter)</value></data>
+  <data name="TipAsk" xml:space="preserve"><value>Ask about the conversation. The question and answer also appear in the overlay</value></data>
   <data name="TipAskBox" xml:space="preserve"><value>Type a question about the current conversation and press Enter</value></data>
   <data name="TipCheckSession" xml:space="preserve"><value>Check the session to delete it or move it to a group</value></data>
   <data name="TipClose" xml:space="preserve"><value>Close</value></data>
@@ -412,8 +412,8 @@
   <data name="TipFollowUpEmail" xml:space="preserve"><value>Draft an email to the participants: short recap, action items, owners and deadlines. Opens on the Email tab</value></data>
   <data name="TipFollowUpEmailAgain" xml:space="preserve"><value>Draft the email again from the current summary</value></data>
   <data name="TipGoHome" xml:space="preserve"><value>Back to the home screen with your sessions</value></data>
-  <data name="TipIndicatorAsk" xml:space="preserve"><value>Show the hints overlay</value></data>
-  <data name="TipIndicatorHide" xml:space="preserve"><value>Hide the hints overlay</value></data>
+  <data name="TipIndicatorAsk" xml:space="preserve"><value>Open the window with hints and chat</value></data>
+  <data name="TipIndicatorHide" xml:space="preserve"><value>Hide the hints window</value></data>
   <data name="TipLanguageEn" xml:space="preserve"><value>Interface and Replio answers in English</value></data>
   <data name="TipLanguageRu" xml:space="preserve"><value>Russian interface; speech recognition and Replio answers in Russian</value></data>
   <data name="TipModes" xml:space="preserve"><value>Modes: your own prompt and notes template for different kinds of meetings</value></data>
@@ -472,12 +472,12 @@
   <data name="TopicUnsorted" xml:space="preserve"><value>No group</value></data>
   <data name="TopicsDragHint" xml:space="preserve"><value>Drag a session onto a group to add it there</value></data>
   <data name="TopicsTitle" xml:space="preserve"><value>GROUPS</value></data>
-  <data name="TipHotkeyAsk" xml:space="preserve"><value>Ask Replio from any window. Format: Ctrl+Enter</value></data>
-  <data name="TipHotkeyClearChat" xml:space="preserve"><value>Clear the overlay dialog</value></data>
-  <data name="TipHotkeyMove" xml:space="preserve"><value>Move the overlay: left, right, up, down</value></data>
-  <data name="TipHotkeyScroll" xml:space="preserve"><value>Scroll the overlay answers up and down</value></data>
+  <data name="TipHotkeyAsk" xml:space="preserve"><value>Replio suggests what to answer, from any window. For example Ctrl+Shift+Enter</value></data>
+  <data name="TipHotkeyClearChat" xml:space="preserve"><value>Clear the «Ask» dialog. Works while a Replio window is active</value></data>
+  <data name="TipHotkeyMove" xml:space="preserve"><value>Move the hints window. Works while a Replio window is active; other programs keep these keys</value></data>
+  <data name="TipHotkeyScroll" xml:space="preserve"><value>Switch the meeting tab: up for the summary, down for the transcript. Works while a Replio window is active</value></data>
   <data name="TipHotkeyShowHide" xml:space="preserve"><value>Show or hide the hints overlay</value></data>
-  <data name="TipHotkeySnapshot" xml:space="preserve"><value>Take a screenshot for Replio while recording</value></data>
+  <data name="TipHotkeySnapshot" xml:space="preserve"><value>Take a screenshot for the summary while recording, from any window</value></data>
   <data name="TipHotkeyStartStop" xml:space="preserve"><value>Start or stop recording</value></data>
   <data name="TipApiKey" xml:space="preserve"><value>Key of the chosen service. Stored only on this computer</value></data>
   <data name="TipBaseUrl" xml:space="preserve"><value>Provider API address, e.g. https://polza.ai/api/v1</value></data>
@@ -708,8 +708,8 @@
   <data name="AccountSignInDenied" xml:space="preserve"><value>The sign-in was declined on the site.</value></data>
   <data name="AccountSignInFailed" xml:space="preserve"><value>Could not sign in: {0}</value></data>
   <data name="AccountSignInRequired" xml:space="preserve"><value>Sign in to Replio in Settings: hints and speech recognition run on your plan.</value></data>
-  <data name="AccountRefresh" xml:space="preserve"><value>Refresh</value></data>
-  <data name="TipAccountRefresh" xml:space="preserve"><value>Re-reads the plan and the minutes left</value></data>
+  <data name="AccountRefresh" xml:space="preserve"><value>Refresh plan</value></data>
+  <data name="TipAccountRefresh" xml:space="preserve"><value>Load the plan and the hours left from replio.ru again, for example after a payment</value></data>
   <data name="AccountUpgrade" xml:space="preserve"><value>Change plan</value></data>
   <data name="TipAccountUpgrade" xml:space="preserve"><value>Opens the plans on replio.ru</value></data>
   <data name="AccountSignOut" xml:space="preserve"><value>Sign out</value></data>
@@ -720,8 +720,8 @@
   <data name="AccountUnknown" xml:space="preserve"><value>The plan could not be loaded yet.</value></data>
   <data name="AccountRefreshFailed" xml:space="preserve"><value>The plan could not be loaded: {0}</value></data>
   <data name="AccountPlan" xml:space="preserve"><value>Plan «{0}»</value></data>
-  <data name="AccountMinutes" xml:space="preserve"><value>{0} min left</value></data>
-  <data name="AccountMinutesOf" xml:space="preserve"><value>{0} of {1} min left</value></data>
+  <data name="AccountMinutes" xml:space="preserve"><value>{0} left</value></data>
+  <data name="AccountMinutesOf" xml:space="preserve"><value>{0} of {1} left</value></data>
   <data name="AccountAiLeft" xml:space="preserve"><value>Replio budget left: {0}%</value></data>
   <data name="AccountUntil" xml:space="preserve"><value>until {0}</value></data>
   <data name="AccountDevices" xml:space="preserve"><value>devices {0} of {1}</value></data>
@@ -837,7 +837,7 @@
   <data name="HelpTopicStartTitle" xml:space="preserve"><value>First steps</value></data>
   <data name="HelpTopicStartBody" xml:space="preserve"><value>1. Open **Settings** → **Account** → **Sign in via replio.ru** and confirm in the browser.&#x0a;2. Keep **Speech language** on «Auto-detect»: Replio finds each side's language itself.&#x0a;3. During your first recording open **Settings** → **Speech** → **Check sound**: both the other side and your microphone should be heard.</value></data>
   <data name="HelpTopicRecordTitle" xml:space="preserve"><value>Recording a meeting</value></data>
-  <data name="HelpTopicRecordBody" xml:space="preserve"><value>- Press **Start Replio** on the home screen or {START}.&#x0a;- Replio records the other side and your microphone.&#x0a;- A small panel appears over other windows. It is hidden from screen sharing.&#x0a;- To stop: the same button or {START}. Replio prepares the summary and the title itself.</value></data>
+  <data name="HelpTopicRecordBody" xml:space="preserve"><value>- Press **Start recording** on the home screen or {START}.&#x0a;- Replio records the other side and your microphone.&#x0a;- A small panel appears over other windows. It is hidden from screen sharing.&#x0a;- To stop: the same button or {START}. Replio prepares the summary and the title itself.</value></data>
   <data name="HelpTopicHintsTitle" xml:space="preserve"><value>Hints during a call</value></data>
   <data name="HelpTopicHintsBody" xml:space="preserve"><value>- Show or hide the hints window with {OVERLAY}.&#x0a;- **What to say**, **What to ask**, **Follow-up questions**, **Recap**: an answer from the latest lines.&#x0a;- Your own question: type it and press Enter or {ASK}.&#x0a;- A screenshot for Replio: the 📷 button or {SNAPSHOT}.</value></data>
   <data name="HelpTopicAfterTitle" xml:space="preserve"><value>After the meeting</value></data>
@@ -860,14 +860,14 @@
   <data name="TipAccountOpenCabinet" xml:space="preserve"><value>Opens your account on replio.ru in the browser: plan, payments, devices</value></data>
   <data name="LimitShort" xml:space="preserve"><value>Limit · {0}%</value></data>
   <data name="LimitDayOut" xml:space="preserve"><value>Today's limit is used up</value></data>
-  <data name="LimitMonthOut" xml:space="preserve"><value>This month's limit is used up</value></data>
+  <data name="LimitMonthOut" xml:space="preserve"><value>This month's reserve is used up</value></data>
   <data name="LimitMinutesOut" xml:space="preserve"><value>Meeting hours are used up</value></data>
-  <data name="LimitTipDay" xml:space="preserve"><value>{0}% left today, starts over {1}</value></data>
+  <data name="LimitTipDay" xml:space="preserve"><value>About {0} more today, renews {1}</value></data>
   <data name="LimitTipMonth" xml:space="preserve"><value>{0}% left this month</value></data>
   <data name="LimitTipMonthUntil" xml:space="preserve"><value>{0}% left this month (until {1})</value></data>
-  <data name="LimitTipMinutes" xml:space="preserve"><value>Meeting time left: {0}</value></data>
-  <data name="LimitTipMinutesOf" xml:space="preserve"><value>Meeting time left: {0} of {1}</value></data>
-  <data name="LimitTipDayRule" xml:space="preserve"><value>One day can use up to a fifth of the month's Replio limit.</value></data>
+  <data name="LimitTipMinutes" xml:space="preserve"><value>Meeting hours: {0} left</value></data>
+  <data name="LimitTipMinutesOf" xml:space="preserve"><value>Meeting hours: {0} of {1} left</value></data>
+  <data name="LimitTipDayRule" xml:space="preserve"><value>One day can use up to a fifth of the month's hours: this protects the account from someone else's use. Summaries and refreshes do not spend hours but use the shared reserve.</value></data>
   <data name="LimitTipClick" xml:space="preserve"><value>Click to open your account on replio.ru.</value></data>
   <data name="LimitResetMidnight" xml:space="preserve"><value>at midnight Moscow time</value></data>
   <data name="LimitResetAt" xml:space="preserve"><value>at {0}</value></data>
@@ -958,11 +958,11 @@
   <data name="UpdateDownload" xml:space="preserve"><value>Download</value></data>
   <data name="UpdateMacDownloadStarted" xml:space="preserve"><value>The new version is downloading in the browser. Open the .dmg and drag Replio to Applications, replacing the old one.</value></data>
   <data name="WizardStep1Description_Mac" xml:space="preserve"><value>Allow microphone access for Replio and check that the right microphone is chosen in System Settings → Sound → Input.</value></data>
-  <data name="VisualStatusManualOnly_Mac" xml:space="preserve"><value>Manual snapshots only (📷 or ⌃⇧S).</value></data>
-  <data name="IndicatorSnapshotHint_Mac" xml:space="preserve"><value>Screenshot (⌃⇧S): kept with the meeting and used by the next question to Replio.</value></data>
-  <data name="TipAsk_Mac" xml:space="preserve"><value>Ask about the conversation. The question and answer also appear in the overlay (⌃↩)</value></data>
+  <data name="VisualStatusManualOnly_Mac" xml:space="preserve"><value>Manual snapshots only (📷 or the screenshot key).</value></data>
+  <data name="IndicatorSnapshotHint_Mac" xml:space="preserve"><value>Screenshot: kept with the meeting and used by the next question to Replio.</value></data>
+  <data name="TipAsk_Mac" xml:space="preserve"><value>Ask about the conversation. The question and answer also appear in the hints window</value></data>
   <data name="TipStartCapture_Mac" xml:space="preserve"><value>Start recording the conversation with live hints (⌃⇧/)</value></data>
-  <data name="TipHotkeyAsk_Mac" xml:space="preserve"><value>Ask Replio from any window. Format: Ctrl+Enter (Ctrl is the ⌃ Control key)</value></data>
+  <data name="TipHotkeyAsk_Mac" xml:space="preserve"><value>Replio suggests what to answer, from any window. For example Ctrl+Shift+Enter (Ctrl is the ⌃ Control key)</value></data>
   <data name="TipKnowledgeAddFiles_Mac" xml:space="preserve"><value>Attach documents: PDF, Word (doc, docx), Excel (xls, xlsx), pictures (jpg, png), txt, md. You can also drag files here or paste them with ⌘V</value></data>
   <data name="TipKnowledgeAddFolder_Mac" xml:space="preserve"><value>Attach a folder: every supported file in it and its subfolders is parsed. A folder can also be dragged here or pasted with ⌘V</value></data>
   <data name="TipKnowledgeAddNote_Mac" xml:space="preserve"><value>Add your own text: agreements, context, requirements. It goes into the knowledge base at once. Copied text can also be dragged here or pasted with ⌘V</value></data>
@@ -1002,4 +1002,209 @@
   <data name="OutputChosenNotice" xml:space="preserve"><value>Other participants: {0}</value></data>
   <data name="TipIndicatorDevices" xml:space="preserve"><value>The microphone and the device the others are recorded from. Can be changed during a recording</value></data>
   <data name="TipIndicatorDevices_Mac" xml:space="preserve"><value>The microphone. Can be changed during a recording</value></data>
+  <data name="PrompterToggle" xml:space="preserve"><value>Prompter</value></data>
+  <data name="TipPrompterToggle" xml:space="preserve"><value>The other side's words in Russian and your phrase translated into their language</value></data>
+  <data name="PrompterLanguageTitle" xml:space="preserve"><value>Their language</value></data>
+  <data name="PrompterLanguageButton" xml:space="preserve"><value>Their language: {0} ▾</value></data>
+  <data name="PrompterLanguageAuto" xml:space="preserve"><value>Auto</value></data>
+  <data name="TipPrompterLanguage" xml:space="preserve"><value>Auto: the language they speak; English until it is clear</value></data>
+  <data name="PrompterHoldButton" xml:space="preserve"><value>Hold and speak</value></data>
+  <data name="TipPrompterHold" xml:space="preserve"><value>Hold the button and say the phrase in Russian. Release it and Replio translates it into their language</value></data>
+  <data name="PrompterHoldKeyHint" xml:space="preserve"><value>or hold {0}</value></data>
+  <data name="PrompterCopy" xml:space="preserve"><value>Copy</value></data>
+  <data name="TipPrompterCopy" xml:space="preserve"><value>Copy the translation</value></data>
+  <data name="TipPrompterClose" xml:space="preserve"><value>Hide the translation</value></data>
+  <data name="PrompterListening" xml:space="preserve"><value>Listening…</value></data>
+  <data name="PrompterTranslating" xml:space="preserve"><value>Translating…</value></data>
+  <data name="PrompterMuteHint" xml:space="preserve"><value>Mute the microphone in the call while you speak Russian.</value></data>
+  <data name="PrompterCancelled" xml:space="preserve"><value>Phrase cancelled</value></data>
+  <data name="PrompterNotHeard" xml:space="preserve"><value>Did not hear the phrase: hold the key while you speak</value></data>
+  <data name="PrompterFailed" xml:space="preserve"><value>The phrase was not recognised, try again</value></data>
+  <data name="PrompterUsageAction" xml:space="preserve"><value>Prompter</value></data>
+  <data name="PrompterKey_RightCtrl" xml:space="preserve"><value>Right Ctrl</value></data>
+  <data name="PrompterKey_RightAlt" xml:space="preserve"><value>Right Alt</value></data>
+  <data name="PrompterKey_RightShift" xml:space="preserve"><value>Right Shift</value></data>
+  <data name="PrompterKey_CapsLock" xml:space="preserve"><value>Caps Lock</value></data>
+  <data name="PrompterKey_F7" xml:space="preserve"><value>F7</value></data>
+  <data name="PrompterKey_F8" xml:space="preserve"><value>F8</value></data>
+  <data name="PrompterKey_F9" xml:space="preserve"><value>F9</value></data>
+  <data name="PrompterKey_Pause" xml:space="preserve"><value>Pause</value></data>
+  <data name="PrompterKey_ScrollLock" xml:space="preserve"><value>Scroll Lock</value></data>
+  <data name="HotkeyPrompter" xml:space="preserve"><value>Prompter (hold)</value></data>
+  <data name="TipHotkeyPrompter" xml:space="preserve"><value>While the key is held, Replio listens to your phrase in Russian and the other side hears a quiet room tone. Ctrl+C and other shortcuts keep working</value></data>
+  <data name="MicBridgeTitle" xml:space="preserve"><value>Replio microphone for calls</value></data>
+  <data name="MicBridgeSwitch" xml:space="preserve"><value>Send my microphone into calls through Replio</value></data>
+  <data name="TipMicBridge" xml:space="preserve"><value>The other side never sees your microphone go off: the call always uses «CABLE Output», and Replio decides what goes there</value></data>
+  <data name="MicBridgeHint" xml:space="preserve"><value>Replio passes your microphone into the call through the free VB-CABLE. In Zoom, Telemost and other apps choose the microphone «CABLE Output». While you hold the prompter key, the other side hears a quiet room tone and the microphone icon in the call does not change.</value></data>
+  <data name="MicBridgeClosedWarning" xml:space="preserve"><value>While Replio is closed, «CABLE Output» is silent and the other side does not hear you.</value></data>
+  <data name="MicBridgeStarting" xml:space="preserve"><value>Starting…</value></data>
+  <data name="MicBridgeReady" xml:space="preserve"><value>Working: «{0}» → «CABLE Input». In the call, choose the microphone «CABLE Output».</value></data>
+  <data name="MicBridgeCableMissing" xml:space="preserve"><value>VB-CABLE was not found. Press «Set up»: Replio guides you step by step. It can be downloaded at https://vb-audio.com/Cable/; then choose the microphone «CABLE Output» in the call. Replio installs nothing itself.</value></data>
+  <data name="MicBridgeNoMic" xml:space="preserve"><value>No microphone found: the call gets a quiet room tone. Connect a microphone and Replio picks it up by itself.</value></data>
+  <data name="MicBridgeError" xml:space="preserve"><value>Something went wrong: {0}. Replio keeps trying.</value></data>
+  <data name="MicBridgeUnsupported" xml:space="preserve"><value>Windows only for now.</value></data>
+  <data name="MicBridgeExitTitle" xml:space="preserve"><value>The other side will stop hearing you</value></data>
+  <data name="MicBridgeExitMessage" xml:space="preserve"><value>The call uses the Replio microphone («CABLE Output»). While Replio is closed it is silent. To talk without Replio, choose your usual microphone in the call.</value></data>
+  <data name="IndicatorMicNow" xml:space="preserve"><value>Microphone now: {0}</value></data>
+  <data name="IndicatorOutputNow" xml:space="preserve"><value>Other participants now: {0}</value></data>
+  <data name="PrompterServerRefused" xml:space="preserve"><value>The server did not take the phrase: {0}</value></data>
+  <data name="PrompterServerNoAnswer" xml:space="preserve"><value>The recognition server did not answer, try again</value></data>
+  <data name="PrompterTranslateRefused" xml:space="preserve"><value>The translation was refused: {0}</value></data>
+  <data name="PrompterTranslateNoAnswer" xml:space="preserve"><value>The translation did not come back, try again</value></data>
+  <data name="RecordingsLimitNotice" xml:space="preserve"><value>Your account already has 2 recordings running. Stop the recording on the other device or wait 2 minutes.</value></data>
+  <data name="SessionCommentPlaceholder" xml:space="preserve"><value>Add a comment…</value></data>
+  <data name="TipSessionComment" xml:space="preserve"><value>A comment on the meeting: any text, saved by itself. The search finds it</value></data>
+  <data name="SessionCommentAdd" xml:space="preserve"><value>Add a comment</value></data>
+  <data name="TipSessionCommentEdit" xml:space="preserve"><value>Click to edit the comment</value></data>
+  <data name="TipSessionCommentEditing" xml:space="preserve"><value>Enter adds a line, Esc cancels what is not saved yet. Saved by itself</value></data>
+  <data name="DialogClose" xml:space="preserve"><value>Close</value></data>
+  <data name="AddonPrompterTitle" xml:space="preserve"><value>The «Prompter» add-on</value></data>
+  <data name="AddonLocalTitle" xml:space="preserve"><value>The «On device» add-on</value></data>
+  <data name="AddonPrompterLine1" xml:space="preserve"><value>Translates the other side into Russian during the call, in lines above the Replio bar.</value></data>
+  <data name="AddonPrompterLine2" xml:space="preserve"><value>Hold the key and speak Russian: Replio shows your phrase in the other side's language, and they do not hear you meanwhile.</value></data>
+  <data name="AddonPrompterLine3" xml:space="preserve"><value>«What to say» hints come in their language at once.</value></data>
+  <data name="AddonLocalLine1" xml:space="preserve"><value>Speech is recognised on this computer: the meeting's sound does not go to the internet.</value></data>
+  <data name="AddonLocalLine2" xml:space="preserve"><value>You can connect your own AI server for hints and summaries in your account on replio.ru.</value></data>
+  <data name="AddonLocalLine3" xml:space="preserve"><value>Speech models are downloaded once and stay on the computer.</value></data>
+  <data name="AddonConnect" xml:space="preserve"><value>Get it on replio.ru</value></data>
+  <data name="AddonTrial" xml:space="preserve"><value>Try 30 minutes</value></data>
+  <data name="AddonNeverShow" xml:space="preserve"><value>Do not show again</value></data>
+  <data name="AddonTeamNote" xml:space="preserve"><value>Whoever pays for the team turns it on.</value></data>
+  <data name="AddonPrompterHint" xml:space="preserve"><value>A prompter for calls in other languages is added to your plan.</value></data>
+  <data name="AddonLocalHint" xml:space="preserve"><value>Need the sound to stay on this computer? The «On device» add-on.</value></data>
+  <data name="AddonMore" xml:space="preserve"><value>Learn more</value></data>
+  <data name="AddonHideHint" xml:space="preserve"><value>Hide for 14 days</value></data>
+  <data name="AddonExtend" xml:space="preserve"><value>Renew</value></data>
+  <data name="AddonUseReplio" xml:space="preserve"><value>Record through Replio</value></data>
+  <data name="AddonLocalEndedTitle" xml:space="preserve"><value>The add-on has ended</value></data>
+  <data name="AddonLocalEndedQuestion" xml:space="preserve"><value>The «On device» add-on has ended. From now on Replio will recognise speech over the internet.</value></data>
+  <data name="AddonOwnServerEndedQuestion" xml:space="preserve"><value>Your AI server is no longer connected. From now on Replio will make hints and summaries over the internet.</value></data>
+  <data name="AddonOwnServerEndedBlocked" xml:space="preserve"><value>Your AI server is no longer connected. Confirm in Settings → Speech that hints and summaries may go through Replio.</value></data>
+  <data name="AddonLocalEndedBlocked" xml:space="preserve"><value>The «On device» add-on has ended. Confirm in Settings → Speech that speech may be recognised through Replio.</value></data>
+  <data name="AddonLocalSpeechTitle" xml:space="preserve"><value>Speech is recognised on this computer</value></data>
+  <data name="AddonOwnServerTitle" xml:space="preserve"><value>Hints and summaries go through your server</value></data>
+  <data name="AddonPrompterEndedBridge" xml:space="preserve"><value>The prompter is off. The Replio microphone still passes your voice to the call.</value></data>
+  <data name="AddonPrompterEnded" xml:space="preserve"><value>The prompter is off.</value></data>
+  <data name="AddonPrompterLanguageHint" xml:space="preserve"><value>The other side speaks {0}. Replio can translate them and suggest your phrases in their language.</value></data>
+  <data name="AddonTrialStarted" xml:space="preserve"><value>The prompter is on for 30 minutes</value></data>
+  <data name="IndicatorSpeechOnComputer" xml:space="preserve"><value>Speech is recognised on this computer</value></data>
+  <data name="LangAdverbOther" xml:space="preserve"><value>another language</value></data>
+  <data name="LangAdverb_en" xml:space="preserve"><value>English</value></data>
+  <data name="LangAdverb_de" xml:space="preserve"><value>German</value></data>
+  <data name="LangAdverb_fr" xml:space="preserve"><value>French</value></data>
+  <data name="LangAdverb_es" xml:space="preserve"><value>Spanish</value></data>
+  <data name="LangAdverb_it" xml:space="preserve"><value>Italian</value></data>
+  <data name="LangAdverb_pt" xml:space="preserve"><value>Portuguese</value></data>
+  <data name="LangAdverb_zh" xml:space="preserve"><value>Chinese</value></data>
+  <data name="LangAdverb_ja" xml:space="preserve"><value>Japanese</value></data>
+  <data name="LangAdverb_ko" xml:space="preserve"><value>Korean</value></data>
+  <data name="LangAdverb_tr" xml:space="preserve"><value>Turkish</value></data>
+  <data name="LangAdverb_ar" xml:space="preserve"><value>Arabic</value></data>
+  <data name="LangAdverb_pl" xml:space="preserve"><value>Polish</value></data>
+  <data name="LangAdverb_uk" xml:space="preserve"><value>Ukrainian</value></data>
+  <data name="LangAdverb_kk" xml:space="preserve"><value>Kazakh</value></data>
+  <data name="LangAdverb_nl" xml:space="preserve"><value>Dutch</value></data>
+  <data name="LangAdverb_sv" xml:space="preserve"><value>Swedish</value></data>
+  <data name="LangAdverb_fi" xml:space="preserve"><value>Finnish</value></data>
+  <data name="LangAdverb_cs" xml:space="preserve"><value>Czech</value></data>
+  <data name="LangAdverb_he" xml:space="preserve"><value>Hebrew</value></data>
+  <data name="LangAdverb_hi" xml:space="preserve"><value>Hindi</value></data>
+  <data name="LangAdverb_vi" xml:space="preserve"><value>Vietnamese</value></data>
+  <data name="LangAdverb_uz" xml:space="preserve"><value>Uzbek</value></data>
+  <data name="LangAdverb_hy" xml:space="preserve"><value>Armenian</value></data>
+  <data name="LangAdverb_ka" xml:space="preserve"><value>Georgian</value></data>
+  <data name="LangAdverb_az" xml:space="preserve"><value>Azerbaijani</value></data>
+  <data name="LangAdverb_be" xml:space="preserve"><value>Belarusian</value></data>
+  <data name="LangAdverb_ro" xml:space="preserve"><value>Romanian</value></data>
+  <data name="LangAdverb_el" xml:space="preserve"><value>Greek</value></data>
+  <data name="LangAdverb_hu" xml:space="preserve"><value>Hungarian</value></data>
+  <data name="LangAdverb_bg" xml:space="preserve"><value>Bulgarian</value></data>
+  <data name="LangAdverb_sr" xml:space="preserve"><value>Serbian</value></data>
+  <data name="LangAdverb_da" xml:space="preserve"><value>Danish</value></data>
+  <data name="LangAdverb_no" xml:space="preserve"><value>Norwegian</value></data>
+  <data name="LangAdverb_id" xml:space="preserve"><value>Indonesian</value></data>
+  <data name="LangAdverb_th" xml:space="preserve"><value>Thai</value></data>
+  <data name="LangAdverb_fa" xml:space="preserve"><value>Persian</value></data>
+  <data name="MicSetupTitle" xml:space="preserve"><value>Replio microphone for calls</value></data>
+  <data name="MicSetupWhyText" xml:space="preserve"><value>While you hold {0} and speak Russian, the other side must not hear you. So Replio stands between your microphone and the call: it normally passes your voice, and while you hold the key it passes a quiet room tone. The microphone in the call never goes off, and the other side notices nothing.</value></data>
+  <data name="MicSetupWhyCable" xml:space="preserve"><value>This needs VB-CABLE, a free virtual microphone by VB-Audio. Installing it takes a couple of minutes, once.</value></data>
+  <data name="MicSetupWhyWithout" xml:space="preserve"><value>The prompter works without it too, but you will have to mute the microphone in the call yourself while you speak Russian.</value></data>
+  <data name="MicSetupSetUp" xml:space="preserve"><value>Set up</value></data>
+  <data name="MicSetupNotNow" xml:space="preserve"><value>Not now</value></data>
+  <data name="MicSetupStepOf" xml:space="preserve"><value>Step {0} of {1}</value></data>
+  <data name="MicSetupInstallTitle" xml:space="preserve"><value>Install VB-CABLE</value></data>
+  <data name="MicSetupInstall1" xml:space="preserve"><value>Press «Download VB-CABLE»: the page vb-audio.com/Cable opens. Press Download next to «VB-CABLE Driver Pack for Windows». It is free; there is no need to go to the VB-Audio shop.</value></data>
+  <data name="MicSetupDownload" xml:space="preserve"><value>Download VB-CABLE</value></data>
+  <data name="MicSetupInstall2" xml:space="preserve"><value>Unpack the whole archive, right-click VBCABLE_Setup_x64, choose «Run as administrator» and press Install Driver.</value></data>
+  <data name="MicSetupInstall3" xml:space="preserve"><value>Come back here: Replio notices the installation itself. If the installer asks for a restart, restart, and Replio goes on from this step.</value></data>
+  <data name="MicSetupWaiting" xml:space="preserve"><value>Waiting for VB-CABLE…</value></data>
+  <data name="MicSetupInstalled" xml:space="preserve"><value>VB-CABLE is installed</value></data>
+  <data name="MicSetupRebootHint" xml:space="preserve"><value>Not there yet? Restart the computer, and Replio goes on from this step.</value></data>
+  <data name="MicSetupDonation" xml:space="preserve"><value>VB-CABLE is made by VB-Audio and is free (donationware). If you use it for work, VB-Audio asks you to buy a licence on its site.</value></data>
+  <data name="MicSetupRenderIsCable" xml:space="preserve"><value>Windows made VB-CABLE the default speakers, so you would not hear the other side. Choose your headphones or speakers.</value></data>
+  <data name="MicSetupOpenSound" xml:space="preserve"><value>Open sound settings</value></data>
+  <data name="MicSetupCaptureIsCable" xml:space="preserve"><value>Better switch back to your own microphone: while Replio is closed, CABLE Output is silent.</value></data>
+  <data name="MicSetupNext" xml:space="preserve"><value>Next</value></data>
+  <data name="MicSetupBack" xml:space="preserve"><value>Back</value></data>
+  <data name="MicSetupCallTitle" xml:space="preserve"><value>Choose the microphone in the call</value></data>
+  <data name="MicSetupCallText" xml:space="preserve"><value>In your call app choose the microphone CABLE Output (VB-Audio Virtual Cable). Leave the speakers as they are.</value></data>
+  <data name="MicSetupCallZoom" xml:space="preserve"><value>Zoom: Settings → Audio → Microphone.</value></data>
+  <data name="MicSetupCallTelemost" xml:space="preserve"><value>Telemost: in the meeting, the arrow next to the microphone icon → Microphone.</value></data>
+  <data name="MicSetupCallMeet" xml:space="preserve"><value>Google Meet: ⋮ → Settings → Audio → Microphone.</value></data>
+  <data name="MicSetupCallTeams" xml:space="preserve"><value>Microsoft Teams: Settings → Devices → Microphone.</value></data>
+  <data name="MicSetupCallOther" xml:space="preserve"><value>Another app: choose the microphone CABLE Output in its sound settings.</value></data>
+  <data name="MicSetupCallNote" xml:space="preserve"><value>Replio takes your real microphone itself; you can change it in Settings → Speech.</value></data>
+  <data name="MicSetupCheckTitle" xml:space="preserve"><value>Check it</value></data>
+  <data name="MicSetupCheckText" xml:space="preserve"><value>Say something: both bars move. Now hold {0} and speak: the second one almost stops, the other side hears silence.</value></data>
+  <data name="MicSetupLevelMic" xml:space="preserve"><value>Your microphone</value></data>
+  <data name="MicSetupLevelCall" xml:space="preserve"><value>The call hears</value></data>
+  <data name="MicSetupCheckSpeak" xml:space="preserve"><value>Say something…</value></data>
+  <data name="MicSetupCheckHold" xml:space="preserve"><value>Now hold the prompter key and speak…</value></data>
+  <data name="MicSetupCheckPassed" xml:space="preserve"><value>Everything works</value></data>
+  <data name="MicSetupFinish" xml:space="preserve"><value>Done</value></data>
+  <data name="MicSetupDoneTitle" xml:space="preserve"><value>Done</value></data>
+  <data name="MicSetupDoneText" xml:space="preserve"><value>In every call choose the microphone CABLE Output. If you close Replio this microphone goes silent; then choose your usual one in the call.</value></data>
+  <data name="MicSetupOpen" xml:space="preserve"><value>Set up</value></data>
+  <data name="TipMicSetup" xml:space="preserve"><value>Step by step: VB-CABLE, the microphone in the call and a check</value></data>
+  <data name="MicSetupLink" xml:space="preserve"><value>Set up the Replio microphone</value></data>
+  <data name="HotkeyUpgradeTitle" xml:space="preserve"><value>Replio hotkeys</value></data>
+  <data name="HotkeyUpgradeMessage" xml:space="preserve"><value>Replio currently takes Ctrl+Enter («Send» in mail and chats) and Ctrl+Shift+S («Save as») from other programs.&#x0a;&#x0a;New combinations: «What to say» is {0}, a screenshot is {1}. Replio's other keys now work only while its window is active.&#x0a;&#x0a;You can change them any time in «Settings → Hotkeys».</value></data>
+  <data name="HotkeyUpgradeAccept" xml:space="preserve"><value>Switch to the new ones</value></data>
+  <data name="HotkeyUpgradeKeep" xml:space="preserve"><value>Keep as is</value></data>
+  <data name="LimitTodayAbout" xml:space="preserve"><value>About {0} left today</value></data>
+  <data name="LimitSummariesLeft" xml:space="preserve"><value>Enough for {0} more {1}</value></data>
+  <data name="LimitSummaries1" xml:space="preserve"><value>summary</value></data>
+  <data name="LimitSummaries2" xml:space="preserve"><value>summaries</value></data>
+  <data name="LimitSummaries5" xml:space="preserve"><value>summaries</value></data>
+  <data name="LimitLeftOf" xml:space="preserve"><value>{0} of {1} left</value></data>
+  <data name="LimitLeft" xml:space="preserve"><value>{0} left</value></data>
+  <data name="LimitTipUntil" xml:space="preserve"><value>(until {0})</value></data>
+  <data name="LimitTipSummaries" xml:space="preserve"><value>Summaries and group refreshes: enough for about {0} {1}</value></data>
+  <data name="WelcomeSignInTitle" xml:space="preserve"><value>Welcome to Replio</value></data>
+  <data name="WelcomeSignInText" xml:space="preserve"><value>Sign in with Yandex ID or VK ID: Replio opens the sign-in page in your browser. No passwords or keys, 2 hours of meetings a month for free.&#x0a;&#x0a;After that we check the sound and you can start a meeting.</value></data>
+  <data name="WelcomeSignInAccept" xml:space="preserve"><value>Sign in</value></data>
+  <data name="WelcomeLater" xml:space="preserve"><value>Later</value></data>
+  <data name="WelcomeCancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="WelcomeSoundTitle" xml:space="preserve"><value>You are signed in</value></data>
+  <data name="WelcomeSoundText" xml:space="preserve"><value>Check the sound? Replio plays a short tune and shows whether it hears your microphone and the computer sound. It takes 12 seconds.&#x0a;&#x0a;Then open your call and press «Start recording».</value></data>
+  <data name="WelcomeSoundAccept" xml:space="preserve"><value>Check sound</value></data>
+  <data name="WelcomeRecordSignInTitle" xml:space="preserve"><value>Sign in to start recording</value></data>
+  <data name="WelcomeRecordSignInText" xml:space="preserve"><value>Transcription and hints work on your plan, so sign in first. Replio opens the sign-in page in your browser; it takes a minute.</value></data>
+  <data name="IndicatorWhatToSay" xml:space="preserve"><value>What to say</value></data>
+  <data name="TipIndicatorWhatToSay" xml:space="preserve"><value>Suggest what to answer now, from the latest words of the other side</value></data>
+  <data name="HomeEmptyHint" xml:space="preserve"><value>Start your first recording: press «Start recording» at the top right before or during a call. Replio listens to the conversation and suggests what to answer; after the call the meeting appears here with its summary.</value></data>
+  <data name="AccountSignedInAs" xml:space="preserve"><value>Signed in as {0}</value></data>
+  <data name="MacMenuAbout" xml:space="preserve"><value>About Replio</value></data>
+  <data name="MacMenuSettings" xml:space="preserve"><value>Settings…</value></data>
+  <data name="MacMenuHide" xml:space="preserve"><value>Hide Replio</value></data>
+  <data name="MacMenuQuit" xml:space="preserve"><value>Quit Replio</value></data>
+  <data name="MacAboutText" xml:space="preserve"><value>Replio {0}&#x0a;Hints during calls and meetings.&#x0a;&#x0a;© 2026 IP Makarov Artyom Pavlovich&#x0a;hello@replio.ru</value></data>
+  <data name="MacAboutSite" xml:space="preserve"><value>Open replio.ru</value></data>
+  <data name="MacAboutClose" xml:space="preserve"><value>Close</value></data>
+  <data name="TipTopicMore" xml:space="preserve"><value>More group actions</value></data>
+  <data name="TopicDeleteMenu" xml:space="preserve"><value>Delete group…</value></data>
+  <data name="TabHints" xml:space="preserve"><value>Hints</value></data>
+  <data name="TipTabHints" xml:space="preserve"><value>What Replio suggested during the meeting and for which questions</value></data>
+  <data name="SessionHintsEmpty" xml:space="preserve"><value>There were no hints during this meeting. Press «What to say» on the mini panel during a call, and Replio’s answers are kept here.</value></data>
+  <data name="SearchPlaceholder" xml:space="preserve"><value>Search meetings and groups</value></data>
 </root>

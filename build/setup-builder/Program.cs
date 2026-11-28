@@ -357,8 +357,7 @@ internal static class Installer
             {
                 throw new IOException(
                     "Файл занят другой программой:\n" + path +
-                    "\n\nЗакройте Replio, завершите whisper-server.exe и whisper-cli.exe в Диспетчере задач " +
-                    "(или перезагрузите компьютер) и запустите установку снова.",
+                    "\n\nЗакройте Replio или перезагрузите компьютер и запустите установку снова.",
                     ex);
             }
         }
@@ -830,7 +829,7 @@ internal sealed class SetupForm : Form
     private readonly Font _titleFont;
     private readonly Font _bodyFont;
     private readonly Font _smallFont;
-    private string _status = "Без прав администратора. Ваши настройки и ключ API сохранятся.";
+    private string _status = "Без прав администратора. Ваши настройки и встречи сохранятся.";
     private bool _installed;
     private Point _dragStart;
     private readonly bool _update;

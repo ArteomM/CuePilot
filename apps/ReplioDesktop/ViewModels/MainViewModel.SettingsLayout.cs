@@ -167,8 +167,8 @@ public partial class MainViewModel
 
     // ---------- speech by plan ----------
 
-    /// <summary>«Локальный»: local recognition without own providers.</summary>
-    public bool IsLocalSpeechPlan => CanUseLocalStt && !CanUseOwnProviders;
+    /// <summary>«Локальный», «Локально» (also with an own server that leaves speech on the computer): on this computer.</summary>
+    public bool IsLocalSpeechPlan => CanUseLocalStt && (!CanUseOwnProviders || IsLocalAddon) && !EffectiveUseApiStt;
 
     /// <summary>Про and Команда: more than one cloud model to choose from.</summary>
     public bool ShowSttQualityChoice => IsManagedAi && !CanUseLocalStt && ReplioSttModels.Count > 1;
@@ -377,6 +377,7 @@ public partial class MainViewModel
         ScrollUpHotkeyText = defaults.ScrollUpHotkey;
         ScrollDownHotkeyText = defaults.ScrollDownHotkey;
         SnapshotHotkeyText = defaults.SnapshotHotkey;
+        SelectedPrompterKey = PrompterKeyOptions.FirstOrDefault(o => o.Code == defaults.PrompterKey);
         SaveSettingsCore(manual: false);
     }
 }

@@ -91,8 +91,6 @@ public partial class MainWindow : Window
         _viewModel.WindowModeRequested += ApplyWindowMode;
         // Back from the personal account in the browser: pick up a new plan without waiting for the timer.
         Activated += (_, _) => _viewModel.RefreshAccountIfStale(120);
-        // During a recording the main window comes back over the floating bar: move the bar off its input row.
-        Activated += (_, _) => Dispatcher.UIThread.Post(KeepIndicatorClearOfMainWindow, DispatcherPriority.Background);
         _viewModel.RestartRequested += () => global::Avalonia.Threading.Dispatcher.UIThread.Post(() =>
         {
             try
@@ -158,21 +156,35 @@ public partial class MainWindow : Window
             // macOS reports its permissions itself: they are checked before each recording, no wizard.
             _viewModel.PlatformPermissionCheckRequested += () => Dispatcher.UIThread.Invoke(CheckMacPermissions);
         }
-        else
-        {
-            _viewModel.PermissionConfirmationRequested += () => Dispatcher.UIThread.Invoke(() => PermissionWizardWindow.Run(this, _viewModel.L));
-        }
+
+        // First start, as on Windows: sign in → sound check (MainViewModel.Welcome.cs).
+        _viewModel.WelcomePromptRequested += step => Dispatcher.UIThread.Invoke(() => EchoDialog.Choose(
+            this, _viewModel.WelcomeTitle(step), _viewModel.WelcomeText(step), _viewModel.WelcomeAccept(step), _viewModel.WelcomeDecline(step)) == 1);
+        Opened += (_, _) => Dispatcher.UIThread.Post(_viewModel.StartWelcomeIfNeeded, DispatcherPriority.Background);
         _viewModel.ConfirmationRequested += ShowConfirmationDialog;
+        // Add-ons (MainViewModel.Addons.cs), as on Windows: «Подробнее» brings this window forward with the card, a question
+        // with two answers before a recording. (The VB-CABLE set-up is Windows only.)
+        _viewModel.RestoreMainWindowRequested += () => OnUi(RestoreFromTray);
+        _viewModel.ChoiceRequested += (title, message, first, second) =>
+            Dispatcher.UIThread.Invoke(() => EchoDialog.Choose(IsVisible ? this : null, title, message, first, second));
         _viewModel.NotificationRequested += ShowNotification;
         _viewModel.HelpWindowRequested += () => Dispatcher.UIThread.Post(() => Dialogs.HelpWindow.ShowFor(this, _viewModel));
 
         _indicatorWindow.HideRequested += HideAssistOverlay;
         _indicatorWindow.AskRequested += ShowAssistOverlay;
+        _indicatorWindow.WhatToSayRequested += () =>
+        {
+            ShowAssistOverlay();
+            _viewModel.HandleHotkey(HotkeyIds.Ask);
+        };
         _indicatorWindow.ToggleCaptureRequested += () => Execute(_viewModel.ToggleCaptureCommand);
         // Not through the command: with screenshots off it cannot run and the button would stay silent.
         _indicatorWindow.SnapshotRequested += _viewModel.TakeSnapshot;
         _indicatorWindow.OverlayShown = () => _assistOverlayWindow.IsVisible;
         _indicatorWindow.OpenMainRequested += OpenMainHome;
+        // Where the user leaves the bar is kept for the next launch (read and written off the UI thread).
+        _indicatorPlacementLoad = Task.Run(_indicatorPositionStore.Load);
+        _indicatorWindow.PlacementChanged += _indicatorPositionStore.SaveInBackground;
         // The microphone button of the floating bar: the device lists, a pick is saved and switched during a recording.
         _indicatorWindow.DevicesProvider = async () =>
         {
@@ -180,8 +192,19 @@ public partial class MainWindow : Window
             return (mics, outputs, _viewModel.SelectedMicDevice?.Id ?? string.Empty, _viewModel.SelectedOutputDevice?.Id ?? string.Empty);
         };
         _indicatorWindow.DeviceChosen += (microphone, option) => _viewModel.ChooseAudioDevice(microphone, option);
+        // «Локально»: the Replio mark's hint says that speech stays on this computer.
+        _indicatorWindow.SetSpeechOnComputer(_viewModel.IsSpeechOnComputer);
+        _viewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(MainViewModel.IsSpeechOnComputer))
+            {
+                OnUi(() => _indicatorWindow.SetSpeechOnComputer(_viewModel.IsSpeechOnComputer));
+            }
+        };
         // The Replio mark of the floating bar moves with the sound that is heard.
         _viewModel.LiveLevelChanged += level => OnUi(() => _indicatorWindow.SetLevel(level));
+        // The microphone button's hint names the microphone and the output device in use (a headset just put on).
+        _viewModel.ActiveDevicesChanged += () => OnUi(() => _indicatorWindow.SetActiveDevices(_viewModel.ActiveMicName, _viewModel.ActiveOutputName));
         // A press on a floating window takes the focus from this one: remember first whether this window was in front.
         _indicatorWindow.AddHandler(PointerPressedEvent, (_, _) => RememberFrontStateAtAuxPress(), RoutingStrategies.Tunnel, handledEventsToo: true);
         _assistOverlayWindow.AddHandler(PointerPressedEvent, (_, _) => RememberFrontStateAtAuxPress(), RoutingStrategies.Tunnel, handledEventsToo: true);
@@ -207,6 +230,9 @@ public partial class MainWindow : Window
         SessionTitleEditTextBox.KeyDown += SessionTitleEditTextBox_OnKeyDown;
         SessionTitleEditTextBox.LostFocus += SessionTitleEditTextBox_OnLostFocus;
         SessionAskTextBox.PointerEntered += (_, _) => ClearSessionAskPlaceholder();
+        // A long comment makes the meeting's page scroll instead of squeezing its tabs.
+        SessionPageScroll.SizeChanged += (_, _) => UpdateSessionPageHeight();
+        SessionCommentTextBox.SizeChanged += (_, _) => UpdateSessionPageHeight();
         SessionAskTextBox.GotFocus += (_, _) => ClearSessionAskPlaceholder();
         // Search everything: the results list reopens on focus; Enter opens the first result, Esc closes the list.
         SearchBox.GotFocus += (_, _) => _viewModel.ReopenSearchResults();
@@ -462,51 +488,66 @@ public partial class MainWindow : Window
         return new Point(window.Position.X / scale, window.Position.Y / scale);
     }
 
+    private readonly IndicatorPositionStore _indicatorPositionStore = new();
+    private readonly Task<IndicatorPlacement?> _indicatorPlacementLoad = Task.FromResult<IndicatorPlacement?>(null);
+
     /// <summary>
-    /// The floating bar must not cover the main window (it sat on «Новая запись» and the question box): when they
-    /// overlap, the bar moves next to the window, below it, or above it, whichever fits on the screen.
+    /// First showing: the overlay at the bottom centre; the bar where the user left it last time (fitted into the visible
+    /// screen), or at the bottom centre. After that the bar stays where it is put: opening Replio, the transcript or a
+    /// menu never moves it.
     /// </summary>
-    private void KeepIndicatorClearOfMainWindow()
-    {
-        if (!_indicatorWindow.IsVisible || WindowState == WindowState.Minimized || !IsVisible)
-        {
-            return;
-        }
-
-        Rect area = WorkArea();
-        Point mainAt = PlaceOf(this);
-        var main = new Rect(mainAt.X, mainAt.Y, Bounds.Width, Bounds.Height);
-        Point barAt = PlaceOf(_indicatorWindow);
-        double width = _indicatorWindow.Width, height = _indicatorWindow.Height;
-        if (!main.Intersects(new Rect(barAt.X, barAt.Y, width, height)))
-        {
-            return;
-        }
-
-        const double gap = 12;
-        double top = Math.Clamp(main.Bottom - height, area.Top, area.Bottom - height);
-        Point[] candidates =
-        [
-            new(main.Right + gap, top),
-            new(main.Left - gap - width, top),
-            new(main.Left + (main.Width - width) / 2, main.Bottom + gap),
-            new(main.Left + (main.Width - width) / 2, main.Top - gap - height)
-        ];
-        foreach (Point candidate in candidates)
-        {
-            if (candidate.X >= area.Left && candidate.Y >= area.Top && candidate.X + width <= area.Right && candidate.Y + height <= area.Bottom)
-            {
-                Place(_indicatorWindow, candidate.X, candidate.Y);
-                return;
-            }
-        }
-    }
-
     private void PositionAuxWindows()
     {
         Rect area = WorkArea();
         Place(_assistOverlayWindow, area.Left + (area.Width - _assistOverlayWindow.Width) / 2, area.Bottom - _assistOverlayWindow.Height - 110);
-        Place(_indicatorWindow, area.Left + (area.Width - _indicatorWindow.Width) / 2, area.Bottom - _indicatorWindow.Height - 28);
+        if (_indicatorWindow.IsPlaced)
+        {
+            return;
+        }
+
+        IndicatorPlacement? saved = _indicatorPlacementLoad.IsCompletedSuccessfully ? _indicatorPlacementLoad.Result : null;
+        if (saved != null)
+        {
+            _indicatorWindow.PlaceAt(saved.Left, saved.Bottom);
+        }
+        else
+        {
+            _indicatorWindow.PlaceAt(area.Left + (area.Width - _indicatorWindow.Width) / 2, area.Bottom - 28);
+        }
+    }
+
+    /// <summary>A meeting's tabs keep at least this height; a longer comment makes the whole page scroll instead.</summary>
+    private const double SessionTabsMinHeight = 300;
+
+    /// <summary>
+    /// The meeting's page is as tall as the window, unless the title, the comment and the bottom bar leave the tabs less
+    /// than <see cref="SessionTabsMinHeight"/>: then it is taller and scrolls. Its height is always set, so the tabs are
+    /// never measured without a limit.
+    /// </summary>
+    private void UpdateSessionPageHeight()
+    {
+        Thickness margin = SessionPage.Margin;
+        // Whole pixels: a rounding sliver must not show a scroll bar on a page that fits.
+        double available = Math.Floor(SessionPageScroll.Viewport.Height > 0 ? SessionPageScroll.Viewport.Height : SessionPageScroll.Bounds.Height) - margin.Top - margin.Bottom;
+        if (available <= 0)
+        {
+            return;
+        }
+
+        double rest = 0;
+        for (int i = 0; i < SessionPage.RowDefinitions.Count; i++)
+        {
+            if (Grid.GetRow(SessionTabs) != i)
+            {
+                rest += SessionPage.RowDefinitions[i].ActualHeight;
+            }
+        }
+
+        double height = Math.Max(available, rest + SessionTabs.Margin.Top + SessionTabsMinHeight);
+        if (double.IsNaN(SessionPage.Height) || Math.Abs(SessionPage.Height - height) > 0.5)
+        {
+            SessionPage.Height = height;
+        }
     }
 
     /// <summary>
@@ -562,19 +603,20 @@ public partial class MainWindow : Window
     private void MoveOverlay(int dx, int dy)
     {
         Rect area = WorkArea();
-        foreach (Window window in new Window[] { _assistOverlayWindow, _indicatorWindow })
+        if (_assistOverlayWindow.IsVisible)
         {
-            if (!window.IsVisible)
-            {
-                continue;
-            }
-
-            Point at = PlaceOf(window);
-            double width = window.Bounds.Width > 0 ? window.Bounds.Width : window.Width;
-            double height = window.Bounds.Height > 0 ? window.Bounds.Height : window.Height;
-            Place(window,
+            Point at = PlaceOf(_assistOverlayWindow);
+            double width = _assistOverlayWindow.Bounds.Width > 0 ? _assistOverlayWindow.Bounds.Width : _assistOverlayWindow.Width;
+            double height = _assistOverlayWindow.Bounds.Height > 0 ? _assistOverlayWindow.Bounds.Height : _assistOverlayWindow.Height;
+            Place(_assistOverlayWindow,
                 Math.Clamp(at.X + dx, area.Left, Math.Max(area.Left, area.Right - width)),
                 Math.Clamp(at.Y + dy, area.Top, Math.Max(area.Top, area.Bottom - height)));
+        }
+
+        if (_indicatorWindow.IsVisible)
+        {
+            // The new place is kept, like a drag.
+            _indicatorWindow.MoveBy(dx, dy);
         }
     }
 
@@ -702,7 +744,8 @@ public partial class MainWindow : Window
 
         if (_trayOpenItem != null)
         {
-            _trayOpenItem.Header = _viewModel.L[isActive ? "TrayOpenTranscript" : "TrayOpen"];
+            // «Открыть Replio» also during a recording (it opens the live transcript then).
+            _trayOpenItem.Header = _viewModel.L["TrayOpen"];
         }
 
         if (_trayCaptureItem != null)
@@ -774,6 +817,8 @@ public partial class MainWindow : Window
             _trayIcon = null;
         }
 
+        _assistOverlayWindow.AllowClose = true;
+        _indicatorWindow.AllowClose = true;
         _assistOverlayWindow.Close();
         _indicatorWindow.Close();
         Close();
@@ -809,10 +854,26 @@ public partial class MainWindow : Window
             return;
         }
 
-        // Closing the window keeps Replio running in the menu bar, as the tray does on Windows.
+        // Closing the window keeps Replio running in the menu bar, as the tray does on Windows. During a recording the
+        // floating bar stays on screen, with its stop button and the Replio mark that opens the window again.
         e.Cancel = true;
         HideAssistOverlay();
-        if (_indicatorWindow.IsVisible)
+        if (_viewModel.IsCapturing)
+        {
+            if (!_indicatorWindow.IsVisible)
+            {
+                _indicatorWindow.Show();
+            }
+
+            if (!_auxWindowsPositioned)
+            {
+                PositionAuxWindows();
+                _auxWindowsPositioned = true;
+            }
+
+            _indicatorWindow.Topmost = true;
+        }
+        else if (_indicatorWindow.IsVisible)
         {
             _indicatorWindow.Hide();
         }
@@ -829,6 +890,8 @@ public partial class MainWindow : Window
         {
             _viewModel.Shutdown();
             (_visualContextCapture as IDisposable)?.Dispose();
+            _assistOverlayWindow.AllowClose = true;
+            _indicatorWindow.AllowClose = true;
             _assistOverlayWindow.Close();
             _indicatorWindow.Close();
         }

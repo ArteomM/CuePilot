@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -73,7 +73,14 @@ namespace DesktopCapture
             if (options.MeterSeconds > 0)
             {
                 // Sound check: levels only, no recognition and no files (Meter.cs).
-                Environment.ExitCode = RunMeter(options.MeterSeconds, options.PlayFile);
+                Environment.ExitCode = RunMeter(options.MeterSeconds, options.PlayFile, options.MeterCable);
+                return;
+            }
+
+            if (options.MicBridge)
+            {
+                // «Микрофон Replio для звонков»: the real microphone into VB-CABLE, room tone while the prompter key is held (MicBridge.cs).
+                Environment.ExitCode = RunMicBridge(options.MicDevice, options.BridgeGateClosed, options.BridgeOutput, options.BridgeStats);
                 return;
             }
 
@@ -194,6 +201,21 @@ namespace DesktopCapture
                 int systemChunkIndex = 0;
                 int micChunkIndex = 0;
 
+                // The prompter phrase («prompter start» … «prompter stop» on stdin): the microphone between the press and
+                // the release of the prompter key goes into a phrase of its own instead of the chunks, so the Russian phrase
+                // never shows up in the ordinary transcript. Pieces are cut at pauses and recognised while the key is still
+                // held; after the release only the tail is left.
+                PrompterPhrase phrase = null;
+                int prompterIndex = 0;
+
+                // A device that stops with an error (unplugged, Bluetooth gone) is replaced by the device follower below
+                // (Windows; the macOS helper follows the system devices itself).
+#pragma warning disable CS0219
+                bool micFailed = false;
+                bool systemFailed = false;
+#pragma warning restore CS0219
+                var followSignal = new AutoResetEvent(false);
+
                 IWaveIn micCapture = null;
                 try
                 {
@@ -251,6 +273,11 @@ namespace DesktopCapture
                     {
                         hadSystemCaptureError = true;
                         Console.WriteLine("System capture stopped with error: " + eventArgs.Exception.Message);
+                        if (ReferenceEquals(capture, systemCapture))
+                        {
+                            systemFailed = true;
+                            followSignal.Set();
+                        }
                     }
                 };
                 }
@@ -273,7 +300,14 @@ namespace DesktopCapture
                         {
                             micStats.TotalBytes += eventArgs.BytesRecorded;
                             micStats.Peak = localPeak > micStats.Peak ? localPeak : micStats.Peak;
-                            micChunkState.Samples.AddRange(monoSamples);
+                            if (phrase != null)
+                            {
+                                phrase.Add(monoSamples);
+                            }
+                            else
+                            {
+                                micChunkState.Samples.AddRange(monoSamples);
+                            }
                         }
                     };
 
@@ -288,6 +322,11 @@ namespace DesktopCapture
                         {
                             hadMicCaptureError = true;
                             Console.WriteLine("Mic capture stopped with error: " + eventArgs.Exception.Message);
+                            if (ReferenceEquals(capture, micCapture))
+                            {
+                                micFailed = true;
+                                followSignal.Set();
+                            }
                         }
                     };
                 }
@@ -299,17 +338,18 @@ namespace DesktopCapture
 
                 // «mic <id>» / «system <id>» on stdin: another device during the recording, same session and chunks.
                 // The new device is opened first; if it does not open, the current one keeps recording.
+                // follow = true: the device follower moves to what Windows uses now; the choice in Settings stays as it is.
                 object switchGate = new object();
-                void SwitchDevice(string kind, string id)
+                void SwitchDevice(string kind, string id, bool follow = false)
                 {
                     lock (switchGate)
                     {
                         bool mic = kind == "mic";
-                        if (mic)
+                        if (!follow && mic)
                         {
                             AudioSources.PreferredMicId = id;
                         }
-                        else
+                        else if (!follow)
                         {
                             AudioSources.PreferredOutputId = id;
                         }
@@ -334,34 +374,62 @@ namespace DesktopCapture
                         {
                         }
 
+                        float[] pending = null;
+                        int pendingRate = 0;
                         lock (sync)
                         {
-                            // Samples waiting for the next chunk stay unless the new device has another rate.
+                            // Samples waiting for the next chunk stay unless the new device has another rate; then they are
+                            // sent for recognition now, so nothing said before the switch is lost.
                             if (mic && (micChunkState == null || micChunkState.SampleRate != next.WaveFormat.SampleRate))
                             {
+                                if (micChunkState != null && micChunkState.Samples.Count > 0)
+                                {
+                                    pending = micChunkState.Samples.ToArray();
+                                    pendingRate = micChunkState.SampleRate;
+                                }
+
                                 micChunkState = new ChunkState(next.WaveFormat);
+                                // A phrase cannot mix two sample rates: it starts again on the new microphone (only an explicit
+                                // switch gets here mid-phrase; the follower waits for the release).
+                                phrase?.Restart(micChunkState.SampleRate);
                             }
                             else if (!mic && systemChunkState.SampleRate != next.WaveFormat.SampleRate)
                             {
+                                if (systemChunkState.Samples.Count > 0)
+                                {
+                                    pending = systemChunkState.Samples.ToArray();
+                                    pendingRate = systemChunkState.SampleRate;
+                                }
+
                                 systemChunkState = new ChunkState(next.WaveFormat);
                             }
+                        }
+
+                        if (pending != null)
+                        {
+                            int index = mic ? Interlocked.Increment(ref micChunkIndex) : Interlocked.Increment(ref systemChunkIndex);
+                            EnqueueChunk(mic ? micSttJobs : systemSttJobs, options, sttChunksDirectory, kind, index, pending, pendingRate);
                         }
 
                         if (mic)
                         {
                             AttachMic(next, false);
                             micCapture = next;
+                            micFailed = false;
                         }
                         else
                         {
                             AttachSystem(next, false);
                             systemCapture = next;
+                            systemFailed = false;
                         }
 
                         try
                         {
                             next.StartRecording();
-                            Console.WriteLine("[" + kind + "-switched] " + id);
+                            string name = mic ? AudioSources.CurrentMicName : AudioSources.CurrentOutputName;
+                            Console.WriteLine(follow ? "[" + kind + "-follow] " + name : "[" + kind + "-switched] " + id);
+                            Console.WriteLine("[" + kind + "-active] " + name);
                         }
                         catch (Exception ex)
                         {
@@ -511,12 +579,12 @@ namespace DesktopCapture
 
                         if (systemChunk != null)
                         {
-                            EnqueueChunk(systemSttJobs, options, sttChunksDirectory, "system", ++systemChunkIndex, systemChunk, systemChunkState.SampleRate);
+                            EnqueueChunk(systemSttJobs, options, sttChunksDirectory, "system", Interlocked.Increment(ref systemChunkIndex), systemChunk, systemChunkState.SampleRate);
                         }
 
                         if (micChunk != null)
                         {
-                            EnqueueChunk(micSttJobs, options, sttChunksDirectory, "mic", ++micChunkIndex, micChunk, micChunkState.SampleRate);
+                            EnqueueChunk(micSttJobs, options, sttChunksDirectory, "mic", Interlocked.Increment(ref micChunkIndex), micChunk, micChunkState.SampleRate);
                         }
                     }
                 });
@@ -541,16 +609,193 @@ namespace DesktopCapture
                     soakThread.Start();
                 }
 
+                // «prompter start|stop|cancel|ignore»: stop recognises the rest of the phrase in Russian and prints
+                // «[prompter] text», «[prompter-empty]» or «[prompter-error] …»; while the key is held, finished pieces print
+                // «[prompter-partial] text so far». Ignore (a short press, Ctrl+C…) gives the sound back to the ordinary
+                // transcript; cancel (Esc) drops it.
+                RuntimeOptions prompterOptions = options.ForPrompter();
+                void HandlePrompterCommand(string verb)
+                {
+                    PrompterPhrase finished;
+                    lock (sync)
+                    {
+                        switch (verb)
+                        {
+                            case "start":
+                                if (micCapture == null || micChunkState == null)
+                                {
+                                    Console.WriteLine("[prompter-error] no microphone");
+                                    return;
+                                }
+
+                                phrase = new PrompterPhrase(Interlocked.Increment(ref prompterIndex), micChunkState.SampleRate);
+                                return;
+                            case "stop":
+                                finished = phrase;
+                                phrase = null;
+                                if (finished == null)
+                                {
+                                    return;
+                                }
+
+                                break;
+                            case "ignore":
+                                if (phrase != null && micChunkState != null)
+                                {
+                                    micChunkState.Samples.AddRange(phrase.Samples);
+                                }
+
+                                phrase?.Drop();
+                                phrase = null;
+                                followSignal.Set();
+                                return;
+                            default:
+                                phrase?.Drop();
+                                phrase = null;
+                                followSignal.Set();
+                                return;
+                        }
+                    }
+
+                    followSignal.Set();
+                    new Thread(() => FinishPrompterPhrase(finished, prompterOptions, sttChunksDirectory))
+                    {
+                        IsBackground = true,
+                        Name = "prompter-stt"
+                    }.Start();
+                }
+
+                // While the key is held: every 150 ms, a piece that ends in a pause goes to recognition at once.
+                new Thread(() =>
+                {
+                    while (run)
+                    {
+                        Thread.Sleep(150);
+                        PrompterPhrase current;
+                        float[] piece;
+                        lock (sync)
+                        {
+                            current = phrase;
+                            piece = current?.TakePiece(options.SilenceThreshold);
+                        }
+
+                        if (piece != null)
+                        {
+                            current.Recognize(piece, prompterOptions, sttChunksDirectory);
+                        }
+                    }
+                }) { IsBackground = true, Name = "prompter-pieces" }.Start();
+
+#if WINDOWS
+                // «Как в системе» (or a chosen device that went away): the recording moves to the microphone and the output
+                // device Windows uses now — a headset put on during the call, back to the camera when it is taken off — in
+                // the same session. The same order as «Микрофон Replio» (AudioSources.MicCandidates), so both hear the same
+                // microphone. A prompter phrase in progress finishes on its microphone; the switch comes after the release.
+                var followEnumerator = new MMDeviceEnumerator();
+                var followWatcher = new AudioDeviceWatcher(() => followSignal.Set());
+                try
+                {
+                    followEnumerator.RegisterEndpointNotificationCallback(followWatcher);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("[device-warn] device notifications are off: " + ex.Message);
+                }
+
+                var followBad = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
+                void Follow(string kind)
+                {
+                    bool mic = kind == "mic";
+                    DateTime now = DateTime.UtcNow;
+                    foreach (string expired in followBad.Where(p => p.Value < now).Select(p => p.Key).ToList())
+                    {
+                        followBad.Remove(expired);
+                    }
+
+                    List<string> ids;
+                    try
+                    {
+                        ids = (mic ? AudioSources.MicCandidates(followEnumerator, AudioSources.PreferredMicId)
+                                   : AudioSources.OutputCandidates(followEnumerator, AudioSources.PreferredOutputId))
+                            .Select(d => d.ID).ToList();
+                    }
+                    catch (Exception)
+                    {
+                        return;
+                    }
+
+                    bool busy;
+                    lock (sync)
+                    {
+                        busy = mic && phrase != null;
+                    }
+
+                    bool works = mic ? micCapture != null && !micFailed : !systemFailed;
+                    string current = mic ? AudioSources.CurrentMicId : AudioSources.CurrentOutputId;
+                    string target = DeviceFollow.Choose(ids, current, works, followBad.Keys, busy);
+                    if (target == null)
+                    {
+                        return;
+                    }
+
+                    SwitchDevice(kind, null, follow: true);
+                    string now2 = mic ? AudioSources.CurrentMicId : AudioSources.CurrentOutputId;
+                    if (!string.Equals(now2, target, StringComparison.OrdinalIgnoreCase))
+                    {
+                        // It would not open (a Bluetooth microphone busy elsewhere): not again for half a minute.
+                        followBad[target] = now.AddSeconds(30);
+                    }
+                }
+
+                new Thread(() =>
+                {
+                    while (run)
+                    {
+                        bool signalled = followSignal.WaitOne(3000);
+                        if (!run)
+                        {
+                            break;
+                        }
+
+                        if (signalled)
+                        {
+                            // A headset brings its endpoints up one by one: let Windows settle first.
+                            Thread.Sleep(700);
+                        }
+
+                        Follow("mic");
+                        Follow("system");
+                    }
+                }) { IsBackground = true, Name = "device-follow" }.Start();
+#endif
+
+                if (micCapture != null && AudioSources.CurrentMicName.Length > 0)
+                {
+                    Console.WriteLine("[mic-active] " + AudioSources.CurrentMicName);
+                }
+
+                if (AudioSources.CurrentOutputName.Length > 0)
+                {
+                    Console.WriteLine("[system-active] " + AudioSources.CurrentOutputName);
+                }
+
                 var inputThread = new Thread(() =>
                 {
                     // An empty line (or a closed stdin) stops; «mic <id>» and «system <id>» switch a device.
                     while (true)
                     {
-                        string command = Console.ReadLine();
+                        // A writer that puts a UTF-8 BOM before its first line must not turn «prompter start» into a stop.
+                        string command = Console.ReadLine()?.TrimStart('﻿');
                         if (command != null && (command.StartsWith("mic ", StringComparison.Ordinal) || command.StartsWith("system ", StringComparison.Ordinal)))
                         {
                             int space = command.IndexOf(' ');
                             SwitchDevice(command.Substring(0, space), command.Substring(space + 1).Trim());
+                            continue;
+                        }
+
+                        if (command != null && command.StartsWith("prompter ", StringComparison.Ordinal))
+                        {
+                            HandlePrompterCommand(command.Substring("prompter ".Length).Trim());
                             continue;
                         }
 
@@ -754,7 +999,290 @@ namespace DesktopCapture
             }
         }
 
-        /// <summary>95th percentile of 30 ms frame RMS: robust to short clicks, low for silence.</summary>
+        /// <summary>A prompter phrase longer than this is cut: nobody holds the key for a minute on purpose.</summary>
+        private const int MaxPrompterSeconds = 60;
+
+        /// <summary>
+        /// After the release: the tail (from the last pause) is recognised, the pieces sent while the key was held are
+        /// waited for, and the whole phrase is printed once. A piece that failed means one more try with the whole phrase.
+        /// </summary>
+        private static void FinishPrompterPhrase(PrompterPhrase phrase, RuntimeOptions options, string chunksDirectory)
+        {
+            var clock = Stopwatch.StartNew();
+            float[] tail = phrase.TakeTail();
+            int rate = phrase.Rate;
+            Task<string> tailTask = Task.Run(() => RecognizePrompterPiece(tail, rate, phrase.Id, 0, options, chunksDirectory));
+            Task<string>[] all = phrase.Pieces().Concat(new[] { tailTask }).ToArray();
+            Task<string> pieces = Task.WhenAll(all).ContinueWith(
+                t => string.Join(" ", t.Result.Select(s => (s ?? string.Empty).Trim()).Where(s => s.Length > 0)),
+                TaskContinuationOptions.OnlyOnRanToCompletion);
+
+            // The same request to the gateway takes 1.3–5 s, now and then 20–30 s. So at the release the whole phrase goes
+            // once more as one request, next to the tail, and whichever answer comes first is used (measured 2026-11-27:
+            // one request alone 2.3–5.0 s after the release, the race 1.3–2.3 s in most runs). The second request costs
+            // next to nothing with the prompter's model (replio-speech, 0.05 ₽ a minute).
+            Task<string> whole = Task.Run(() => RecognizePrompterPiece(phrase.AllSamples(), rate, phrase.Id, 99, options, chunksDirectory));
+            Task<string> winner = FirstSuccessful(pieces, whole, TimeSpan.FromSeconds(30));
+            string how = winner == null ? "none" : ReferenceEquals(winner, whole) ? "whole phrase" : "pieces";
+
+            phrase.Finished = true;
+            if (winner == null || !WaitQuietly(winner, TimeSpan.Zero) || winner.Status != TaskStatus.RanToCompletion)
+            {
+                Exception error = winner?.Exception?.GetBaseException() ?? all.Select(t => t.Exception?.GetBaseException()).FirstOrDefault(e => e != null);
+                Console.WriteLine("[prompter-error] " + Truncate(error?.Message ?? "recognition did not answer in 30 s", 300));
+                return;
+            }
+
+            string text = winner.Result ?? string.Empty;
+            Console.WriteLine(string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                "[prompter-timing] pieces={0} tail={1:0.0}s whole={2:0.0}s after-release={3}ms by={4}",
+                all.Length - 1, tail.Length / (double)Math.Max(1, rate), phrase.Seconds, clock.ElapsedMilliseconds, how));
+            Console.WriteLine(text.Length > 0 ? "[prompter] " + text.Replace('\r', ' ').Replace('\n', ' ') : "[prompter-empty]");
+        }
+
+        /// <summary>True when the task finished (well or not) within the time.</summary>
+        private static bool WaitQuietly(Task task, TimeSpan timeout)
+        {
+            try
+            {
+                return task.Wait(timeout);
+            }
+            catch (AggregateException)
+            {
+                return true;
+            }
+        }
+
+        /// <summary>The first of two recognitions that succeeds within the time; null when neither does.</summary>
+        private static Task<string> FirstSuccessful(Task<string> first, Task<string> second, TimeSpan timeout)
+        {
+            var clock = Stopwatch.StartNew();
+            var left = new List<Task<string>> { first, second };
+            while (left.Count > 0 && clock.Elapsed < timeout)
+            {
+                int index = Task.WaitAny(left.Cast<Task>().ToArray(), timeout - clock.Elapsed);
+                if (index < 0)
+                {
+                    break;
+                }
+
+                Task<string> done = left[index];
+                if (done.Status == TaskStatus.RanToCompletion)
+                {
+                    return done;
+                }
+
+                left.RemoveAt(index);
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// One piece of a prompter phrase, in Russian (the user holds the key and speaks Russian), the same way as the live
+        /// microphone (the Replio gateway, an own service or local whisper) with the prompter's model. Silence is not sent.
+        /// Returns the text, empty for silence; throws when recognition fails.
+        /// </summary>
+        private static string RecognizePrompterPiece(float[] samples, int sampleRate, int id, int part, RuntimeOptions options, string chunksDirectory)
+        {
+            float[] resampled = ResampleTo16000(samples, sampleRate);
+            if (resampled.Length < WhisperTargetSampleRate / 4 || SpeechLevel(resampled) < options.SilenceThreshold)
+            {
+                return string.Empty;
+            }
+
+            if (!options.WhisperEnabled && !options.UseApiStt)
+            {
+                throw new InvalidOperationException("speech recognition is not available");
+            }
+
+            string wavPath = Path.Combine(chunksDirectory,
+                DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff") + "-mic-prompter-" + id.ToString("D4") + "-" + part.ToString("D2") + ".wav");
+            try
+            {
+                WriteMono16kWav(wavPath, resampled);
+                var job = new SttJob { Source = "prompter", WavPath = wavPath, CreatedAtUtc = DateTime.UtcNow };
+                string text = TranscribeWithEngine(job, options, null);
+                if (string.IsNullOrWhiteSpace(text) || !text.Any(char.IsLetterOrDigit) || IsPromptEcho(text, options))
+                {
+                    return string.Empty;
+                }
+
+                return text.Trim();
+            }
+            finally
+            {
+                DeleteChunkFiles(wavPath, options);
+            }
+        }
+
+        /// <summary>
+        /// One prompter phrase: the microphone between the press and the release of the prompter key. Pieces that end in a
+        /// pause of 300 ms or more are cut off and recognised while the user is still speaking (each request to the gateway
+        /// costs about two seconds whatever its length), so after the release only the tail is left to recognise.
+        /// Samples and the cut point change under the capture lock; the pieces have their own lock.
+        /// </summary>
+        private sealed class PrompterPhrase
+        {
+            private readonly object _gate = new object();
+            private readonly List<Task<string>> _pieces = new List<Task<string>>();
+            private int _cutAt;
+            private int _printed;
+            private volatile bool _dropped;
+
+            public PrompterPhrase(int id, int rate)
+            {
+                Id = id;
+                Rate = rate;
+                Samples = new List<float>(rate * 8);
+            }
+
+            public int Id { get; }
+
+            public int Rate { get; private set; }
+
+            public List<float> Samples { get; }
+
+            public volatile bool Finished;
+
+            public double Seconds => Samples.Count / (double)Math.Max(1, Rate);
+
+            public void Add(float[] samples)
+            {
+                if (Samples.Count < Rate * MaxPrompterSeconds)
+                {
+                    Samples.AddRange(samples);
+                }
+            }
+
+            /// <summary>Another microphone with another rate in the middle of the phrase: it starts again.</summary>
+            public void Restart(int rate)
+            {
+                Rate = rate;
+                Samples.Clear();
+                _cutAt = 0;
+                lock (_gate)
+                {
+                    _pieces.Clear();
+                    _printed = 0;
+                }
+            }
+
+            /// <summary>Esc or a key combination: late pieces print nothing.</summary>
+            public void Drop() => _dropped = true;
+
+            /// <summary>Under the capture lock: a piece of at least 1.2 s that ends in the middle of a pause, or null.</summary>
+            public float[] TakePiece(double silenceThreshold)
+            {
+                int rate = Rate;
+                int available = Samples.Count - _cutAt;
+                if (available < rate * 3 / 2)
+                {
+                    return null;
+                }
+
+                int frame = Math.Max(1, rate / 50);
+                int frames = available / frame;
+                var levels = new double[frames];
+                for (int f = 0; f < frames; f++)
+                {
+                    double sum = 0;
+                    int offset = _cutAt + f * frame;
+                    for (int i = 0; i < frame; i++)
+                    {
+                        float sample = Samples[offset + i];
+                        sum += sample * sample;
+                    }
+
+                    levels[f] = Math.Sqrt(sum / frame);
+                }
+
+                var sorted = (double[])levels.Clone();
+                Array.Sort(sorted);
+                double pauseLevel = Math.Max(silenceThreshold, sorted[(int)(sorted.Length * 0.9)] * 0.15);
+                const int PauseFrames = 15; // 300 ms
+                int minFrame = rate * 6 / 5 / frame;
+                int quiet = 0;
+                for (int f = 0; f < frames; f++)
+                {
+                    quiet = levels[f] < pauseLevel ? quiet + 1 : 0;
+                    if (quiet >= PauseFrames && f >= minFrame)
+                    {
+                        int cut = _cutAt + (f - PauseFrames / 2) * frame;
+                        float[] piece = Samples.GetRange(_cutAt, cut - _cutAt).ToArray();
+                        _cutAt = cut;
+                        return piece;
+                    }
+                }
+
+                return null;
+            }
+
+            /// <summary>After the release (no more samples come): what was not sent as a piece.</summary>
+            public float[] TakeTail() => Samples.GetRange(_cutAt, Samples.Count - _cutAt).ToArray();
+
+            public float[] AllSamples() => Samples.ToArray();
+
+            public Task<string>[] Pieces()
+            {
+                lock (_gate)
+                {
+                    return _pieces.ToArray();
+                }
+            }
+
+            /// <summary>Sends a piece to recognition; when it is back, the text so far goes to the app as «[prompter-partial]».</summary>
+            public void Recognize(float[] piece, RuntimeOptions options, string chunksDirectory)
+            {
+                Task<string> task;
+                lock (_gate)
+                {
+                    int part = _pieces.Count + 1;
+                    int rate = Rate;
+                    task = Task.Run(() => RecognizePrompterPiece(piece, rate, Id, part, options, chunksDirectory));
+                    _pieces.Add(task);
+                }
+
+                task.ContinueWith(_ => PrintPartial(), TaskScheduler.Default);
+            }
+
+            private void PrintPartial()
+            {
+                string text;
+                lock (_gate)
+                {
+                    var done = new List<string>();
+                    int ready = 0;
+                    foreach (Task<string> piece in _pieces)
+                    {
+                        if (!piece.IsCompleted)
+                        {
+                            break;
+                        }
+
+                        ready++;
+                        if (piece.Status == TaskStatus.RanToCompletion && !string.IsNullOrWhiteSpace(piece.Result))
+                        {
+                            done.Add(piece.Result.Trim());
+                        }
+                    }
+
+                    if (ready <= _printed)
+                    {
+                        return;
+                    }
+
+                    _printed = ready;
+                    text = string.Join(" ", done);
+                }
+
+                if (text.Length > 0 && !_dropped && !Finished)
+                {
+                    Console.WriteLine("[prompter-partial] " + text.Replace('\r', ' ').Replace('\n', ' '));
+                }
+            }
+        }
+
         /// <summary>
         /// Cuts the buffered audio at a pause between ChunkSeconds and MaxChunkSeconds, so words and
         /// phrases are not split at a fixed 5 s border (the model then guesses the cut word, often wrong).
@@ -1238,6 +1766,12 @@ namespace DesktopCapture
                         request.Headers.TryAddWithoutValidation(header.Key, header.Value);
                     }
 
+                    if (options.IsPrompterRequest && options.PrompterPurpose)
+                    {
+                        // The add-on «Суфлёр» (or its trial) pays for the phrase; the live recognition goes without it.
+                        request.Headers.TryAddWithoutValidation("X-Replio-Purpose", "prompter");
+                    }
+
                     request.Content = SttApiUsesJsonBody
                         ? BuildJsonTranscriptionBody(audio, options, prompt)
                         : BuildMultipartTranscriptionBody(audio, Path.GetFileName(wavPath), options, prompt);
@@ -1648,6 +2182,30 @@ namespace DesktopCapture
                         }
 
                         break;
+                    case "--mic-bridge":
+                        options.MicBridge = true;
+                        break;
+                    case "--bridge-gate":
+                        i++;
+                        options.BridgeGateClosed = i < args.Length && string.Equals(args[i], "closed", StringComparison.OrdinalIgnoreCase);
+                        break;
+                    case "--prompter-stt-model":
+                        i++;
+                        options.PrompterSttModel = i < args.Length ? args[i] : null;
+                        break;
+                    case "--prompter-purpose":
+                        options.PrompterPurpose = true;
+                        break;
+                    case "--meter-cable":
+                        options.MeterCable = true;
+                        break;
+                    case "--bridge-output":
+                        i++;
+                        options.BridgeOutput = i < args.Length ? args[i] : null;
+                        break;
+                    case "--bridge-stats":
+                        options.BridgeStats = true;
+                        break;
                     default:
                         if (!arg.StartsWith("--") && string.IsNullOrWhiteSpace(options.OutputPath))
                         {
@@ -2013,6 +2571,9 @@ namespace DesktopCapture
             /// <summary>Sound check: print the levels for this many seconds and exit (see Meter.cs).</summary>
             public int MeterSeconds;
 
+            /// <summary>«--meter-cable»: the meter listens to «CABLE Output» instead of the computer's sound.</summary>
+            public bool MeterCable;
+
             /// <summary>Sound check: a WAV to play on the chosen output device while the levels are shown (Windows).</summary>
             public string PlayFile;
 
@@ -2022,6 +2583,40 @@ namespace DesktopCapture
 
             /// <summary>Print the microphones and output devices and exit.</summary>
             public bool ListDevices;
+
+            /// <summary>Run the «Микрофон Replio» bridge into VB-CABLE instead of recording (MicBridge.cs).</summary>
+            public bool MicBridge;
+
+            /// <summary>The bridge starts with the room tone instead of the voice (tests).</summary>
+            public bool BridgeGateClosed;
+
+            /// <summary>The bridge plays into this output device instead of VB-CABLE (tests); empty = «CABLE Input».</summary>
+            public string BridgeOutput;
+
+            /// <summary>The bridge prints «[bridge-stats]» every 2 seconds.</summary>
+            public bool BridgeStats;
+
+            /// <summary>Speech model for the prompter phrase (a faster one); empty = the same as the live recognition.</summary>
+            public string PrompterSttModel;
+
+            /// <summary>«--prompter-purpose»: prompter requests to the Replio gateway carry «X-Replio-Purpose: prompter».</summary>
+            public bool PrompterPurpose;
+
+            /// <summary>These options recognise a prompter phrase (set by ForPrompter).</summary>
+            public bool IsPrompterRequest;
+
+            /// <summary>The prompter phrase: Russian, with the prompter's model when one was given.</summary>
+            public RuntimeOptions ForPrompter()
+            {
+                RuntimeOptions copy = WithLanguage("ru");
+                copy.IsPrompterRequest = true;
+                if (!string.IsNullOrWhiteSpace(PrompterSttModel))
+                {
+                    copy.SttApiModel = PrompterSttModel;
+                }
+
+                return copy;
+            }
 
             /// <summary>The same options with another recognition language (auto mode locks per source).</summary>
             public RuntimeOptions WithLanguage(string language)

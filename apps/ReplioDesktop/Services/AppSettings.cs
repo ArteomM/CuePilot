@@ -31,7 +31,9 @@ public class AppSettings
     public int TranscriptBufferLimit { get; set; } = 300;
     public string ToggleOverlayHotkey { get; set; } = "Ctrl+/";
     public string ToggleCaptureHotkey { get; set; } = "Ctrl+Shift+/";
-    public string AskHotkey { get; set; } = "Ctrl+Enter";
+    // Until 1.1.5 «Что сказать» was Ctrl+Enter and the snapshot Ctrl+Shift+S: «Send» in mail and chats and «Save as»
+    // everywhere on Windows. Settings saved earlier keep them until the person agrees to switch (HotkeyUpgradeOffered).
+    public string AskHotkey { get; set; } = "Ctrl+Shift+Enter";
     public string ClearChatHotkey { get; set; } = "Ctrl+R";
     public string MoveLeftHotkey { get; set; } = "Alt+Left";
     public string MoveRightHotkey { get; set; } = "Alt+Right";
@@ -39,7 +41,9 @@ public class AppSettings
     public string MoveDownHotkey { get; set; } = "Alt+Down";
     public string ScrollUpHotkey { get; set; } = "Ctrl+Shift+Up";
     public string ScrollDownHotkey { get; set; } = "Ctrl+Shift+Down";
-    public string SnapshotHotkey { get; set; } = "Ctrl+Shift+S";
+    public string SnapshotHotkey { get; set; } = "Ctrl+Shift+F";
+    /// <summary>The one-time offer to move off Ctrl+Enter / Ctrl+Shift+S was shown (or was not needed).</summary>
+    public bool HotkeyUpgradeOffered { get; set; }
     public bool SmartModeEnabled { get; set; }
     public string ApiPresetName { get; set; } = PolzaPresetName;
     public string ApiProvider { get; set; } = PolzaPresetName;
@@ -56,6 +60,10 @@ public class AppSettings
     public bool InvisibilityModeEnabled { get; set; } = true;
     public bool AutoLaunchEnabled { get; set; }
     public bool PermissionsConfirmed { get; set; }
+    /// <summary>First start finished: signed in once (and offered the sound check). See MainViewModel.Welcome.</summary>
+    public bool WelcomeDone { get; set; }
+    /// <summary>The version whose «Что нового» was opened and closed: the header button hides until the next version.</summary>
+    public string WhatsNewSeenVersion { get; set; } = string.Empty;
     public bool CaptureScreenContextEnabled { get; set; } = true;
     public string SelectedMonitor { get; set; } = "Primary";
     public string GeneralRealtimePrompt { get; set; } = string.Empty;
@@ -74,7 +82,9 @@ public class AppSettings
     public string SummaryFormat { get; set; } = string.Empty;
     /// <summary>When the format above last changed (summaries of meetings without an own topic format made before are out of date).</summary>
     public DateTime? SummaryFormatUpdatedAt { get; set; }
-    public bool VideoContextEnabled { get; set; } = true;
+    // Automatic screenshots every 2 s are off for new installs (audit 2026-11-27, №8): a person should choose to send
+    // their screen to the AI. Manual snapshots (📷 or the key) work as before; saved settings keep their value.
+    public bool VideoContextEnabled { get; set; }
     public int VideoContextIntervalMs { get; set; } = 2000;
     public int VisualContextMaxFrames { get; set; } = 24;
     public int VisualContextMaxImagesPerRequest { get; set; } = 3;
@@ -95,6 +105,60 @@ public class AppSettings
 
     /// <summary>The output device whose sound is recorded (Windows); empty = as in the system.</summary>
     public string OutputDeviceId { get; set; } = string.Empty;
+
+    /// <summary>
+    /// «Суфлёр» on the floating bar: the other side's words translated into Russian, and a phrase said in Russian while
+    /// the prompter key is held, translated into the other side's language for the user to read out. Off by default.
+    /// </summary>
+    public bool PrompterEnabled { get; set; }
+
+    /// <summary>The other side's language for the prompter: «auto» (from what they say) or a code such as «en», «de».</summary>
+    public string PrompterLanguage { get; set; } = "auto";
+
+    /// <summary>The key held to say a phrase through the prompter (PrompterKeys): «RightCtrl» by default.</summary>
+    public string PrompterKey { get; set; } = "RightCtrl";
+
+    /// <summary>
+    /// «Микрофон Replio для звонков» (Windows): while Replio runs, the real microphone goes into VB-CABLE («CABLE Input»)
+    /// and the call uses «CABLE Output»; while the prompter key is held the call hears a quiet room tone instead.
+    /// </summary>
+    public bool MicBridgeEnabled { get; set; }
+
+    // ---------- add-ons «Суфлёр» and «Локально» (MainViewModel.Addons.cs); added 2026-11-27, nothing older changed ----------
+
+    /// <summary>What the last account said about the prompter: a change to «no» shows «Суфлёр отключён» once. Null until known.</summary>
+    public bool? PrompterWasAllowed { get; set; }
+
+    /// <summary>«Суфлёр отключён…» waits for the floating bar (the next recording).</summary>
+    public bool PrompterEndedNoticePending { get; set; }
+
+    /// <summary>Speech was recognised on this computer by the last account («Локально»); null until known.</summary>
+    public bool? SpeechWasLocal { get; set; }
+
+    /// <summary>AI went to the user's own server by the last account; null until known.</summary>
+    public bool? AiWasOwnServer { get; set; }
+
+    /// <summary>«Локально» ended: speech is not sent to Replio until the user says so (before a recording or in «Речь»).</summary>
+    public bool CloudSpeechConfirmPending { get; set; }
+
+    /// <summary>The own AI server ended: hints and summaries are not sent to Replio until the user says so.</summary>
+    public bool CloudAiConfirmPending { get; set; }
+
+    /// <summary>An add-on hint closed with «×»: hidden until this time (14 days). Keys: «prompter», «local», «prompter-bar».</summary>
+    public Dictionary<string, DateTime> AddonHintSnoozedUntil { get; set; } = [];
+
+    /// <summary>«Больше не показывать»: the add-on («prompter», «local») is not offered again.</summary>
+    public List<string> AddonHintsDismissed { get; set; } = [];
+
+    /// <summary>
+    /// «Микрофон Replio для звонков» set-up (Windows): 0 none; 1 waiting for VB-CABLE (reopened after a restart); 2 the call's
+    /// microphone; 3 the check. Cleared when finished or closed with «Не сейчас».
+    /// </summary>
+    public int MicSetupStep { get; set; }
+
+    /// <summary>The set-up was offered on the first press of «Суфлёр» without VB-CABLE (offered once).</summary>
+    public bool MicSetupOffered { get; set; }
+
     public double SttSilenceThreshold { get; set; } = 0.004;
     public int SttMaxLagSeconds { get; set; } = 60;
     public bool KeepAudioChunks { get; set; }

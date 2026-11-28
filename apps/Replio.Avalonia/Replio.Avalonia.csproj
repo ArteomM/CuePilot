@@ -40,7 +40,7 @@
   <ItemGroup>
     <Compile Include="..\ReplioDesktop\Models\**\*.cs" Link="Shared\Models\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="..\ReplioDesktop\Services\**\*.cs"
-             Exclude="..\ReplioDesktop\Services\HotkeyManager.cs;..\ReplioDesktop\Services\HotkeyGesture.cs;..\ReplioDesktop\Services\ScreenShareProtection.cs;..\ReplioDesktop\Services\VisualContextCaptureService.cs"
+             Exclude="..\ReplioDesktop\Services\HotkeyManager.cs;..\ReplioDesktop\Services\HotkeyGesture.cs;..\ReplioDesktop\Services\ScreenShareProtection.cs;..\ReplioDesktop\Services\VisualContextCaptureService.cs;..\ReplioDesktop\Services\PrompterKeyHook.cs"
              Link="Shared\Services\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="..\ReplioDesktop\ViewModels\**\*.cs" Exclude="..\ReplioDesktop\ViewModels\**\*.Wpf.cs"
              Link="Shared\ViewModels\%(RecursiveDir)%(Filename)%(Extension)" />

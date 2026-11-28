@@ -52,6 +52,7 @@ public partial class MainViewModel
             OnTopicDetailsChanged();
             _completedSessionsView.Refresh();
             OnPropertyChanged(nameof(VisibleSessionsCount));
+            OnPropertyChanged(nameof(SessionsEmptyHint));
         }
     }
 
@@ -59,9 +60,19 @@ public partial class MainViewModel
 
     public bool IsTopicSelected => SelectedTopic != null;
 
+    /// <summary>The group badge on meeting cards: not on the group's own page, where every card would repeat it (UX audit №23).</summary>
+    public bool ShowTopicBadges => !IsTopicSelected;
+
     public string LibraryTitle => _selectedTopicItem?.Name ?? L["TopicAllSessions"];
 
     public int VisibleSessionsCount => CompletedSessions.Count(session => FilterByTopic(session));
+
+    /// <summary>
+    /// The empty list: before the first meeting it says how to start (UX audit №18), not how to drag meetings to groups.
+    /// </summary>
+    public string SessionsEmptyHint => _selectedTopicItem == null && CompletedSessions.Count == 0
+        ? L["HomeEmptyHint"]
+        : L["TopicEmptyHint"];
 
     public bool IsSelectionMode
     {
@@ -364,6 +375,7 @@ public partial class MainViewModel
 
         CheckedSessionsCount = CompletedSessions.Count(s => s.IsChecked);
         OnPropertyChanged(nameof(VisibleSessionsCount));
+        OnPropertyChanged(nameof(SessionsEmptyHint));
         OnTopicDetailsChanged();
     }
 
@@ -416,6 +428,7 @@ public partial class MainViewModel
     {
         OnPropertyChanged(nameof(SelectedTopic));
         OnPropertyChanged(nameof(IsTopicSelected));
+        OnPropertyChanged(nameof(ShowTopicBadges));
         OnPropertyChanged(nameof(LibraryTitle));
         OnPropertyChanged(nameof(TopicKnowledgeText));
         OnPropertyChanged(nameof(HasTopicKnowledge));

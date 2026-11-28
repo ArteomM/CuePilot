@@ -35,7 +35,7 @@ public class OpenAiAssistClient
         object userContent = BuildUserContent(request.UserPrompt, request.Images, out int attachedImages);
         string reasoningKey = url + "|" + request.Model;
         bool sendReasoning = !string.IsNullOrWhiteSpace(request.ReasoningEffort) &&
-            endpoint.SupportsReasoningObject &&
+            (endpoint.SupportsReasoningObject || request.ForceReasoning) &&
             !_reasoningUnsupported.ContainsKey(reasoningKey);
 
         for (int attempt = 1; ; attempt++)
@@ -95,6 +95,38 @@ public class OpenAiAssistClient
                 throw new InvalidOperationException(
                     $"LLM request failed ({(int)response.StatusCode}): {Truncate(body, MaxErrorBodyLength)}");
             }
+        }
+    }
+
+    private DateTime _lastWarmUp = DateTime.MinValue;
+
+    /// <summary>
+    /// Opens the connection to the service ahead of a request that must be fast (the prompter key went down): a cheap
+    /// GET /models, at most every 20 seconds. Saves the TLS handshake (~0.2–0.3 s) when the connection had gone idle.
+    /// </summary>
+    public async Task WarmUpAsync(LlmEndpoint endpoint)
+    {
+        if (DateTime.UtcNow - _lastWarmUp < TimeSpan.FromSeconds(20) || string.IsNullOrWhiteSpace(endpoint.BaseUrl))
+        {
+            return;
+        }
+
+        _lastWarmUp = DateTime.UtcNow;
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, endpoint.BaseUrl.TrimEnd('/') + "/models");
+            AddApiKeyHeader(request, endpoint.ApiKey, endpoint.ApiKeyHeaderName, endpoint.ApiKeyPrefix);
+            foreach ((string name, string value) in endpoint.ExtraHeaders)
+            {
+                request.Headers.TryAddWithoutValidation(name, value);
+            }
+
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            using HttpResponseMessage response = await _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+        }
+        catch (Exception)
+        {
+            // Only a warm-up: the real request will say what is wrong.
         }
     }
 
@@ -342,6 +374,13 @@ public sealed class LlmRequest
     public string UserPrompt { get; init; } = string.Empty;
     public IReadOnlyList<AssistImageInput>? Images { get; init; }
     public string? ReasoningEffort { get; init; }
+
+    /// <summary>
+    /// Send the reasoning block even where the endpoint is not known to take it (the Replio gateway passes it on to
+    /// Polza): without it Gemini Flash thinks for ~4 s before a one-line translation.
+    /// </summary>
+    public bool ForceReasoning { get; init; }
+
     public double Temperature { get; init; } = 0.2;
     public int? MaxTokens { get; init; }
 }

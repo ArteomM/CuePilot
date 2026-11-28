@@ -67,6 +67,21 @@ public partial class MiniOverlayWindow : Window
 
     public ObservableCollection<OverlayConversationItem> ConversationItems { get; } = [];
 
+    /// <summary>Set before the app really quits; until then Alt+F4 only hides the overlay (a closed window cannot be shown again).</summary>
+    public bool AllowClose { get; set; }
+
+    protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+    {
+        if (!AllowClose)
+        {
+            e.Cancel = true;
+            Hide();
+            return;
+        }
+
+        base.OnClosing(e);
+    }
+
     public void SetCaptureStatus(bool active)
     {
         _captureActive = active;
@@ -500,7 +515,11 @@ public class OverlayConversationItem
         BubbleCornerRadius = isUser ? new CornerRadius(16, 16, 4, 16) : new CornerRadius(16, 16, 16, 4);
         RoleBrush = isPlaceholder ? PlaceholderRole : isUser ? UserRole : AssistantRole;
         MessageBrush = isPlaceholder ? PlaceholderRole : isUser ? UserText : AssistantText;
+        Lines = OverlayMessageLine.Split(message, MessageBrush, PlaceholderRole);
     }
+
+    /// <summary>The message by lines: «↳ …» lines (the Russian under a reply in the other side's language) are secondary.</summary>
+    public IReadOnlyList<OverlayMessageLine> Lines { get; }
 
     public string Role { get; }
     public string Message { get; }
@@ -518,5 +537,41 @@ public class OverlayConversationItem
         var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
         brush.Freeze();
         return brush;
+    }
+}
+
+/// <summary>One line of an overlay message: main text at 14 px, a «↳» translation line smaller and grey.</summary>
+public sealed class OverlayMessageLine
+{
+    private OverlayMessageLine(string text, bool secondary, Brush main, Brush muted)
+    {
+        Text = text;
+        Brush = secondary ? muted : main;
+        FontSize = secondary ? 12.5 : 14;
+        LineHeight = secondary ? 17 : 20;
+        Margin = secondary ? new Thickness(14, 0, 0, 4) : new Thickness(0);
+    }
+
+    public string Text { get; }
+    public Brush Brush { get; }
+    public double FontSize { get; }
+    public double LineHeight { get; }
+    public Thickness Margin { get; }
+
+    public static IReadOnlyList<OverlayMessageLine> Split(string message, Brush main, Brush muted)
+    {
+        if (string.IsNullOrEmpty(message) || message.IndexOf('↳') < 0)
+        {
+            return [new OverlayMessageLine(message, false, main, muted)];
+        }
+
+        return message
+            .Split('\n')
+            .Select(line => line.TrimEnd('\r'))
+            .Where(line => line.Trim().Length > 0)
+            .Select(line => line.TrimStart().StartsWith('↳')
+                ? new OverlayMessageLine(line.TrimStart().TrimStart('↳').Trim(), true, main, muted)
+                : new OverlayMessageLine(line, false, main, muted))
+            .ToList();
     }
 }

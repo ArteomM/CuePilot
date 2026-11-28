@@ -79,8 +79,10 @@
                             Name="TopWhatShouldISayButton"
                             Classes="overlayGhost"
                             Content="Что спросить" />
+                    <!-- Hidden: «Что спросить» already gives the best clarifying question (as on Windows). -->
                     <Button Margin="4,0,0,0"
                             Name="FollowUpQuestionButton"
+                            IsVisible="False"
                             Classes="overlayGhost"
                             Content="Уточняющие вопросы" />
                     <Button Margin="4,0,0,0"

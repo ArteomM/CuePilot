@@ -11,6 +11,7 @@ namespace Replio.Avalonia.Views.Dialogs;
 public partial class EchoDialog : Window
 {
     private bool _result;
+    private int _choice;
 
     public EchoDialog()
     {
@@ -18,9 +19,14 @@ public partial class EchoDialog : Window
         OkButton.Click += (_, _) =>
         {
             _result = true;
+            _choice = 1;
             Close();
         };
-        CancelButton.Click += (_, _) => Close();
+        CancelButton.Click += (_, _) =>
+        {
+            _choice = 2;
+            Close();
+        };
         PointerPressed += (_, e) =>
         {
             if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
@@ -70,6 +76,26 @@ public partial class EchoDialog : Window
         dialog.CancelButton.Content = l["DialogCancel"];
         ModalRunner.Run(dialog, owner);
         return dialog._result;
+    }
+
+    /// <summary>A question with two answers of its own: 1 = the first (accent), 2 = the second, 0 = closed without an answer.</summary>
+    public static int Choose(Window? owner, string title, string message, string first, string second)
+    {
+        var dialog = new EchoDialog(owner, title, message);
+        dialog.OkButton.Content = first;
+        dialog.CancelButton.Content = second;
+        dialog.OkButton.IsDefault = false;
+        dialog.CancelButton.IsCancel = false;
+        dialog.KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Escape)
+            {
+                dialog._choice = 0;
+                dialog.Close();
+            }
+        };
+        ModalRunner.Run(dialog, owner);
+        return dialog._choice;
     }
 
     public static void Notify(Window? owner, LocalizationService l, string title, string message, bool isError)

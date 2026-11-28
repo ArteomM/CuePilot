@@ -26,12 +26,18 @@ namespace DesktopCapture
         /// <summary>Settings: the output device whose sound is recorded (Windows only); empty = the system default.</summary>
         public static string PreferredOutputId { get; set; } = string.Empty;
 
+        /// <summary>The microphone and the output device being recorded now (Windows endpoint ids and names).</summary>
+        public static string CurrentMicId { get; private set; } = string.Empty;
+        public static string CurrentMicName { get; private set; } = string.Empty;
+        public static string CurrentOutputId { get; private set; } = string.Empty;
+        public static string CurrentOutputName { get; private set; } = string.Empty;
+
         public static IWaveIn CreateSystemCapture()
         {
 #if WINDOWS
             using (var enumerator = new MMDeviceEnumerator())
             {
-                List<MMDevice> candidates = Candidates(enumerator, DataFlow.Render, PreferredOutputId, Role.Multimedia, Role.Console);
+                List<MMDevice> candidates = OutputCandidates(enumerator, PreferredOutputId);
                 foreach (MMDevice device in candidates)
                 {
                     try
@@ -48,6 +54,8 @@ namespace DesktopCapture
                             Console.WriteLine("[system-fallback] " + candidates[0].FriendlyName + " → " + device.FriendlyName);
                         }
 
+                        CurrentOutputId = device.ID;
+                        CurrentOutputName = device.FriendlyName;
                         return new WasapiLoopbackCapture(device);
                     }
                     catch (Exception ex)
@@ -74,7 +82,7 @@ namespace DesktopCapture
 #if WINDOWS
             using (var enumerator = new MMDeviceEnumerator())
             {
-                List<MMDevice> candidates = Candidates(enumerator, DataFlow.Capture, PreferredMicId, Role.Communications, Role.Multimedia);
+                List<MMDevice> candidates = MicCandidates(enumerator, PreferredMicId);
                 Exception last = null;
                 foreach (MMDevice device in candidates)
                 {
@@ -91,6 +99,8 @@ namespace DesktopCapture
                             Console.WriteLine("[mic-fallback] " + candidates[0].FriendlyName + " → " + device.FriendlyName);
                         }
 
+                        CurrentMicId = device.ID;
+                        CurrentMicName = device.FriendlyName;
                         return new WasapiCapture(device);
                     }
                     catch (Exception ex)
@@ -117,7 +127,11 @@ namespace DesktopCapture
                 try
                 {
                     MMDevice device = get();
-                    if (device != null && device.State == DeviceState.Active && !list.Exists(d => d.ID == device.ID))
+                    // VB-CABLE carries Replio's own «Микрофон Replio» (MicBridge.cs): recording it would record the bridge
+                    // (the room tone instead of the prompter phrase). After installing VB-CABLE Windows often makes it the
+                    // default microphone and speakers, so it is skipped even then.
+                    if (device != null && device.State == DeviceState.Active && !list.Exists(d => d.ID == device.ID) &&
+                        !Program.IsReplioCable(device.FriendlyName))
                     {
                         list.Add(device);
                     }
@@ -133,6 +147,13 @@ namespace DesktopCapture
                 Add(() => enumerator.GetDevice(preferredId));
             }
 
+            // The default Windows set last (a headset that was just put on) before the older defaults of the other roles.
+            string lastDefault = flow == DataFlow.Capture ? AudioDeviceWatcher.LastCaptureDefault : AudioDeviceWatcher.LastRenderDefault;
+            if (!string.IsNullOrWhiteSpace(lastDefault))
+            {
+                Add(() => enumerator.GetDevice(lastDefault));
+            }
+
             foreach (Role role in roles)
             {
                 Add(() => enumerator.GetDefaultAudioEndpoint(flow, role));
@@ -146,6 +167,17 @@ namespace DesktopCapture
 
             return list;
         }
+
+        /// <summary>
+        /// Microphones in order of choice, the same for the recording and for «Микрофон Replio» (MicBridge.cs): the one
+        /// chosen in Settings, the default Windows set last, the one for calls, the default one, any other; never VB-CABLE.
+        /// </summary>
+        public static List<MMDevice> MicCandidates(MMDeviceEnumerator enumerator, string preferredId) =>
+            Candidates(enumerator, DataFlow.Capture, preferredId, Role.Communications, Role.Multimedia, Role.Console);
+
+        /// <summary>Output devices to record the other side from: chosen, last default, default, any other; never VB-CABLE.</summary>
+        public static List<MMDevice> OutputCandidates(MMDeviceEnumerator enumerator, string preferredId) =>
+            Candidates(enumerator, DataFlow.Render, preferredId, Role.Multimedia, Role.Console);
 
         /// <summary>The output device for the sound check melody: the chosen one, else the default.</summary>
         public static MMDevice OutputDevice(MMDeviceEnumerator enumerator) =>
@@ -196,6 +228,55 @@ namespace DesktopCapture
 #endif
         }
     }
+
+#if WINDOWS
+    /// <summary>
+    /// Windows device notifications for the recording and for «Микрофон Replio». It remembers the default device Windows
+    /// set last (a Bluetooth or USB headset that was just put on usually becomes the default for calls or for everything)
+    /// and raises <see cref="Changed"/>; the callbacks come on a system thread, so nothing here touches a device.
+    /// </summary>
+    public sealed class AudioDeviceWatcher : NAudio.CoreAudioApi.Interfaces.IMMNotificationClient
+    {
+        private static volatile string _lastCaptureDefault;
+        private static volatile string _lastRenderDefault;
+        private readonly Action _changed;
+
+        internal AudioDeviceWatcher(Action changed) => _changed = changed;
+
+        /// <summary>The microphone Windows made a default last (any role); null until it changes.</summary>
+        public static string LastCaptureDefault => _lastCaptureDefault;
+
+        /// <summary>The output device Windows made the default last (the default, not the one for calls).</summary>
+        public static string LastRenderDefault => _lastRenderDefault;
+
+        public void OnDeviceStateChanged(string deviceId, DeviceState newState) => _changed();
+
+        public void OnDeviceAdded(string pwstrDeviceId) => _changed();
+
+        public void OnDeviceRemoved(string deviceId) => _changed();
+
+        public void OnDefaultDeviceChanged(DataFlow flow, Role role, string defaultDeviceId)
+        {
+            if (!string.IsNullOrEmpty(defaultDeviceId))
+            {
+                if (flow == DataFlow.Capture)
+                {
+                    _lastCaptureDefault = defaultDeviceId;
+                }
+                else if (flow == DataFlow.Render && role != Role.Communications)
+                {
+                    _lastRenderDefault = defaultDeviceId;
+                }
+            }
+
+            _changed();
+        }
+
+        public void OnPropertyValueChanged(string pwstrDeviceId, PropertyKey key)
+        {
+        }
+    }
+#endif
 
     /// <summary>A stream that never delivers sound: stands in for a device that could not be opened.</summary>
     internal sealed class SilentCapture : IWaveIn

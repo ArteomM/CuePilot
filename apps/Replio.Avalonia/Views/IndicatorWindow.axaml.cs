@@ -1,5 +1,7 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Platform;
 using Avalonia.Media;
 using Avalonia.Threading;
 using ReplioDesktop.Services;
@@ -30,6 +32,8 @@ public partial class IndicatorWindow : Window
 
     public event Action? HideRequested;
     public event Action? AskRequested;
+    /// <summary>«Что сказать» on the bar: the answer now, without opening the window first.</summary>
+    public event Action? WhatToSayRequested;
     public event Action? ToggleCaptureRequested;
     public event Action? SnapshotRequested;
     public event Action? OpenMainRequested;
@@ -37,6 +41,162 @@ public partial class IndicatorWindow : Window
     public IndicatorWindow()
     {
         InitializeComponent();
+    }
+
+    // ---------- where the bar is (window units, like the rest of this app's placement code) ----------
+
+    private Point? _anchor;
+    private readonly DispatcherTimer _moveSettleTimer = new() { Interval = TimeSpan.FromMilliseconds(400) };
+    private readonly DispatcherTimer _keepOnScreenTimer = new() { Interval = TimeSpan.FromSeconds(3) };
+
+    /// <summary>The user moved the bar (dragged it, or the move keys): its (left, bottom) to keep for the next launch.</summary>
+    public event Action<double, double>? PlacementChanged;
+
+    /// <summary>Set before the app really quits; until then closing the bar is refused (hidden when no recording runs).</summary>
+    public bool AllowClose { get; set; }
+
+    /// <summary>A place was given (saved, default or dragged).</summary>
+    public bool IsPlaced => _anchor.HasValue;
+
+    /// <summary>
+    /// Puts the bar's bottom-left corner at (<paramref name="left"/>, <paramref name="bottom"/>), moved into the visible
+    /// area of the nearest screen (a screen that is gone, a smaller screen, the Dock and the menu bar).
+    /// </summary>
+    public void PlaceAt(double left, double bottom)
+    {
+        (Rect area, _) = WorkAreaAt(new Point(left + 24, bottom - 24));
+        _anchor = new Point(
+            Math.Clamp(left, area.Left, Math.Max(area.Left, area.Right - Width)),
+            Math.Clamp(bottom, Math.Min(area.Bottom, area.Top + Height), area.Bottom));
+        ApplyAnchor();
+    }
+
+    /// <summary>The move keys: moves the bar and keeps the new place.</summary>
+    public void MoveBy(double dx, double dy)
+    {
+        Point at = _anchor ?? CurrentPlace();
+        PlaceAt(at.X + dx, at.Y + dy);
+        PlacementChanged?.Invoke(_anchor!.Value.X, _anchor!.Value.Y);
+    }
+
+    /// <summary>Bottom-left corner of the window now, in window units.</summary>
+    private Point CurrentPlace()
+    {
+        double scale = Screens.ScreenFromWindow(this)?.Scaling ?? Screens.Primary?.Scaling ?? 1;
+        return new Point(Position.X / scale, Position.Y / scale + Height);
+    }
+
+    /// <summary>Where the window should be for the anchored bar, in screen pixels.</summary>
+    private PixelPoint? AnchoredPosition()
+    {
+        if (_anchor is not { } anchor)
+        {
+            return null;
+        }
+
+        (Rect area, double scale) = WorkAreaAt(new Point(anchor.X + 24, anchor.Y - 24));
+        double left = Math.Clamp(anchor.X, area.Left, Math.Max(area.Left, area.Right - Width));
+        double top = Math.Clamp(anchor.Y - Height, area.Top, Math.Max(area.Top, area.Bottom - Height));
+        return new PixelPoint((int)Math.Round(left * scale), (int)Math.Round(top * scale));
+    }
+
+    private void ApplyAnchor()
+    {
+        if (AnchoredPosition() is { } target && target != Position)
+        {
+            Position = target;
+        }
+    }
+
+    /// <summary>The bar stood still after a move: a move by the user is its new place (back inside the screen if needed).</summary>
+    private void OnMoveSettled()
+    {
+        if (!IsVisible || AnchoredPosition() is not { } expected)
+        {
+            return;
+        }
+
+        if (Math.Abs(Position.X - expected.X) <= 2 && Math.Abs(Position.Y - expected.Y) <= 2)
+        {
+            return;
+        }
+
+        Point at = CurrentPlace();
+        PlaceAt(at.X, at.Y);
+        PlacementChanged?.Invoke(_anchor!.Value.X, _anchor!.Value.Y);
+    }
+
+    /// <summary>The work area (without the Dock and the menu bar) of the screen at or nearest to the point, and its scaling.</summary>
+    private (Rect Area, double Scale) WorkAreaAt(Point point)
+    {
+        (Rect Area, double Scale)? best = null;
+        double bestDistance = double.MaxValue;
+        foreach (Screen screen in Screens.All)
+        {
+            double scale = screen.Scaling > 0 ? screen.Scaling : 1;
+            PixelRect work = screen.WorkingArea;
+            var area = new Rect(work.X / scale, work.Y / scale, work.Width / scale, work.Height / scale);
+            double dx = Math.Max(0, Math.Max(area.Left - point.X, point.X - area.Right));
+            double dy = Math.Max(0, Math.Max(area.Top - point.Y, point.Y - area.Bottom));
+            double distance = dx * dx + dy * dy;
+            if (distance < bestDistance)
+            {
+                bestDistance = distance;
+                best = (area, scale);
+            }
+        }
+
+        return best ?? (new Rect(0, 0, 1440, 900), 1);
+    }
+
+    /// <summary>
+    /// During a recording the bar is the way back to Replio and to its stop button, so it must not get lost (folded, or
+    /// left on a screen that was unplugged). Checked every 3 s; nothing is done while it is fine.
+    /// </summary>
+    private void KeepOnScreen()
+    {
+        if (!IsVisible)
+        {
+            return;
+        }
+
+        if (WindowState != WindowState.Normal)
+        {
+            WindowState = WindowState.Normal;
+        }
+
+        // Moved a moment ago (maybe still being dragged): the place is taken when it settles, not pulled back now.
+        if (!_moveSettleTimer.IsEnabled)
+        {
+            ApplyAnchor();
+        }
+    }
+
+    /// <summary>Shown again (a new recording): a screen may have gone meanwhile.</summary>
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == IsVisibleProperty && IsVisible)
+        {
+            ApplyAnchor();
+        }
+    }
+
+    /// <summary>Closing the bar by hand: during a recording it stays (its stop button is needed); otherwise it is only hidden.</summary>
+    protected override void OnClosing(WindowClosingEventArgs e)
+    {
+        if (!AllowClose && e.CloseReason is not (WindowCloseReason.ApplicationShutdown or WindowCloseReason.OSShutdown))
+        {
+            e.Cancel = true;
+            if (!_captureRunning)
+            {
+                Hide();
+            }
+
+            return;
+        }
+
+        base.OnClosing(e);
     }
 
     /// <summary>A thin line along the bottom while the plan's remainder is 20 % or less: how much is left, in its colour.</summary>
@@ -67,6 +227,11 @@ public partial class IndicatorWindow : Window
             }
         };
         HideAskButton.Click += (_, _) => HideAskButton_OnClick();
+        WhatToSayButton.Click += (_, _) =>
+        {
+            WhatToSayRequested?.Invoke();
+            SetOverlayHidden(false);
+        };
         StopButton.Click += (_, _) =>
         {
             ToggleCaptureRequested?.Invoke();
@@ -82,6 +247,25 @@ public partial class IndicatorWindow : Window
                 BeginMoveDrag(e);
             }
         };
+        // The system drag gives no «dropped» event on macOS: the place is taken once the bar has stood still for a moment.
+        PositionChanged += (_, _) =>
+        {
+            _moveSettleTimer.Stop();
+            _moveSettleTimer.Start();
+        };
+        _moveSettleTimer.Tick += (_, _) =>
+        {
+            _moveSettleTimer.Stop();
+            OnMoveSettled();
+        };
+        Screens.Changed += (_, _) => Dispatcher.UIThread.Post(() =>
+        {
+            if (IsVisible)
+            {
+                ApplyAnchor();
+            }
+        });
+        _keepOnScreenTimer.Tick += (_, _) => KeepOnScreen();
         _snapshotResetTimer.Tick += (_, _) => ResetSnapshotButton();
         _noticeTimer.Tick += (_, _) =>
         {
@@ -136,6 +320,15 @@ public partial class IndicatorWindow : Window
     public void SetCaptureState(bool isRunning)
     {
         _captureRunning = isRunning;
+        if (isRunning)
+        {
+            _keepOnScreenTimer.Start();
+        }
+        else
+        {
+            _keepOnScreenTimer.Stop();
+        }
+
         HomeLogo.IsAnimating = isRunning;
         if (!isRunning)
         {
@@ -154,8 +347,10 @@ public partial class IndicatorWindow : Window
 
         HideAskButton.Content = _overlayHidden ? _localizer["IndicatorAsk"] : _localizer["IndicatorHide"];
         ToolTip.SetTip(HideAskButton, _overlayHidden ? _localizer["TipIndicatorAsk"] : _localizer["TipIndicatorHide"]);
-        ToolTip.SetTip(HomeButton, _localizer["IndicatorHomeHint"]);
-        ToolTip.SetTip(DevicesButton, _localizer["TipIndicatorDevices"]);
+        WhatToSayButton.Content = _localizer["IndicatorWhatToSay"];
+        ToolTip.SetTip(WhatToSayButton, _localizer["TipIndicatorWhatToSay"]);
+        ToolTip.SetTip(HomeButton, _localizer["IndicatorHomeHint"] + (_speechOnComputer ? Environment.NewLine + _localizer["IndicatorSpeechOnComputer"] : string.Empty));
+        ToolTip.SetTip(DevicesButton, _devicesTip ?? _localizer["TipIndicatorDevices"]);
         ToolTip.SetTip(CaptureButton, _localizer["IndicatorSnapshotHint"]);
         ToolTip.SetTip(StopButton, _captureRunning ? _localizer["IndicatorStopHint"] : _localizer["IndicatorStartHint"]);
     }
@@ -217,6 +412,15 @@ public partial class IndicatorWindow : Window
     /// <summary>Live sound level while recording (0–1): the Replio mark moves like an equalizer; below zero it is still.</summary>
     public void SetLevel(double level) => HomeLogo.Level = level;
 
+    private bool _speechOnComputer;
+
+    /// <summary>«Локально»: the Replio mark's hint adds «Речь распознаётся на этом компьютере».</summary>
+    public void SetSpeechOnComputer(bool onComputer)
+    {
+        _speechOnComputer = onComputer;
+        RefreshOverlayToggleLabel();
+    }
+
     private async Task ShowDevicesMenuAsync()
     {
         if (DevicesProvider == null)
@@ -242,9 +446,54 @@ public partial class IndicatorWindow : Window
         menu.Items.Add(new MenuItem { Header = title, IsEnabled = false, FontWeight = FontWeight.SemiBold });
         foreach (AudioDeviceOption option in options)
         {
-            var item = new MenuItem { Header = (option.Id == chosenId ? "✓ " : "    ") + option.Name };
+            var item = new MenuItem { Header = DeviceRow(option.Name, option.Id == chosenId) };
             item.Click += (_, _) => DeviceChosen?.Invoke(microphone, option);
             menu.Items.Add(item);
         }
     }
+
+    private static readonly IBrush CheckBrush = Brush.Parse("#5EF0C1");
+    private static readonly IBrush ChosenRowBrush = Brush.Parse("#14302A");
+
+    /// <summary>
+    /// A device row, the same as on Windows: a mint check in a column of its own (the same width on every row, so names do
+    /// not jump) and a soft background on the chosen device.
+    /// </summary>
+    private static Control DeviceRow(string name, bool chosen)
+    {
+        var row = new Grid { ColumnDefinitions = new ColumnDefinitions("20,Auto") };
+        var check = new TextBlock { Text = chosen ? "✓" : string.Empty, Foreground = CheckBrush, FontWeight = FontWeight.Bold, VerticalAlignment = global::Avalonia.Layout.VerticalAlignment.Center };
+        var text = new TextBlock { Text = name, FontWeight = chosen ? FontWeight.SemiBold : FontWeight.Normal, VerticalAlignment = global::Avalonia.Layout.VerticalAlignment.Center };
+        Grid.SetColumn(text, 1);
+        row.Children.Add(check);
+        row.Children.Add(text);
+        return new Border
+        {
+            Child = row,
+            Background = chosen ? ChosenRowBrush : Brushes.Transparent,
+            CornerRadius = new global::Avalonia.CornerRadius(6),
+            Margin = new global::Avalonia.Thickness(-8, -4, -8, -4),
+            Padding = new global::Avalonia.Thickness(8, 4, 8, 4)
+        };
+    }
+
+    /// <summary>The microphone button's hint says which microphone and which output device are in use right now.</summary>
+    public void SetActiveDevices(string mic, string output)
+    {
+        string tip = _localizer["TipIndicatorDevices"];
+        if (mic.Length > 0)
+        {
+            tip += Environment.NewLine + string.Format(_localizer["IndicatorMicNow"], mic);
+        }
+
+        if (output.Length > 0)
+        {
+            tip += Environment.NewLine + string.Format(_localizer["IndicatorOutputNow"], output);
+        }
+
+        _devicesTip = tip;
+        ToolTip.SetTip(DevicesButton, tip);
+    }
+
+    private string? _devicesTip;
 }

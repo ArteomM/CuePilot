@@ -1,8 +1,11 @@
-﻿using System.Windows;
+﻿using System.Runtime.InteropServices;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
+using Forms = global::System.Windows.Forms;
 using ReplioDesktop.Services;
 using ReplioDesktop.ViewModels;
 
@@ -31,6 +34,8 @@ public partial class IndicatorWindow : Window
 
     public event Action? HideRequested;
     public event Action? AskRequested;
+    /// <summary>«Что сказать» on the bar: the answer now, without opening the window first.</summary>
+    public event Action? WhatToSayRequested;
     public event Action? ToggleCaptureRequested;
     public event Action? SnapshotRequested;
     public event Action? OpenMainRequested;
@@ -56,6 +61,173 @@ public partial class IndicatorWindow : Window
         };
         SetOverlayHidden(true);
         SetCaptureState(false);
+        // The bar keeps the place the user gave it: the prompter panel and longer labels grow the window, never move the bar.
+        SizeChanged += (_, _) =>
+        {
+            if (IsVisible)
+            {
+                ApplyAnchor();
+            }
+        };
+        IsVisibleChanged += (_, _) =>
+        {
+            if (IsVisible)
+            {
+                ApplyAnchor();
+            }
+        };
+        Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (_, _) => Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (IsVisible)
+            {
+                ApplyAnchor();
+            }
+        }));
+        _keepOnScreenTimer.Tick += (_, _) => KeepOnScreen();
+    }
+
+    // ---------- where the bar is ----------
+
+    private double? _anchorLeft;
+    private double? _anchorBottom;
+    private bool _dragging;
+    private readonly DispatcherTimer _keepOnScreenTimer = new() { Interval = TimeSpan.FromSeconds(3) };
+
+    /// <summary>The user moved the bar (dragged it, or Ctrl+arrows): its (left, bottom) to keep for the next launch.</summary>
+    public event Action<double, double>? PlacementChanged;
+
+    /// <summary>Set before the app really quits; until then Alt+F4 on the bar does not close it.</summary>
+    public bool AllowClose { get; set; }
+
+    /// <summary>A place was given (saved, default or dragged).</summary>
+    public bool IsPlaced => _anchorLeft.HasValue;
+
+    /// <summary>
+    /// Puts the bar's bottom-left corner at (<paramref name="left"/>, <paramref name="bottom"/>), moved into the visible
+    /// area of the nearest monitor (a monitor that is gone, a smaller screen, the taskbar).
+    /// </summary>
+    public void PlaceAt(double left, double bottom)
+    {
+        Rect area = WorkAreaAt(new Point(left + 24, bottom - 24));
+        (double width, double height) = BarSize();
+        _anchorLeft = Math.Clamp(left, area.Left, Math.Max(area.Left, area.Right - width));
+        _anchorBottom = Math.Clamp(bottom, Math.Min(area.Bottom, area.Top + height), area.Bottom);
+        ApplyAnchor();
+    }
+
+    /// <summary>Ctrl+arrows: moves the bar and keeps the new place.</summary>
+    public void MoveBy(double dx, double dy)
+    {
+        if (!_anchorLeft.HasValue || !_anchorBottom.HasValue)
+        {
+            RememberCurrentPlace();
+        }
+
+        PlaceAt(_anchorLeft!.Value + dx, _anchorBottom!.Value + dy);
+        PlacementChanged?.Invoke(_anchorLeft!.Value, _anchorBottom!.Value);
+    }
+
+    private void RememberCurrentPlace()
+    {
+        _anchorLeft = Left;
+        _anchorBottom = Top + (ActualHeight > 0 ? ActualHeight : BarSize().Height);
+    }
+
+    /// <summary>The window around the anchored bar: the prompter panel goes up from the bar, and up to the screen edge only.</summary>
+    private void ApplyAnchor()
+    {
+        // Timers still tick inside the system move loop: the bar must not be pulled back from under the pointer.
+        if (_dragging || !_anchorLeft.HasValue || !_anchorBottom.HasValue)
+        {
+            return;
+        }
+
+        double width = ActualWidth > 0 ? ActualWidth : BarSize().Width;
+        double height = ActualHeight > 0 ? ActualHeight : BarSize().Height;
+        Rect area = WorkAreaAt(new Point(_anchorLeft.Value + 24, _anchorBottom.Value - 24));
+        double left = Math.Clamp(_anchorLeft.Value, area.Left, Math.Max(area.Left, area.Right - width));
+        double top = Math.Clamp(_anchorBottom.Value - height, area.Top, Math.Max(area.Top, area.Bottom - height));
+        if (double.IsNaN(Left) || Math.Abs(Left - left) > 0.5)
+        {
+            Left = left;
+        }
+
+        if (double.IsNaN(Top) || Math.Abs(Top - top) > 0.5)
+        {
+            Top = top;
+        }
+    }
+
+    /// <summary>The bar itself (without the prompter panel above it), with its margin.</summary>
+    private (double Width, double Height) BarSize()
+    {
+        double width = Bar.ActualWidth > 0 ? Bar.ActualWidth + Bar.Margin.Left + Bar.Margin.Right : 362;
+        double height = Bar.ActualHeight > 0 ? Bar.ActualHeight + Bar.Margin.Top + Bar.Margin.Bottom : 54;
+        return (width, height);
+    }
+
+    /// <summary>The work area (screen without the taskbar) of the monitor at or nearest to the point, in WPF units.</summary>
+    private Rect WorkAreaAt(Point point)
+    {
+        double scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
+        if (scale <= 0)
+        {
+            scale = 1;
+        }
+
+        Forms.Screen screen = Forms.Screen.FromPoint(new System.Drawing.Point((int)(point.X * scale), (int)(point.Y * scale)));
+        System.Drawing.Rectangle work = screen.WorkingArea;
+        return new Rect(work.Left / scale, work.Top / scale, work.Width / scale, work.Height / scale);
+    }
+
+    /// <summary>
+    /// During a recording the bar is the way back to Replio and to its stop button, so it must not get lost: folded by
+    /// Win+D/Win+M, dropped from the top by a full-screen app, or left on a monitor that was unplugged. Checked every
+    /// 3 s; nothing is done while it is fine.
+    /// </summary>
+    private void KeepOnScreen()
+    {
+        if (!IsVisible)
+        {
+            return;
+        }
+
+        if (WindowState != WindowState.Normal)
+        {
+            WindowState = WindowState.Normal;
+        }
+
+        IntPtr handle = new WindowInteropHelper(this).Handle;
+        if (handle != IntPtr.Zero && (GetWindowLongPtr(handle, GwlExStyle).ToInt64() & WsExTopmost) == 0)
+        {
+            Topmost = false;
+            Topmost = true;
+        }
+
+        ApplyAnchor();
+    }
+
+    private const int GwlExStyle = -20;
+    private const long WsExTopmost = 0x00000008;
+
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")]
+    private static extern IntPtr GetWindowLongPtr(IntPtr hWnd, int nIndex);
+
+    /// <summary>Alt+F4 on the bar: during a recording it stays (its stop button is needed); otherwise it is only hidden.</summary>
+    protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+    {
+        if (!AllowClose)
+        {
+            e.Cancel = true;
+            if (!_captureRunning)
+            {
+                Hide();
+            }
+
+            return;
+        }
+
+        base.OnClosing(e);
     }
 
     /// <summary>A thin line along the bottom while the plan's remainder is 20 % or less: how much is left, in its colour.</summary>
@@ -118,6 +290,15 @@ public partial class IndicatorWindow : Window
     public void SetCaptureState(bool isRunning)
     {
         _captureRunning = isRunning;
+        if (isRunning)
+        {
+            _keepOnScreenTimer.Start();
+        }
+        else
+        {
+            _keepOnScreenTimer.Stop();
+        }
+
         HomeLogo.IsAnimating = isRunning;
         StopButton.Content = CaptureGlyph(isRunning);
         if (!isRunning)
@@ -136,8 +317,10 @@ public partial class IndicatorWindow : Window
 
         HideAskButton.Content = _overlayHidden ? _localizer["IndicatorAsk"] : _localizer["IndicatorHide"];
         HideAskButton.ToolTip = _overlayHidden ? _localizer["TipIndicatorAsk"] : _localizer["TipIndicatorHide"];
-        HomeButton.ToolTip = _localizer["IndicatorHomeHint"];
-        DevicesButton.ToolTip = _localizer["TipIndicatorDevices"];
+        WhatToSayButton.Content = _localizer["IndicatorWhatToSay"];
+        WhatToSayButton.ToolTip = _localizer["TipIndicatorWhatToSay"];
+        HomeButton.ToolTip = _localizer["IndicatorHomeHint"] + (_speechOnComputer ? Environment.NewLine + _localizer["IndicatorSpeechOnComputer"] : string.Empty);
+        DevicesButton.ToolTip = _devicesTip ?? _localizer["TipIndicatorDevices"];
         CaptureButton.ToolTip = _localizer["IndicatorSnapshotHint"];
         StopButton.ToolTip = _captureRunning ? _localizer["IndicatorStopHint"] : _localizer["IndicatorStartHint"];
     }
@@ -165,6 +348,12 @@ public partial class IndicatorWindow : Window
     {
         ToggleCaptureRequested?.Invoke();
         SetCaptureState(!_captureRunning);
+    }
+
+    private void WhatToSayButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        WhatToSayRequested?.Invoke();
+        SetOverlayHidden(false);
     }
 
     private void CaptureButton_OnClick(object sender, RoutedEventArgs e)
@@ -205,10 +394,30 @@ public partial class IndicatorWindow : Window
 
     private void Window_OnMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (e.LeftButton == MouseButtonState.Pressed)
+        if (e.LeftButton != MouseButtonState.Pressed)
+        {
+            return;
+        }
+
+        double left = Left, top = Top;
+        _dragging = true;
+        try
         {
             DragMove();
         }
+        finally
+        {
+            _dragging = false;
+        }
+
+        if (Math.Abs(Left - left) < 1 && Math.Abs(Top - top) < 1)
+        {
+            return;
+        }
+
+        // Dropped: this is the bar's place from now on (back inside the screen if it was dropped partly outside).
+        PlaceAt(Left, Top + ActualHeight);
+        PlacementChanged?.Invoke(_anchorLeft!.Value, _anchorBottom!.Value);
     }
 
     private static readonly Brush GlyphBrush = MakeGlyphBrush();
@@ -237,6 +446,84 @@ public partial class IndicatorWindow : Window
     /// <summary>Live sound level while recording (0–1): the Replio mark moves like an equalizer; below zero it is still.</summary>
     public void SetLevel(double level) => HomeLogo.Level = level;
 
+    private PrompterViewModel? _prompter;
+    private bool _holdingButton;
+
+    /// <summary>
+    /// «Суфлёр»: the switch on the bar and the panel above it bind to the shared PrompterViewModel. The panel grows and
+    /// shrinks with its lines; the bar keeps its place, so the window grows upwards from it (see ApplyAnchor).
+    /// </summary>
+    public void AttachPrompter(PrompterViewModel prompter)
+    {
+        _prompter = prompter;
+        DataContext = prompter;
+    }
+
+    private void PrompterLanguageButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        if (_prompter == null)
+        {
+            return;
+        }
+
+        var menu = new ContextMenu { PlacementTarget = PrompterLanguageButton, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+        menu.Items.Add(new MenuItem { Header = _localizer["PrompterLanguageTitle"], IsEnabled = false, FontWeight = FontWeights.SemiBold });
+        foreach (PrompterLanguageOption option in _prompter.Languages)
+        {
+            var item = new MenuItem { Header = option.Title, IsCheckable = true, IsChecked = option.Code == _prompter.LanguageCode };
+            item.Click += (_, _) => _prompter.LanguageCode = option.Code;
+            menu.Items.Add(item);
+        }
+
+        PrompterLanguageButton.ContextMenu = menu;
+        menu.IsOpen = true;
+    }
+
+    /// <summary>«Держите и говорите»: held with the mouse like the key; the window must not start dragging.</summary>
+    private void PrompterHoldButton_OnPreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+        if (_prompter == null || _holdingButton)
+        {
+            return;
+        }
+
+        _holdingButton = true;
+        PrompterHoldButton.CaptureMouse();
+        PrompterHoldButton.Background = HoldBackground;
+        PrompterHoldButton.BorderBrush = HoldBorder;
+        _prompter.HoldButtonDown();
+    }
+
+    private void PrompterHoldButton_OnPreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+        EndButtonHold();
+    }
+
+    private void PrompterHoldButton_OnLostMouseCapture(object sender, MouseEventArgs e) => EndButtonHold();
+
+    private void EndButtonHold()
+    {
+        if (!_holdingButton)
+        {
+            return;
+        }
+
+        _holdingButton = false;
+        PrompterHoldButton.ClearValue(BackgroundProperty);
+        PrompterHoldButton.ClearValue(BorderBrushProperty);
+        if (PrompterHoldButton.IsMouseCaptured)
+        {
+            PrompterHoldButton.ReleaseMouseCapture();
+        }
+
+        _prompter?.HoldButtonUp();
+    }
+
+    private static readonly Brush HoldBackground = Frozen("#243A33");
+    private static readonly Brush HoldBorder = Frozen("#5EF0C1");
+
     private async void DevicesButton_OnClick(object sender, RoutedEventArgs e)
     {
         if (DevicesProvider == null)
@@ -263,9 +550,64 @@ public partial class IndicatorWindow : Window
         menu.Items.Add(new MenuItem { Header = title, IsEnabled = false, FontWeight = FontWeights.SemiBold });
         foreach (AudioDeviceOption option in options)
         {
-            var item = new MenuItem { Header = option.Name, IsCheckable = true, IsChecked = option.Id == chosenId };
+            var item = new MenuItem { Header = DeviceRow(option.Name, option.Id == chosenId) };
             item.Click += (_, _) => DeviceChosen?.Invoke(microphone, option);
             menu.Items.Add(item);
         }
+    }
+
+    private static readonly Brush CheckBrush = Frozen("#5EF0C1");
+    private static readonly Brush ChosenRowBrush = Frozen("#14302A");
+
+    /// <summary>
+    /// A device row: a mint check in a column of its own (the same width on every row, so names do not jump) and a soft
+    /// background on the chosen device. The menu's template shows only the header, so the mark is drawn here.
+    /// </summary>
+    private static UIElement DeviceRow(string name, bool chosen)
+    {
+        var row = new Grid();
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(20) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var check = new TextBlock { Text = chosen ? "✓" : string.Empty, Foreground = CheckBrush, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center };
+        var text = new TextBlock { Text = name, FontWeight = chosen ? FontWeights.SemiBold : FontWeights.Normal, VerticalAlignment = VerticalAlignment.Center };
+        Grid.SetColumn(text, 1);
+        row.Children.Add(check);
+        row.Children.Add(text);
+        return new Border
+        {
+            Child = row,
+            Background = chosen ? ChosenRowBrush : Brushes.Transparent,
+            CornerRadius = new CornerRadius(6),
+            Margin = new Thickness(-8, -4, -8, -4),
+            Padding = new Thickness(8, 4, 8, 4)
+        };
+    }
+
+    /// <summary>The microphone button's hint says which microphone and which output device are in use right now.</summary>
+    public void SetActiveDevices(string mic, string output)
+    {
+        string tip = _localizer["TipIndicatorDevices"];
+        if (mic.Length > 0)
+        {
+            tip += Environment.NewLine + string.Format(_localizer["IndicatorMicNow"], mic);
+        }
+
+        if (output.Length > 0)
+        {
+            tip += Environment.NewLine + string.Format(_localizer["IndicatorOutputNow"], output);
+        }
+
+        _devicesTip = tip;
+        DevicesButton.ToolTip = tip;
+    }
+
+    private string? _devicesTip;
+    private bool _speechOnComputer;
+
+    /// <summary>«Локально»: the Replio mark's hint adds «Речь распознаётся на этом компьютере».</summary>
+    public void SetSpeechOnComputer(bool onComputer)
+    {
+        _speechOnComputer = onComputer;
+        RefreshOverlayToggleLabel();
     }
 }

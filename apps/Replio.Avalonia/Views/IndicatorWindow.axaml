@@ -6,7 +6,7 @@
         FontSize="14"
         Title="Replio Indicator"
         Icon="avares://Replio/Assets/replio-icon.png"
-        Width="346"
+        Width="364"
         Height="54"
         SystemDecorations="None"
         TransparencyLevelHint="Transparent"
@@ -25,24 +25,61 @@
             <Setter Property="FontSize" Value="13" />
             <Setter Property="Padding" Value="10,5" />
         </Style>
+        <!--
+            The Replio mark is a button, as on Windows: a graphite pill that lights up mint under the pointer and dips when
+            pressed; a click opens Replio (during a recording, the meeting's live transcript).
+        -->
+        <Style Selector="Button.logo">
+            <Setter Property="Background" Value="#232A33" />
+            <Setter Property="BorderBrush" Value="#343E4A" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="17" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.logo:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#1B3830" />
+            <Setter Property="BorderBrush" Value="#5EF0C1" />
+        </Style>
+        <Style Selector="Button.logo:pressed">
+            <Setter Property="RenderTransform" Value="scale(0.94)" />
+        </Style>
+        <Style Selector="Button.logo:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#14302A" />
+            <Setter Property="BorderBrush" Value="#5EF0C1" />
+        </Style>
     </Window.Styles>
     <Border Margin="4" Background="#EB171B22" BorderBrush="#2A313C" BorderThickness="1" CornerRadius="16" Padding="6">
         <Grid>
         <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto">
-            <Button Width="34"
+            <Button Width="52"
                     Height="34"
                     Name="HomeButton"
-                    Classes="indicator"
-                    Padding="0">
-                <controls:EchoLogo x:Name="HomeLogo" Width="26" Height="26" />
+                    Classes="logo">
+                <controls:EchoLogo x:Name="HomeLogo" Width="26" Height="26" IsHitTestVisible="False" />
             </Button>
 
-            <Button Grid.Column="1"
-                    Margin="8,0,8,0"
-                    Name="HideAskButton"
-                    Classes="indicator"
-                    HorizontalAlignment="Stretch"
-                    Content="Hide" />
+            <!-- «Что сказать» answers at once; «Открыть чат» / «Скрыть» only shows or hides the hints window (as on Windows). -->
+            <Grid Grid.Column="1" Margin="8,0,8,0" ColumnDefinitions="Auto,*">
+                <Button Name="WhatToSayButton"
+                        Height="34"
+                        Margin="0,0,6,0"
+                        Padding="12,0"
+                        FontSize="13"
+                        Classes="accent"
+                        VerticalContentAlignment="Center"
+                        Content="Что сказать" />
+                <!-- Wide enough for «Открыть чат»: the bar keeps its width when the label turns into «Скрыть». -->
+                <Button Grid.Column="1"
+                        Name="HideAskButton"
+                        MinWidth="104"
+                        HorizontalContentAlignment="Center"
+                        Classes="indicator"
+                        HorizontalAlignment="Stretch"
+                        Content="Hide" />
+            </Grid>
 
             <Button Grid.Column="2"
                     Width="42"

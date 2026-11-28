@@ -37,7 +37,7 @@ public sealed record SearchHit(
     DateTime When);
 
 /// <summary>
-/// The search box looks through everything Replio keeps: topics (names and «Сводка»), meetings (titles, summaries,
+/// The search box looks through everything Replio keeps: topics (names and «Сводка»), meetings (titles, comments, summaries,
 /// transcripts, follow-up emails, hints, text from screenshots), the knowledge base (titles, notes and the parsed
 /// Markdown of each source) and the topics' questions and answers. Every word of the query must be found (in any
 /// order, case ignored). Runs off the UI thread; parsed Markdown is cached until its file changes.
@@ -125,13 +125,17 @@ public sealed class AppSearch
 
     private static SearchHit? MatchSession(SessionSummary session, string[] words)
     {
-        string transcript = string.Join("\n", session.Transcript.Select(t => string.IsNullOrWhiteSpace(t.Text) ? t.RawText : t.Text));
+        // The prompter's translation is searched together with its line: the original and the translation both find it.
+        string transcript = string.Join("\n", session.Transcript.Select(t =>
+            (string.IsNullOrWhiteSpace(t.Text) ? t.RawText : t.Text) + (t.HasTranslation ? "\n" + t.Translation : string.Empty)));
         string dialog = string.Join("\n", session.AssistDialog.Select(m => m.Text));
         string screen = string.Join("\n", session.VisualFrames.Select(f => f.WindowTitle + " " + f.OcrText));
         string summary = SessionScreenshots.StripLinks(session.SummaryText ?? string.Empty);
         var fields = new (SearchField Field, string Text)[]
         {
             (SearchField.Name, session.Title + " " + session.ModeName),
+            // The comment under the title: found like the name, opens the meeting as the name does, shows the comment.
+            (SearchField.Name, session.Comment ?? string.Empty),
             (SearchField.Summary, summary),
             (SearchField.Transcript, transcript),
             (SearchField.Email, session.FollowUpEmailText),
@@ -139,11 +143,12 @@ public sealed class AppSearch
             (SearchField.Screen, screen)
         };
 
-        foreach ((SearchField field, string text) in fields)
+        for (int i = 0; i < fields.Length; i++)
         {
+            (SearchField field, string text) = fields[i];
             if (HasAll(text, words))
             {
-                string snippet = field == SearchField.Name ? FirstLine(summary.Length > 0 ? summary : transcript) : Snippet(text, words);
+                string snippet = i == 0 ? FirstLine(summary.Length > 0 ? summary : transcript) : Snippet(text, words);
                 return new SearchHit(SearchHitKind.Session, field, session.Title, snippet, session.TopicId, session.Id, string.Empty, null, session.StartedAt);
             }
         }

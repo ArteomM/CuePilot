@@ -5,8 +5,7 @@
         FontFamily="{StaticResource EchoFont}"
         Title="Replio Indicator"
         Icon="/replio-favicon.ico"
-        Width="346"
-        Height="54"
+        SizeToContent="WidthAndHeight"
         WindowStyle="None"
         AllowsTransparency="True"
         Background="Transparent"
@@ -26,9 +25,246 @@
             <Setter Property="Foreground" Value="#E9EEF5" />
             <Setter Property="FontSize" Value="13" />
         </Style>
+        <!-- «Суфлёр»: on = mint border, like the toggles of the overlay. -->
+        <Style x:Key="IndicatorToggleStyle" TargetType="ToggleButton">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="#E9EEF5" />
+            <Setter Property="BorderBrush" Value="#2A313C" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Padding" Value="12,0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="ToggleBorder"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="10">
+                            <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ToggleBorder" Property="Background" Value="#252C36" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="ToggleBorder" Property="Background" Value="#243A33" />
+                                <Setter TargetName="ToggleBorder" Property="BorderBrush" Value="#5EF0C1" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <!--
+            The Replio mark is a button: a graphite pill that lights up mint under the pointer and dips when pressed;
+            a click opens Replio (during a recording, the meeting's live transcript).
+        -->
+        <Style x:Key="IndicatorLogoButtonStyle" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Background" Value="#232A33" />
+            <Setter Property="BorderBrush" Value="#343E4A" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Pill"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="17"
+                                RenderTransformOrigin="0.5,0.5">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Pill" Property="Background" Value="#1B3830" />
+                                <Setter TargetName="Pill" Property="BorderBrush" Value="#5EF0C1" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Pill" Property="Background" Value="#14302A" />
+                                <Setter TargetName="Pill" Property="RenderTransform">
+                                    <Setter.Value>
+                                        <ScaleTransform ScaleX="0.94" ScaleY="0.94" />
+                                    </Setter.Value>
+                                </Setter>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
         </ResourceDictionary>
     </Window.Resources>
-    <Border Margin="4" Background="#EB171B22" BorderBrush="#2A313C" BorderThickness="1" CornerRadius="16" Padding="6">
+    <StackPanel>
+    <!--
+        «Суфлёр» (DataContext: PrompterViewModel): the other side's last lines with their Russian translation, the phrase to
+        read out in their language, «Слушаю…»/«Перевожу…». Sits above the bar; the window grows upwards (code-behind).
+    -->
+    <Border x:Name="PrompterPanel"
+            Width="560"
+            Margin="4,4,4,0"
+            Padding="14,10,14,12"
+            HorizontalAlignment="Left"
+            Background="#EB171B22"
+            BorderBrush="#2A313C"
+            BorderThickness="1"
+            CornerRadius="16"
+            Visibility="{Binding IsShown, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
+        <StackPanel>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Button x:Name="PrompterLanguageButton"
+                        Height="30"
+                        Padding="10,0"
+                        HorizontalAlignment="Left"
+                        Style="{StaticResource IndicatorButtonStyle}"
+                        Content="{Binding LanguageButtonText}"
+                        ToolTip="{Binding L[TipPrompterLanguage]}"
+                        Click="PrompterLanguageButton_OnClick" />
+                <TextBlock Grid.Column="1"
+                           Margin="0,0,10,0"
+                           VerticalAlignment="Center"
+                           FontSize="12"
+                           Foreground="#9AA5B5"
+                           Text="{Binding HoldHint}" />
+                <Button x:Name="PrompterHoldButton"
+                        Grid.Column="2"
+                        Height="30"
+                        Padding="12,0"
+                        Style="{StaticResource IndicatorButtonStyle}"
+                        Content="{Binding L[PrompterHoldButton]}"
+                        ToolTip="{Binding L[TipPrompterHold]}"
+                        PreviewMouseLeftButtonDown="PrompterHoldButton_OnPreviewMouseLeftButtonDown"
+                        PreviewMouseLeftButtonUp="PrompterHoldButton_OnPreviewMouseLeftButtonUp"
+                        LostMouseCapture="PrompterHoldButton_OnLostMouseCapture" />
+            </Grid>
+            <ItemsControl Margin="0,8,0,0" ItemsSource="{Binding Subtitles}" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Margin="0,0,0,8">
+                            <TextBlock FontSize="16"
+                                       FontWeight="SemiBold"
+                                       LineHeight="22"
+                                       Foreground="#E9EEF5"
+                                       TextWrapping="Wrap"
+                                       Opacity="{Binding MainOpacity}"
+                                       Text="{Binding MainText}" />
+                            <TextBlock Margin="0,2,0,0"
+                                       FontSize="12.5"
+                                       Foreground="#9AA5B5"
+                                       TextWrapping="Wrap"
+                                       Text="{Binding SecondaryText}"
+                                       Visibility="{Binding HasSecondary, Converter={StaticResource BoolToVisibility}}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <!-- The phrase to read out: larger than the hints, the Russian original small under it. -->
+            <Border Margin="0,2,0,0"
+                    Padding="12,10"
+                    Background="#14302A"
+                    BorderBrush="#245446"
+                    BorderThickness="1"
+                    CornerRadius="12"
+                    Visibility="{Binding HasPhrase, Converter={StaticResource BoolToVisibility}}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock FontSize="11" FontWeight="Bold" Foreground="#5EF0C1" Text="{Binding PhraseBadge}" />
+                        <TextBlock Margin="0,2,0,0"
+                                   FontSize="22"
+                                   FontWeight="Bold"
+                                   LineHeight="29"
+                                   Foreground="#F2FFF9"
+                                   TextWrapping="Wrap"
+                                   Text="{Binding PhraseText}" />
+                        <TextBlock Margin="0,4,0,0" FontSize="12.5" Foreground="#9AA5B5" TextWrapping="Wrap" Text="{Binding PhraseOriginal}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Top">
+                        <Button Height="30"
+                                Padding="12,0"
+                                FontSize="13"
+                                Style="{StaticResource EchoAccentButtonStyle}"
+                                Command="{Binding CopyPhraseCommand}"
+                                Content="{Binding L[PrompterCopy]}"
+                                ToolTip="{Binding L[TipPrompterCopy]}" />
+                        <Button Width="30"
+                                Height="28"
+                                Margin="0,6,0,0"
+                                Padding="0"
+                                HorizontalAlignment="Right"
+                                Style="{StaticResource IndicatorButtonStyle}"
+                                Command="{Binding ClosePhraseCommand}"
+                                Content="×"
+                                ToolTip="{Binding L[TipPrompterClose]}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+            <StackPanel Margin="0,6,0,0" Orientation="Horizontal" Visibility="{Binding HasStatus, Converter={StaticResource BoolToVisibility}}">
+                <controls:EchoThinkingDots Margin="0,0,8,0" VerticalAlignment="Center" Visibility="{Binding IsTranslating, Converter={StaticResource BoolToVisibility}}" />
+                <TextBlock VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold" Foreground="#5EF0C1" Text="{Binding StatusText}" />
+            </StackPanel>
+            <!-- What Replio heard in Russian, at once, while the translation is on its way. -->
+            <TextBlock Margin="0,4,0,0"
+                       FontSize="14"
+                       Foreground="#C9D2DE"
+                       TextWrapping="Wrap"
+                       Text="{Binding RecognizedText}"
+                       Visibility="{Binding HasRecognized, Converter={StaticResource BoolToVisibility}}" />
+            <!-- «Выключайте микрофон в звонке…»; on Windows without VB-CABLE also «Настроить микрофон Replio» (the set-up). -->
+            <TextBlock Margin="0,4,0,0"
+                       FontSize="12.5"
+                       Foreground="#F5C451"
+                       TextWrapping="Wrap"
+                       Visibility="{Binding HasHint, Converter={StaticResource BoolToVisibility}}">
+                <Run Text="{Binding HintText, Mode=OneWay}" />
+                <Hyperlink Foreground="#5EF0C1" TextDecorations="{x:Null}" Cursor="Hand" Command="{Binding HintLinkCommand}"><Run Text="{Binding HintLinkText, Mode=OneWay}" /></Hyperlink>
+            </TextBlock>
+        </StackPanel>
+    </Border>
+    <!--
+        A quiet line above the bar (MainViewModel.Addons.cs): «Собеседник говорит по-английски… Подробнее», «Суфлёр отключён…
+        Продлить». It stays until its link or «×»; no sound, no window over everything.
+    -->
+    <Border x:Name="BarNotice"
+            MaxWidth="560"
+            Margin="4,4,4,0"
+            Padding="12,8,6,8"
+            HorizontalAlignment="Left"
+            Background="#EB171B22"
+            BorderBrush="#2A313C"
+            BorderThickness="1"
+            CornerRadius="12"
+            Visibility="{Binding HasBarNotice, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
+        <DockPanel>
+            <Button DockPanel.Dock="Right"
+                    Width="24"
+                    Height="24"
+                    Margin="8,0,0,0"
+                    Padding="0"
+                    VerticalAlignment="Top"
+                    Style="{StaticResource IndicatorButtonStyle}"
+                    BorderThickness="0"
+                    Content="×"
+                    ToolTip="{Binding L[AddonHideHint]}"
+                    Command="{Binding BarNoticeCloseCommand}" />
+            <TextBlock VerticalAlignment="Center" FontSize="12.5" LineHeight="18" Foreground="#C9D2DE" TextWrapping="Wrap">
+                <Run Text="{Binding BarNoticeText, Mode=OneWay}" />
+                <Hyperlink Foreground="#5EF0C1" TextDecorations="{x:Null}" Cursor="Hand" Command="{Binding BarNoticeLinkCommand}"><Run Text="{Binding BarNoticeLinkText, Mode=OneWay}" /></Hyperlink>
+            </TextBlock>
+        </DockPanel>
+    </Border>
+    <Border x:Name="Bar" Margin="4" MinWidth="338" HorizontalAlignment="Left" Background="#EB171B22" BorderBrush="#2A313C" BorderThickness="1" CornerRadius="16" Padding="6">
         <Grid>
         <Grid>
             <Grid.ColumnDefinitions>
@@ -37,23 +273,40 @@
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
-            <Button Width="34"
+            <Button Width="52"
                     Height="34"
                     Name="HomeButton"
-                    Style="{StaticResource IndicatorButtonStyle}"
-                    Padding="0"
+                    Style="{StaticResource IndicatorLogoButtonStyle}"
                     Click="HomeButton_OnClick">
-                <controls:EchoLogo x:Name="HomeLogo" Width="26" Height="26" />
+                <controls:EchoLogo x:Name="HomeLogo" Width="26" Height="26" IsHitTestVisible="False" />
             </Button>
 
-            <Button Grid.Column="1"
-                    Margin="8,0,8,0"
-                    Name="HideAskButton"
-                    Style="{StaticResource IndicatorButtonStyle}"
-                    Content="Hide"
-                    Click="HideAskButton_OnClick" />
+            <!-- The main action during a call: «Что сказать» answers at once and shows the answer (UX audit 2026-11-27, №7).
+                 «Открыть чат» / «Скрыть» next to it only shows or hides the window with hints. -->
+            <Grid Grid.Column="1" Margin="8,0,8,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Button Name="WhatToSayButton"
+                        Height="34"
+                        Margin="0,0,6,0"
+                        Padding="12,0"
+                        FontSize="13"
+                        Style="{StaticResource EchoAccentButtonStyle}"
+                        Content="Что сказать"
+                        Click="WhatToSayButton_OnClick" />
+                <!-- Wide enough for «Открыть чат»: the bar keeps its width when the label turns into «Скрыть». -->
+                <Button Grid.Column="1"
+                        Name="HideAskButton"
+                        MinWidth="104"
+                        Style="{StaticResource IndicatorButtonStyle}"
+                        Content="Hide"
+                        Click="HideAskButton_OnClick" />
+            </Grid>
 
             <Button Grid.Column="2"
                     Width="42"
@@ -85,6 +338,17 @@
                 <Path Width="12" Height="17" Stretch="Uniform" Fill="#E9EEF5"
                       Data="M6,0 C7.7,0 9,1.3 9,3 L9,9 C9,10.7 7.7,12 6,12 C4.3,12 3,10.7 3,9 L3,3 C3,1.3 4.3,0 6,0 Z M0,8 L1.4,8 C1.4,10.6 3.5,12.6 6,12.6 C8.5,12.6 10.6,10.6 10.6,8 L12,8 C12,11 9.8,13.5 6.8,13.9 L6.8,17 L5.2,17 L5.2,13.9 C2.2,13.5 0,11 0,8 Z" />
             </Button>
+
+            <!-- «Суфлёр»: translated subtitles and the phrase in the other side's language (PrompterViewModel). -->
+            <ToggleButton x:Name="PrompterToggle"
+                          Grid.Column="5"
+                          Height="34"
+                          Margin="6,0,0,0"
+                          Style="{StaticResource IndicatorToggleStyle}"
+                          IsChecked="{Binding IsEnabled, Mode=TwoWay}"
+                          Visibility="{Binding IsAvailable, Converter={StaticResource BoolToVisibility}}"
+                          Content="{Binding L[PrompterToggle]}"
+                          ToolTip="{Binding L[TipPrompterToggle]}" />
         </Grid>
 
         <!-- What is left of the plan's limit, once it is 20 % or less (MainViewModel.Limits.cs). -->
@@ -98,4 +362,5 @@
         </Grid>
         </Grid>
     </Border>
+    </StackPanel>
 </Window>

@@ -208,7 +208,7 @@ public partial class MainViewModel : ObservableObject
         _moveDownHotkeyText = _settings.MoveDownHotkey;
         _scrollUpHotkeyText = _settings.ScrollUpHotkey;
         _scrollDownHotkeyText = _settings.ScrollDownHotkey;
-        _snapshotHotkeyText = string.IsNullOrWhiteSpace(_settings.SnapshotHotkey) ? "Ctrl+Shift+S" : _settings.SnapshotHotkey;
+        _snapshotHotkeyText = string.IsNullOrWhiteSpace(_settings.SnapshotHotkey) ? new AppSettings().SnapshotHotkey : _settings.SnapshotHotkey;
         if (string.Equals(_toggleCaptureHotkeyText, _snapshotHotkeyText, StringComparison.OrdinalIgnoreCase))
         {
             _toggleCaptureHotkeyText = "Ctrl+Shift+/";
@@ -323,6 +323,8 @@ public partial class MainViewModel : ObservableObject
         InitializeLibrary();
         InitializeScreenshots();
         InitializeSettingsLayout();
+        InitializePrompter();
+        InitializeAddons();
         RefreshSessionList();
         CleanupVisualContextInBackground();
         // %AppData%\Replio\AGENTS.md tells a local AI agent where the «replio» command and the sessions are.
@@ -342,7 +344,6 @@ public partial class MainViewModel : ObservableObject
     public event Action<string>? OverlayNoticeRequested;
     public event Action? MainWindowAttentionRequested;
     public event Action<int, int>? OverlayMoveRequested;
-    public event Func<bool>? PermissionConfirmationRequested;
 
     /// <summary>
     /// A platform that can read its permissions itself (macOS) checks them before every recording instead of the
@@ -458,8 +459,18 @@ public partial class MainViewModel : ObservableObject
 
             _isWhatsNewOpen = value;
             OnPropertyChanged();
+            // Read once: the pill leaves the header until the next version (UX audit №20).
+            if (!value && _settings.WhatsNewSeenVersion != AppVersion)
+            {
+                _settings.WhatsNewSeenVersion = AppVersion;
+                _settingsService.Save(_settings);
+            }
+
+            OnPropertyChanged(nameof(ShowWhatsNewButton));
         }
     }
+
+    public bool ShowWhatsNewButton => _isWhatsNewOpen || _settings.WhatsNewSeenVersion != AppVersion;
 
     public bool IsCapturing
     {
@@ -1175,13 +1186,17 @@ public partial class MainViewModel : ObservableObject
                 return;
             }
 
+            // The comment typed for the meeting being left goes to it before the box shows the next one.
+            SaveSessionComment();
             _selectedSession = value;
+            LoadSessionComment(value);
             SelectedSessionTranscript = value == null
                 ? []
                 : new ObservableCollection<SessionTranscriptItem>(value.Transcript);
             RefreshSelectedSessionScreenshots(value);
             OnPropertyChanged();
             OnFollowUpEmailChanged();
+            OnSessionHintsChanged();
             OnSessionTopicActualizeChanged();
             _startRenameSessionCommand.RaiseCanExecuteChanged();
             _saveSessionTitleCommand.RaiseCanExecuteChanged();
@@ -1516,6 +1531,8 @@ public partial class MainViewModel : ObservableObject
     {
         FlushSettingsAutoSave();
         FlushTopicGlossary();
+        ShutdownPrompter();
+        FlushSessionComments();
         _captureOrchestrator.Kill();
         _visualContextCapture.Stop();
         _sessionLifecycleService.Dispose();
@@ -1569,6 +1586,13 @@ public partial class MainViewModel : ObservableObject
             return;
         }
 
+        // Without an account nothing could transcribe the call: ask to sign in first, before any other check.
+        if (EffectiveUseApiStt && IsManagedAi && !IsSignedIn)
+        {
+            AskSignInToRecord();
+            return;
+        }
+
         Diagnostics.Refresh();
         if (!Diagnostics.IsReadyForCapture)
         {
@@ -1588,17 +1612,17 @@ public partial class MainViewModel : ObservableObject
         }
         else if (!_permissionsConfirmed)
         {
-            bool confirmed = PermissionConfirmationRequested?.Invoke() == true;
-            if (!confirmed)
-            {
-                AppendLog("[ui] Capture cancelled: permission wizard not completed.");
-                return;
-            }
-
+            // Windows asks nothing before a recording. The old three-step wizard (WASAPI, whisper-cli) only explained
+            // the internals and stood between a new user and the first hint, so it is no longer shown.
             _permissionsConfirmed = true;
             _settings.PermissionsConfirmed = true;
             _settingsService.Save(_settings);
-            AppendLog("[ui] Permission wizard completed.");
+        }
+
+        // «Локально» or the own AI server ended: nothing goes to Replio's servers until the user says so.
+        if (!ConfirmCloudBeforeRecording())
+        {
+            return;
         }
 
         (string desktopCaptureDir, string whisperBin, string whisperModel, string sttDir) = ResolveCaptureTools();
@@ -1613,8 +1637,7 @@ public partial class MainViewModel : ObservableObject
         if (useApiStt && IsManagedAi && !IsSignedIn)
         {
             // Without local whisper and without an account nothing could transcribe the call.
-            NotificationRequested?.Invoke(L["WarningDiagnosticsTitle"], L["AccountSignInRequired"], false);
-            SelectedMainPage = "Settings";
+            AskSignInToRecord();
             return;
         }
 
@@ -1677,6 +1700,9 @@ public partial class MainViewModel : ObservableObject
                 SttApiKey = sttApiKey,
                 SttExtraHeaders = useApiStt && IsManagedAi ? ReplioApi.HeadersLine(_settings.ReplioDeviceId, session.Id) : string.Empty,
                 SttGlossary = SttGlossaryFor(SelectedTopic),
+                PrompterSttModel = useApiStt ? PrompterSttModel() : string.Empty,
+                // The prompter's phrase is recognised with «X-Replio-Purpose: prompter» (the add-on or the trial).
+                PrompterPurposeHeader = useApiStt && IsManagedAi,
                 MicDevice = _settings.MicDeviceId ?? string.Empty,
                 SystemDevice = OperatingSystem.IsWindows() ? _settings.OutputDeviceId ?? string.Empty : string.Empty
             });
@@ -1707,6 +1733,8 @@ public partial class MainViewModel : ObservableObject
 
     private async Task StopCaptureAsync()
     {
+        // Told to the Replio server once DesktopCapture has exited (MainViewModel.Prompter.cs).
+        _endedRecordingId = _currentSessionId;
         _captureOrchestrator.Stop();
         _visualContextCapture.Stop();
         VisualContextStatusText = L["VisualStatusIdle"];
@@ -1898,6 +1926,11 @@ public partial class MainViewModel : ObservableObject
                 UpdateUsageText(SelectedSession);
             }
         }
+
+        // «Суфлёр»: the other side's line on the floating bar, translated into Russian in the background.
+        OnTranscriptLineForPrompter(item);
+        // Without the prompter: one quiet line when the other side keeps speaking another language (MainViewModel.Addons.cs).
+        TrackPartnerLanguageForHint(item);
     }
 
     private void OnRunningStateChanged(bool running)
@@ -1917,6 +1950,7 @@ public partial class MainViewModel : ObservableObject
         }
 
         IsCapturing = running;
+        OnPrompterRecordingChanged(running);
         CaptureStatusText = running ? L["CaptureStatusCapturing"] : L["CaptureStatusIdle"];
         PrivacyBadgeText = running ? L["PrivacyOn"] : L["PrivacyOff"];
         PrivacyBadgeBrush = running ? DefaultActiveBrush : DefaultIdleBrush;
@@ -2020,6 +2054,7 @@ public partial class MainViewModel : ObservableObject
 
             OnLocalizationChangedForMeetingStyles();
             OnSettingsLayoutLocalized();
+            OnPrompterLocalized();
             OnLimitChanged();
             if (InstallUpdateCommand != null)
             {
@@ -2592,6 +2627,11 @@ public partial class MainViewModel : ObservableObject
             }
 
             text.AppendLine(item.Text.Trim());
+            if (item.HasTranslation)
+            {
+                // The prompter's translation under its line, as on the «Транскрипт» tab.
+                text.Append("    ↳ ").AppendLine(item.Translation!.Trim());
+            }
         }
 
         return text.ToString().TrimEnd();
@@ -2823,6 +2863,13 @@ public partial class MainViewModel : ObservableObject
 
     private bool TryValidateAssistSettings(out string errorMessage)
     {
+        // The own AI server ended: hints and summaries wait until the user agrees to Replio's servers (Addons.cs).
+        if (IsManagedAi && !IsDeveloperMode && _settings.CloudAiConfirmPending)
+        {
+            errorMessage = L["AddonOwnServerEndedBlocked"];
+            return false;
+        }
+
         // Through Replio only the sign-in matters: the gateway knows the models and the provider.
         if (IsManagedAi)
         {
@@ -2907,7 +2954,8 @@ public partial class MainViewModel : ObservableObject
             TopicContext = topicContext,
             MeetingType = style == null ? string.Empty : MeetingTypeForPrompt(style),
             MeetingGuidance = style?.Guidance ?? string.Empty,
-            SummaryFormat = style?.SummaryFormat ?? string.Empty
+            SummaryFormat = style?.SummaryFormat ?? string.Empty,
+            ReplyLanguage = PrompterReplyLanguage()
         };
     }
 
@@ -3109,6 +3157,10 @@ public partial class MainViewModel : ObservableObject
                 Role = role,
                 Text = text.Trim()
             });
+        if (SelectedSession?.Id == sessionId)
+        {
+            RunOnUi(OnSessionHintsChanged);
+        }
     }
 
     private void StartVisualContextIfEnabled(string sessionId)
@@ -3292,6 +3344,7 @@ public partial class MainViewModel : ObservableObject
     {
         var builder = new StringBuilder();
         builder.Append(session.Title).Append(' ');
+        builder.Append(session.Comment).Append(' ');
         builder.Append(session.ModeName).Append(' ');
         builder.Append(session.SummaryText).Append(' ');
         foreach (SessionTranscriptItem line in session.Transcript)
@@ -3300,6 +3353,7 @@ public partial class MainViewModel : ObservableObject
             builder.Append(line.RawText).Append(' ');
             builder.Append(line.FormattedText).Append(' ');
             builder.Append(line.SummaryReadyText).Append(' ');
+            builder.Append(line.Translation).Append(' ');
         }
 
         foreach (SessionAssistMessage message in session.AssistDialog)

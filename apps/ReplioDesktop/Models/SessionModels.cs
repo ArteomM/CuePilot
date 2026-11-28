@@ -33,6 +33,31 @@ public class SessionTranscriptItem
 
     [JsonIgnore]
     public bool IsScreenshot => !string.IsNullOrEmpty(ScreenshotPath);
+
+    /// <summary>Language of <see cref="Text"/> («en», «ru»…) when the prompter knows it; null in other lines and older sessions.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Language { get; set; }
+
+    /// <summary>
+    /// The prompter's translation of <see cref="Text"/>: Russian for the other side's words, the other side's language for
+    /// a prompter phrase. Shown under the original in «Транскрипт» and found by search.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Translation { get; set; }
+
+    /// <summary>Language of <see cref="Translation"/>.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? TranslationLanguage { get; set; }
+
+    /// <summary>True for a phrase said in Russian through the prompter (heard only by Replio); its translation is what the user read out.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? Prompter { get; set; }
+
+    [JsonIgnore]
+    public bool HasTranslation => !string.IsNullOrWhiteSpace(Translation);
+
+    [JsonIgnore]
+    public bool IsPrompter => Prompter == true;
 }
 
 public class SessionUsage
@@ -60,10 +85,29 @@ public class SessionUsage
     [JsonIgnore]
     public double SessionCostRub => LlmCostRub + SttCostRub;
 
-    /// <summary>Duration label for lists, in the interface language.</summary>
+    /// <summary>Duration label for lists, in the interface language: «34 мин», «1 ч 05 мин» (not «34,0 мин»).</summary>
     [JsonIgnore]
-    public string SessionDurationText => SessionDurationMinutes.ToString("0.0", CultureInfo.CurrentCulture) +
-        (CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ru" ? " мин" : " min");
+    public string SessionDurationText
+    {
+        get
+        {
+            bool ru = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ru";
+            int minutes = (int)Math.Round(SessionDurationMinutes, MidpointRounding.AwayFromZero);
+            if (minutes < 1)
+            {
+                return ru ? "меньше минуты" : "< 1 min";
+            }
+
+            if (minutes < 60)
+            {
+                return minutes + (ru ? " мин" : " min");
+            }
+
+            return ru
+                ? $"{minutes / 60} ч {minutes % 60:00} мин"
+                : $"{minutes / 60} h {minutes % 60:00} min";
+        }
+    }
 }
 
 public class SessionAssistMessage
@@ -108,6 +152,91 @@ public class SessionSummary : ObservableObject
 
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
     public string Title { get; set; } = "Untitled session";
+
+    private string? _comment;
+    private bool _isEditingComment;
+    private string _commentDraft = string.Empty;
+
+    /// <summary>
+    /// The user's comment under the title (any length, several lines); null in sessions without one, so older files
+    /// stay as they were. Found by search; shown whole under the title in the list, where it can be edited in place.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Comment
+    {
+        get => _comment;
+        set
+        {
+            if (_comment == value)
+            {
+                return;
+            }
+
+            _comment = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(CommentText));
+            OnPropertyChanged(nameof(HasComment));
+            OnCommentViewChanged();
+        }
+    }
+
+    /// <summary>The whole comment as shown in the list (no blank lines around it); not saved.</summary>
+    [JsonIgnore]
+    public string CommentText => (_comment ?? string.Empty).Trim();
+
+    [JsonIgnore]
+    public bool HasComment => CommentText.Length > 0;
+
+    /// <summary>The comment is open for editing in the list (MainViewModel.SessionComment.cs); not saved.</summary>
+    [JsonIgnore]
+    public bool IsEditingComment
+    {
+        get => _isEditingComment;
+        set
+        {
+            if (_isEditingComment == value)
+            {
+                return;
+            }
+
+            _isEditingComment = value;
+            OnPropertyChanged();
+            OnCommentViewChanged();
+        }
+    }
+
+    /// <summary>What is typed in the list's comment box; saved to <see cref="Comment"/> after a pause. Not saved itself.</summary>
+    [JsonIgnore]
+    public string CommentDraft
+    {
+        get => _commentDraft;
+        set
+        {
+            value ??= string.Empty;
+            if (_commentDraft == value)
+            {
+                return;
+            }
+
+            _commentDraft = value;
+            OnPropertyChanged();
+        }
+    }
+
+    /// <summary>The list shows the comment text (click to edit).</summary>
+    [JsonIgnore]
+    public bool ShowCommentText => HasComment && !_isEditingComment;
+
+    /// <summary>The list shows «Добавить комментарий» while the pointer is over a meeting without one.</summary>
+    [JsonIgnore]
+    public bool ShowAddComment => !HasComment && !_isEditingComment;
+
+    private void OnCommentViewChanged()
+    {
+        OnPropertyChanged(nameof(ShowCommentText));
+        OnPropertyChanged(nameof(ShowAddComment));
+    }
+
     /// <summary>
     /// The name the app made from the summary, without the topic prefix; empty once the user names the session.
     /// While set, a new summary or a move to another topic updates the title.

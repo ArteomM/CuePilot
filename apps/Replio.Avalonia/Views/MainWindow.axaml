@@ -19,6 +19,80 @@
         <Style Selector="ListBox">
             <Setter Property="Padding" Value="0" />
         </Style>
+        <!-- Add-ons (MainViewModel.Addons.cs), as on Windows: a quiet line with «Подробнее» and «×». -->
+        <Style Selector="Border.addonHint">
+            <Setter Property="Background" Value="{DynamicResource EchoSurfaceBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource EchoBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Padding" Value="14,9,8,9" />
+            <Setter Property="Margin" Value="0,0,0,12" />
+        </Style>
+        <Style Selector="Button.addonLink">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Foreground" Value="{DynamicResource EchoAccentTextBrush}" />
+        </Style>
+        <Style Selector="Button.addonLink:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource EchoAccentTextBrush}" />
+            <Setter Property="TextBlock.TextDecorations" Value="Underline" />
+        </Style>
+        <Style Selector="Button.addonClose">
+            <Setter Property="Width" Value="26" />
+            <Setter Property="Height" Value="26" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="CornerRadius" Value="13" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="Foreground" Value="{DynamicResource EchoMutedBrush}" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Content" Value="×" />
+        </Style>
+        <!--
+            The comment of a meeting in the list, as on Windows: the text itself is the button that opens it for editing in
+            place (it never opens the meeting); a soft highlight under the pointer says it can be edited.
+        -->
+        <Style Selector="Button.commentText">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="6,2" />
+            <Setter Property="Margin" Value="-6,0" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Cursor" Value="Ibeam" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="Foreground" Value="{DynamicResource EchoSoftTextBrush}" />
+        </Style>
+        <Style Selector="Button.commentText:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource EchoHoverBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource EchoSoftTextBrush}" />
+        </Style>
+        <Style Selector="Button.commentText:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource EchoHoverBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource EchoSoftTextBrush}" />
+        </Style>
+        <!-- «Добавить комментарий»: a quiet link that shows only while the pointer is over the meeting; its line is kept, so rows do not jump. -->
+        <Style Selector="Button.commentText.commentAdd">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Foreground" Value="{DynamicResource EchoMutedBrush}" />
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="Padding" Value="6,1" />
+            <Setter Property="Opacity" Value="0" />
+        </Style>
+        <Style Selector="ListBoxItem:pointerover Button.commentText.commentAdd">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="Button.commentText.commentAdd:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Foreground" Value="{DynamicResource EchoAccentTextBrush}" />
+        </Style>
         <!-- Hidden (not collapsed) while selecting several: the row keeps its width. -->
         <Style Selector="Button.hoverReveal.selecting">
             <Setter Property="Opacity" Value="0" />
@@ -32,9 +106,10 @@
             <Setter Property="Opacity" Value="0" />
             <Setter Property="IsHitTestVisible" Value="False" />
         </Style>
-        <!-- Back: faded on Home where it does nothing. -->
+        <!-- Back: hidden on Home, where there is nowhere to go back to; the search box keeps its place (as on Windows). -->
         <Style Selector="Button#BackButton:disabled">
-            <Setter Property="Opacity" Value="0.6" />
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="IsHitTestVisible" Value="False" />
         </Style>
         <!-- Screen-share badge: «Скрыт от демонстрации» mint with a lit dot while hidden, «Виден при демонстрации» plain with a grey dot. A click switches it. -->
         <Style Selector="Border#ShareBadge">
@@ -303,7 +378,22 @@
                          VerticalContentAlignment="Center"
                          Foreground="{Binding SecondaryTextBrush}"
                          ToolTip.Tip="{Binding L[TipSearch]}"
-                         Text="{Binding SessionQuery}" />
+                         Watermark="{Binding L[SearchPlaceholder]}"
+                         Text="{Binding SessionQuery}">
+                    <!-- A magnifier and «Поиск по встречам» while the box is empty (as on Windows). -->
+                    <TextBox.InnerLeftContent>
+                        <Path Width="14"
+                              Height="14"
+                              Margin="10,0,2,0"
+                              VerticalAlignment="Center"
+                              Stretch="Uniform"
+                              IsHitTestVisible="False"
+                              Stroke="{DynamicResource EchoMutedBrush}"
+                              StrokeThickness="2"
+                              StrokeLineCap="Round"
+                              Data="M 6,1 A 5,5 0 1 1 5.99,1 Z M 9.8,9.8 L 14,14" />
+                    </TextBox.InnerLeftContent>
+                </TextBox>
                 <!-- Search everything (MainViewModel.Search.cs): grouped results under the search box. -->
                 <Popup Grid.Column="1"
                        PlacementTarget="{Binding #SearchBox}"
@@ -452,6 +542,7 @@
                                 FontSize="13"
                                 Foreground="{DynamicResource EchoSoftTextBrush}"
                                 ToolTip.Tip="{Binding L[TipWhatsNew]}"
+                                IsVisible="{Binding ShowWhatsNewButton}"
                                 Command="{Binding ToggleWhatsNewCommand}">
                             <TextBlock FontWeight="SemiBold" Text="{Binding WhatsNewButtonText}" />
                         </Button>
@@ -636,12 +727,19 @@
                                             Command="{Binding StartRenameTopicCommand}"
                                             ToolTip.Tip="{Binding L[TipRenameTopic]}"
                                             Content="{Binding L[TopicRename]}" />
+                                    <!-- «Удалить группу» lives in «⋯», away from «Переименовать» (as on Windows). -->
                                     <Button Classes="ghost"
                                             Margin="2,0,0,0"
                                             Height="32"
-                                            Command="{Binding DeleteTopicCommand}"
-                                            ToolTip.Tip="{Binding L[TipDeleteTopic]}"
-                                            Content="{Binding L[TopicDelete]}" />
+                                            MinWidth="36"
+                                            ToolTip.Tip="{Binding L[TipTopicMore]}"
+                                            Content="⋯">
+                                        <Button.Flyout>
+                                            <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                                                <MenuItem Header="{Binding L[TopicDeleteMenu]}" Command="{Binding DeleteTopicCommand}" />
+                                            </MenuFlyout>
+                                        </Button.Flyout>
+                                    </Button>
                                 </StackPanel>
                             </StackPanel>
 
@@ -786,7 +884,7 @@
                                        FontSize="14"
                                        TextWrapping="Wrap"
                                        Foreground="{DynamicResource EchoMutedBrush}"
-                                       Text="{Binding L[TopicEmptyHint]}"
+                                       Text="{Binding SessionsEmptyHint}"
                                        IsVisible="{Binding VisibleSessionsCount, Converter={x:Static controls:IsZeroConverter.Instance}}" />
 
                             <ListBox x:Name="SessionsList"
@@ -807,8 +905,8 @@
                                     </DataTemplate>
                                     <DataTemplate DataType="models:SessionSummary">
                                         <Grid Margin="0,0,0,10" Background="Transparent" ColumnDefinitions="Auto,*">
-                                            <CheckBox Margin="2,0,14,0"
-                                                      VerticalAlignment="Center"
+                                            <CheckBox Margin="2,17,14,0"
+                                                      VerticalAlignment="Top"
                                                       IsChecked="{Binding IsChecked, Mode=TwoWay}"
                                                       ToolTip.Tip="{Binding $parent[Window].DataContext.L[TipCheckSession]}"
                                                       IsVisible="{Binding $parent[Window].DataContext.IsSelectionMode}" />
@@ -822,11 +920,11 @@
                                                 <Button.ContextMenu>
                                                     <ContextMenu Opening="SessionCardMenu_OnOpening" />
                                                 </Button.ContextMenu>
-                                                <Grid ColumnDefinitions="*,Auto,Auto,Auto">
-                                                    <TextBlock Foreground="{DynamicResource EchoTextBrush}"
+                                                <Grid ColumnDefinitions="*,Auto,Auto,Auto" RowDefinitions="Auto,Auto">
+                                                    <TextBlock VerticalAlignment="Center"
+                                                               Foreground="{DynamicResource EchoTextBrush}"
                                                                FontSize="17"
                                                                FontWeight="Bold"
-                                                               VerticalAlignment="Center"
                                                                TextTrimming="CharacterEllipsis"
                                                                Text="{Binding Title}" />
                                                     <Border Grid.Column="1"
@@ -836,8 +934,14 @@
                                                             CornerRadius="11"
                                                             BorderThickness="1"
                                                             Background="{DynamicResource EchoAccentSoftBrush}"
-                                                            BorderBrush="{DynamicResource EchoAccentSoftBorderBrush}"
-                                                            IsVisible="{Binding TopicName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                                            BorderBrush="{DynamicResource EchoAccentSoftBorderBrush}">
+                                                        <!-- Not on the group's own page (MainViewModel.ShowTopicBadges). -->
+                                                        <Border.IsVisible>
+                                                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                                                <Binding Path="TopicName" Converter="{x:Static StringConverters.IsNotNullOrEmpty}" />
+                                                                <Binding Path="$parent[Window].DataContext.ShowTopicBadges" />
+                                                            </MultiBinding>
+                                                        </Border.IsVisible>
                                                         <TextBlock MaxWidth="180"
                                                                    FontSize="12"
                                                                    FontWeight="SemiBold"
@@ -862,6 +966,41 @@
                                                                Foreground="{DynamicResource EchoMutedBrush}"
                                                                FontSize="15"
                                                                Text="{Binding StartedAt, StringFormat={}{0:t}}" />
+                                                    <!--
+                                                        The meeting's comment, whole, under the title (MainViewModel.SessionComment.cs). A click on it
+                                                        opens it for editing right here; clicks in this row never open the meeting.
+                                                    -->
+                                                    <Grid Grid.Row="1" Grid.ColumnSpan="4" Margin="0,3,0,0">
+                                                        <Button Classes="commentText"
+                                                                Command="{Binding $parent[Window].DataContext.EditListCommentCommand}"
+                                                                CommandParameter="{Binding}"
+                                                                ToolTip.Tip="{Binding $parent[Window].DataContext.L[TipSessionCommentEdit]}"
+                                                                IsVisible="{Binding ShowCommentText}">
+                                                            <TextBlock FontSize="13.5" LineHeight="19" TextWrapping="Wrap" Text="{Binding CommentText}" />
+                                                        </Button>
+                                                        <Button Classes="commentText commentAdd"
+                                                                Command="{Binding $parent[Window].DataContext.EditListCommentCommand}"
+                                                                CommandParameter="{Binding}"
+                                                                ToolTip.Tip="{Binding $parent[Window].DataContext.L[TipSessionComment]}"
+                                                                Content="{Binding $parent[Window].DataContext.L[SessionCommentAdd]}"
+                                                                IsVisible="{Binding ShowAddComment}" />
+                                                        <TextBox Classes="listComment"
+                                                                 MinHeight="34"
+                                                                 Margin="-6,0,0,0"
+                                                                 Padding="6,6"
+                                                                 FontSize="13.5"
+                                                                 AcceptsReturn="True"
+                                                                 AcceptsTab="False"
+                                                                 TextWrapping="Wrap"
+                                                                 ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                                                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                                                 VerticalContentAlignment="Top"
+                                                                 KeyDown="ListComment_OnKeyDown"
+                                                                 LostFocus="ListComment_OnLostFocus"
+                                                                 ToolTip.Tip="{Binding $parent[Window].DataContext.L[TipSessionCommentEditing]}"
+                                                                 Text="{Binding CommentDraft}"
+                                                                 IsVisible="{Binding IsEditingComment}" />
+                                                    </Grid>
                                                 </Grid>
                                             </Button>
                                             <!-- «×» sits inside the card on its right edge, so cards line up with the header above. -->
@@ -870,9 +1009,9 @@
                                                     Classes.selecting="{Binding $parent[Window].DataContext.IsSelectionMode}"
                                                     Width="30"
                                                     Height="30"
-                                                    Margin="0,0,12,0"
+                                                    Margin="0,12,12,0"
                                                     HorizontalAlignment="Right"
-                                                    VerticalAlignment="Center"
+                                                    VerticalAlignment="Top"
                                                     FontSize="18"
                                                     FontWeight="SemiBold"
                                                     Command="{Binding $parent[Window].DataContext.DeleteSessionCommand}"
@@ -1634,10 +1773,16 @@
                 </Grid>
             </Grid>
 
+            <!-- A long comment makes the page taller than the window: then the page scrolls and the tabs keep their
+                 height (MainWindow.axaml.cs UpdateSessionPageHeight). -->
+            <ScrollViewer x:Name="SessionPageScroll"
+                          HorizontalScrollBarVisibility="Disabled"
+                          VerticalScrollBarVisibility="Auto"
+                          IsVisible="{Binding SelectedMainPage, Converter={x:Static controls:EqualsConverter.Instance}, ConverterParameter=Session}">
             <Grid x:Name="SessionPage"
                   Margin="48,28,48,24"
-                  RowDefinitions="Auto,Auto,*,Auto"
-                  IsVisible="{Binding SelectedMainPage, Converter={x:Static controls:EqualsConverter.Instance}, ConverterParameter=Session}">
+                  Height="600"
+                  RowDefinitions="Auto,Auto,Auto,*,Auto">
                 <TextBlock Foreground="{Binding SecondaryTextBrush}"
                            FontSize="15"
                            FontWeight="SemiBold"
@@ -1684,8 +1829,28 @@
                         </Button>
                     </StackPanel>
                 </Grid>
+
+                <!-- «Комментарий» under the title: any length, the box grows with the text (no inner scroll) and pushes the
+                     tabs down; saved by itself (MainViewModel.SessionComment.cs). -->
+                <TextBox x:Name="SessionCommentTextBox"
+                         Grid.Row="2"
+                         Margin="0,12,0,0"
+                         MinHeight="40"
+                         Padding="10,9"
+                         FontSize="14.5"
+                         Background="Transparent"
+                         AcceptsReturn="True"
+                         AcceptsTab="False"
+                         TextWrapping="Wrap"
+                         ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         VerticalContentAlignment="Top"
+                         Watermark="{Binding L[SessionCommentPlaceholder]}"
+                         ToolTip.Tip="{Binding L[TipSessionComment]}"
+                         Text="{Binding SessionComment}" />
+
                 <TabControl x:Name="SessionTabs"
-                            Grid.Row="2"
+                            Grid.Row="3"
                             Margin="0,20,0,0"
                             Background="{Binding SurfaceAltBrush}"
                             BorderBrush="{Binding BorderBrush}"
@@ -1832,6 +1997,23 @@
                                      Text="{Binding CurrentFollowUpEmail, Mode=OneWay}" />
                         </Grid>
                     </TabItem>
+                    <!-- What Replio suggested during the call (MainViewModel.Hints.cs), as on Windows. -->
+                    <TabItem Tag="Hints" Header="{Binding L[TabHints]}" ToolTip.Tip="{Binding L[TipTabHints]}">
+                        <TextBox Classes="readOnlyText"
+                                 Margin="10"
+                                 Foreground="{Binding PrimaryTextBrush}"
+                                 Background="Transparent"
+                                 BorderThickness="0"
+                                 Padding="0"
+                                 FontSize="15"
+                                 IsReadOnly="True"
+                                 TextWrapping="Wrap"
+                                 AcceptsReturn="True"
+                                 VerticalContentAlignment="Top"
+                                 ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 Text="{Binding SessionHintsText, Mode=OneWay}" />
+                    </TabItem>
                     <!-- «Статистика» (tokens and cost) is not shown to users; kept for diagnostics. -->
                     <TabItem Tag="Usage" Header="{Binding L[TabUsage]}" ToolTip.Tip="{Binding L[TipTabUsage]}" IsVisible="False">
                         <ScrollViewer Margin="10"
@@ -1923,7 +2105,7 @@
                     </TabItem>
                 </TabControl>
 
-                <Grid Grid.Row="3" Margin="0,18,0,0" RowDefinitions="Auto,Auto">
+                <Grid Grid.Row="4" Margin="0,18,0,0" RowDefinitions="Auto,Auto">
                     <Grid ColumnDefinitions="Auto,*,Auto">
                         <Button MinWidth="170"
                                 Height="44"
@@ -1958,6 +2140,7 @@
                                Text="{Binding LastVisualCaptureText}" />
                 </Grid>
             </Grid>
+            </ScrollViewer>
 
             <!-- Settings in seven sections (MainViewModel.SettingsLayout.cs): the menu on the left, the section on the right.
                  Changes are saved by themselves; each plan sees only what it can use. -->
@@ -2070,6 +2253,37 @@
 
                         <!-- ===== Речь ===== -->
                         <StackPanel IsVisible="{Binding IsSettingsSpeech}">
+                            <!-- «Локально» or the own server ended: nothing goes to Replio's servers until the user says so (Addons.cs). -->
+                            <Border Margin="0,0,0,12" Classes="settingsWarn" IsVisible="{Binding IsCloudConfirmPending}">
+                                <StackPanel>
+                                    <TextBlock Foreground="{DynamicResource EchoTextBrush}" TextWrapping="Wrap" Text="{Binding CloudConfirmText}" />
+                                    <StackPanel Margin="0,10,0,0" Orientation="Horizontal" Spacing="8">
+                                        <Button Classes="accent" Height="32" Padding="14,0" Command="{Binding ExtendAddonsCommand}" Content="{Binding L[AddonExtend]}" />
+                                        <Button Height="32" Padding="14,0" Command="{Binding ConfirmCloudProcessingCommand}" Content="{Binding L[AddonUseReplio]}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                            <!-- Add-on hints: «Подробнее» opens a small card in this window; «×» hides the line for 14 days. -->
+                            <Border Classes="addonHint" IsVisible="{Binding ShowPrompterAddonHint}">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" VerticalAlignment="Center" Classes="addonClose"
+                                            Command="{Binding SnoozeAddonHintCommand}" CommandParameter="prompter" ToolTip.Tip="{Binding L[AddonHideHint]}" />
+                                    <WrapPanel VerticalAlignment="Center">
+                                        <TextBlock Margin="0,0,6,0" TextWrapping="Wrap" Foreground="{DynamicResource EchoSoftTextBrush}" Text="{Binding L[AddonPrompterHint]}" />
+                                        <Button Classes="addonLink" Command="{Binding OpenAddonCardCommand}" CommandParameter="prompter" Content="{Binding L[AddonMore]}" />
+                                    </WrapPanel>
+                                </DockPanel>
+                            </Border>
+                            <Border Classes="addonHint" IsVisible="{Binding ShowLocalAddonHint}">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" VerticalAlignment="Center" Classes="addonClose"
+                                            Command="{Binding SnoozeAddonHintCommand}" CommandParameter="local" ToolTip.Tip="{Binding L[AddonHideHint]}" />
+                                    <WrapPanel VerticalAlignment="Center">
+                                        <TextBlock Margin="0,0,6,0" TextWrapping="Wrap" Foreground="{DynamicResource EchoSoftTextBrush}" Text="{Binding L[AddonLocalHint]}" />
+                                        <Button Classes="addonLink" Command="{Binding OpenAddonCardCommand}" CommandParameter="local" Content="{Binding L[AddonMore]}" />
+                                    </WrapPanel>
+                                </DockPanel>
+                            </Border>
                             <!-- Бесплатный, Старт: in the Replio cloud, nothing to choose. -->
                             <Border Classes="settingsCard" IsVisible="{Binding ShowSttCloudInfo}">
                                 <StackPanel>
@@ -2098,7 +2312,7 @@
                                     <TextBlock Classes="settingsCardTitle" Text="{Binding L[SttWhereTitle]}" />
                                     <Border Classes="settingsInfo">
                                         <StackPanel>
-                                            <TextBlock FontWeight="SemiBold" Foreground="{DynamicResource EchoTextBrush}" Text="{Binding L[SttLocalTitle]}" />
+                                            <TextBlock FontWeight="SemiBold" Foreground="{DynamicResource EchoTextBrush}" Text="{Binding LocalSpeechTitle}" />
                                             <TextBlock Margin="0,2,0,0" Foreground="{DynamicResource EchoSoftTextBrush}" TextWrapping="Wrap" Text="{Binding L[SttLocalText]}" />
                                         </StackPanel>
                                     </Border>
@@ -2107,7 +2321,7 @@
                             <!-- Приватный: the company's own server. -->
                             <Border Margin="0,0,0,12" Classes="settingsInfo" IsVisible="{Binding IsCompanyPlan}">
                                 <StackPanel>
-                                    <TextBlock FontWeight="SemiBold" Foreground="{DynamicResource EchoTextBrush}" Text="{Binding L[CompanyServiceTitle]}" />
+                                    <TextBlock FontWeight="SemiBold" Foreground="{DynamicResource EchoTextBrush}" Text="{Binding CompanyServiceTitleText}" />
                                     <TextBlock Margin="0,2,0,0" Foreground="{DynamicResource EchoSoftTextBrush}" TextWrapping="Wrap" Text="{Binding CompanyServiceText}" />
                                     <TextBlock Margin="0,6,0,0" Foreground="{DynamicResource EchoSoftTextBrush}" TextWrapping="Wrap" Text="{Binding CompanySpeechText}" />
                                 </StackPanel>
@@ -2227,13 +2441,54 @@
                                     <TextBlock Classes="settingsCardTitle" Text="{Binding L[AudioDevicesTitle]}" />
                                     <Grid Margin="0,2,0,0" ColumnDefinitions="230,*" RowDefinitions="Auto,Auto">
                                         <TextBlock VerticalAlignment="Center" Foreground="{DynamicResource EchoSoftTextBrush}" Text="{Binding L[AudioDeviceMic]}" />
+                                        <!-- The chosen device gets a mint check in a column of its own, as in the floating bar's menu. -->
                                         <ComboBox Grid.Column="1" MinWidth="300" MaxWidth="460" HorizontalAlignment="Left" ToolTip.Tip="{Binding L[TipAudioDeviceMic]}"
-                                                  ItemsSource="{Binding MicDevices}" SelectedItem="{Binding SelectedMicDevice, Mode=TwoWay}" DisplayMemberBinding="{Binding Name}" />
+                                                  ItemsSource="{Binding MicDevices}" SelectedItem="{Binding SelectedMicDevice, Mode=TwoWay}">
+                                            <ComboBox.Styles>
+                                                <Style Selector="TextBlock.chosen">
+                                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                                </Style>
+                                            </ComboBox.Styles>
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Grid ColumnDefinitions="20,*">
+                                                        <TextBlock Text="✓" FontWeight="Bold" VerticalAlignment="Center" Foreground="{DynamicResource EchoAccentTextBrush}"
+                                                                   IsVisible="{Binding $parent[ComboBoxItem].IsSelected, FallbackValue=False}" />
+                                                        <TextBlock Grid.Column="1" Text="{Binding Name}" Classes.chosen="{Binding $parent[ComboBoxItem].IsSelected, FallbackValue=False}" />
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                            <ComboBox.SelectionBoxItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding Name}" />
+                                                </DataTemplate>
+                                            </ComboBox.SelectionBoxItemTemplate>
+                                        </ComboBox>
                                         <TextBlock Grid.Row="1" Margin="0,10,0,0" VerticalAlignment="Center" Foreground="{DynamicResource EchoSoftTextBrush}" Text="{Binding L[AudioDeviceOutput]}"
                                                    IsVisible="{Binding HasOutputDeviceChoice}" />
                                         <ComboBox Grid.Row="1" Grid.Column="1" Margin="0,10,0,0" MinWidth="300" MaxWidth="460" HorizontalAlignment="Left" ToolTip.Tip="{Binding L[TipAudioDeviceOutput]}"
-                                                  ItemsSource="{Binding OutputDevices}" SelectedItem="{Binding SelectedOutputDevice, Mode=TwoWay}" DisplayMemberBinding="{Binding Name}"
-                                                  IsVisible="{Binding HasOutputDeviceChoice}" />
+                                                  ItemsSource="{Binding OutputDevices}" SelectedItem="{Binding SelectedOutputDevice, Mode=TwoWay}"
+                                                  IsVisible="{Binding HasOutputDeviceChoice}">
+                                            <ComboBox.Styles>
+                                                <Style Selector="TextBlock.chosen">
+                                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                                </Style>
+                                            </ComboBox.Styles>
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Grid ColumnDefinitions="20,*">
+                                                        <TextBlock Text="✓" FontWeight="Bold" VerticalAlignment="Center" Foreground="{DynamicResource EchoAccentTextBrush}"
+                                                                   IsVisible="{Binding $parent[ComboBoxItem].IsSelected, FallbackValue=False}" />
+                                                        <TextBlock Grid.Column="1" Text="{Binding Name}" Classes.chosen="{Binding $parent[ComboBoxItem].IsSelected, FallbackValue=False}" />
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                            <ComboBox.SelectionBoxItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding Name}" />
+                                                </DataTemplate>
+                                            </ComboBox.SelectionBoxItemTemplate>
+                                        </ComboBox>
                                     </Grid>
                                     <StackPanel Margin="0,10,0,0" Orientation="Horizontal">
                                         <Button Height="32" Padding="14,0" Command="{Binding RefreshAudioDevicesCommand}" Content="{Binding L[AudioDevicesRefresh]}" />
@@ -2300,7 +2555,7 @@
                             <!-- Приватный: the company's own server. -->
                             <Border Margin="0,0,0,12" Classes="settingsInfo" IsVisible="{Binding IsCompanyPlan}">
                                 <StackPanel>
-                                    <TextBlock FontWeight="SemiBold" Foreground="{DynamicResource EchoTextBrush}" Text="{Binding L[CompanyServiceTitle]}" />
+                                    <TextBlock FontWeight="SemiBold" Foreground="{DynamicResource EchoTextBrush}" Text="{Binding CompanyServiceTitleText}" />
                                     <TextBlock Margin="0,2,0,0" Foreground="{DynamicResource EchoSoftTextBrush}" TextWrapping="Wrap" Text="{Binding CompanyServiceText}" />
                                 </StackPanel>
                             </Border>
@@ -2535,5 +2790,52 @@
                 </ScrollViewer>
             </Grid>
         </Panel>
+
+        <!--
+            «Подробнее» about an add-on (AddonCardViewModel), as on Windows: a small card inside this window over a dimmed page;
+            no window over everything, no sound, no prices.
+        -->
+        <Grid Grid.RowSpan="3" Background="#7F0B0E12" IsVisible="{Binding AddonCard.IsOpen}">
+            <Border Width="460" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="26,20,22,22" CornerRadius="18"
+                    Background="{DynamicResource EchoSurfaceBrush}" BorderBrush="{DynamicResource EchoBorderBrush}" BorderThickness="1"
+                    DataContext="{Binding AddonCard}">
+                <StackPanel>
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" VerticalAlignment="Top" Classes="addonClose"
+                                Command="{Binding CloseCommand}" ToolTip.Tip="{Binding L[DialogClose]}" />
+                        <TextBlock FontSize="21" FontWeight="ExtraBold" TextWrapping="Wrap" Foreground="{DynamicResource EchoTextBrush}" Text="{Binding Title}" />
+                    </DockPanel>
+                    <DockPanel Margin="0,14,0,8">
+                        <Ellipse DockPanel.Dock="Left" Width="7" Height="7" Margin="2,7,12,0" VerticalAlignment="Top" Fill="{DynamicResource EchoAccentBrush}" />
+                        <TextBlock FontSize="14.5" TextWrapping="Wrap" Foreground="{DynamicResource EchoSoftTextBrush}" Text="{Binding Line1}" />
+                    </DockPanel>
+                    <DockPanel Margin="0,0,0,8">
+                        <Ellipse DockPanel.Dock="Left" Width="7" Height="7" Margin="2,7,12,0" VerticalAlignment="Top" Fill="{DynamicResource EchoAccentBrush}" />
+                        <TextBlock FontSize="14.5" TextWrapping="Wrap" Foreground="{DynamicResource EchoSoftTextBrush}" Text="{Binding Line2}" />
+                    </DockPanel>
+                    <DockPanel Margin="0,0,0,4">
+                        <Ellipse DockPanel.Dock="Left" Width="7" Height="7" Margin="2,7,12,0" VerticalAlignment="Top" Fill="{DynamicResource EchoAccentBrush}" />
+                        <TextBlock FontSize="14.5" TextWrapping="Wrap" Foreground="{DynamicResource EchoSoftTextBrush}" Text="{Binding Line3}" />
+                    </DockPanel>
+                    <Border Margin="0,10,0,0" Classes="settingsWarn" IsVisible="{Binding HasError}">
+                        <TextBlock Foreground="{DynamicResource EchoTextBrush}" TextWrapping="Wrap" Text="{Binding Error}" />
+                    </Border>
+                    <TextBlock Margin="0,14,0,0" FontSize="13.5" TextWrapping="Wrap" Foreground="{DynamicResource EchoMutedBrush}" Text="{Binding L[AddonTeamNote]}"
+                               IsVisible="{Binding ShowTeamNote}" />
+                    <WrapPanel Margin="0,14,0,0">
+                        <Button Classes="accent" Height="36" Margin="0,0,8,0" Padding="16,0"
+                                Command="{Binding ConnectCommand}" Content="{Binding L[AddonConnect]}" IsVisible="{Binding ShowConnect}" />
+                        <Button Height="36" Padding="16,0" Command="{Binding TrialCommand}" IsVisible="{Binding ShowTrial}">
+                            <StackPanel Orientation="Horizontal">
+                                <controls:EchoThinkingDots Margin="0,0,8,0" VerticalAlignment="Center" IsVisible="{Binding IsBusy}" />
+                                <TextBlock VerticalAlignment="Center" Text="{Binding L[AddonTrial]}" />
+                            </StackPanel>
+                        </Button>
+                    </WrapPanel>
+                    <Button Margin="0,14,0,0" Classes="addonLink" Foreground="{DynamicResource EchoMutedBrush}" FontSize="13"
+                            Command="{Binding NeverShowCommand}" Content="{Binding L[AddonNeverShow]}" />
+                </StackPanel>
+            </Border>
+        </Grid>
     </Grid>
 </Window>

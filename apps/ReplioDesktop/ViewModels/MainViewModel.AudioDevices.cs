@@ -4,11 +4,31 @@ using ReplioDesktop.Services;
 
 namespace ReplioDesktop.ViewModels;
 
-/// <summary>One row of the device lists: empty id means «as in the system».</summary>
-public sealed class AudioDeviceOption(string id, string name)
+/// <summary>
+/// One row of the device lists: empty id means «as in the system». Its name follows the device really in use
+/// («Как в системе (наушники)» once a headset was put on), so it can change.
+/// </summary>
+public sealed class AudioDeviceOption(string id, string name) : ObservableObject
 {
+    private string _name = name;
+
     public string Id { get; } = id;
-    public string Name { get; } = name;
+
+    public string Name
+    {
+        get => _name;
+        set
+        {
+            if (_name == value)
+            {
+                return;
+            }
+
+            _name = value;
+            OnPropertyChanged();
+        }
+    }
+
     public override string ToString() => Name;
 }
 
@@ -63,6 +83,8 @@ public partial class MainViewModel
                 AppendLog("[audio] Microphone set: " + (value.Id.Length == 0 ? "system default" : value.Name));
                 // During a recording the new microphone takes over at once, in the same meeting.
                 _captureOrchestrator.SwitchDevice("mic", value.Id);
+                // «Микрофон Replio» sends the same microphone into the call.
+                _micBridge.SetMicrophone(value.Id);
             }
         }
     }
@@ -107,8 +129,11 @@ public partial class MainViewModel
         AudioDevicesStatus = L["AudioDevicesLoading"];
         try
         {
-            IReadOnlyList<AudioDeviceInfo> devices = await AudioDeviceCatalog.ListAsync(CaptureWorkingDirectory());
+            IReadOnlyList<AudioDeviceInfo> listed = await AudioDeviceCatalog.ListAsync(CaptureWorkingDirectory());
             _audioDevicesLoadedAt = DateTime.UtcNow;
+            // VB-CABLE is how «Микрофон Replio» reaches the call: never Replio's own microphone or recorded output.
+            OnReplioCableSeen(listed.Any(d => MicBridgeService.IsReplioCable(d.Name)));
+            List<AudioDeviceInfo> devices = listed.Where(d => !MicBridgeService.IsReplioCable(d.Name)).ToList();
             Fill(MicDevices, devices.Where(d => d.IsInput).ToList(), _settings.MicDeviceId, option => _selectedMicDevice = option);
             Fill(OutputDevices, devices.Where(d => !d.IsInput).ToList(), _settings.OutputDeviceId, option => _selectedOutputDevice = option);
             OnPropertyChanged(nameof(SelectedMicDevice));
@@ -137,9 +162,17 @@ public partial class MainViewModel
     {
         list.Clear();
         AudioDeviceInfo? systemDefault = devices.FirstOrDefault(d => d.IsDefault);
-        var fallback = new AudioDeviceOption(string.Empty, systemDefault == null
-            ? L["AudioDeviceSystemDefault"]
-            : string.Format(L["AudioDeviceSystemDefaultNamed"], systemDefault.Name));
+        bool input = ReferenceEquals(list, MicDevices);
+        if (input)
+        {
+            _listedDefaultMic = systemDefault?.Name ?? string.Empty;
+        }
+        else
+        {
+            _listedDefaultOutput = systemDefault?.Name ?? string.Empty;
+        }
+
+        var fallback = new AudioDeviceOption(string.Empty, SystemDefaultLabel(input));
         list.Add(fallback);
         foreach (AudioDeviceInfo device in devices)
         {
@@ -157,10 +190,83 @@ public partial class MainViewModel
         select(chosen);
     }
 
+    private string _listedDefaultMic = string.Empty;
+    private string _listedDefaultOutput = string.Empty;
+    private string _activeMicName = string.Empty;
+    private string _activeOutputName = string.Empty;
+
+    /// <summary>The microphone Replio listens to right now (the recording's, else «Микрофон Replio»'s); empty when unknown.</summary>
+    public string ActiveMicName =>
+        IsCapturing && _activeMicName.Length > 0 ? _activeMicName
+        : _micBridge.IsActive ? _micBridge.Detail
+        : string.Empty;
+
+    /// <summary>The output device the other side is recorded from right now; empty outside a recording.</summary>
+    public string ActiveOutputName => IsCapturing ? _activeOutputName : string.Empty;
+
+    /// <summary>The microphone or the output device in use changed (a headset was put on, the recording started).</summary>
+    public event Action? ActiveDevicesChanged;
+
+    /// <summary>
+    /// «Как в системе (…)»: with «Как в системе» chosen, the device really in use (a headset just put on); otherwise the
+    /// one Windows lists as the default.
+    /// </summary>
+    private string SystemDefaultLabel(bool input)
+    {
+        bool followsSystem = string.IsNullOrEmpty(input ? _settings.MicDeviceId : _settings.OutputDeviceId);
+        string active = input ? ActiveMicName : ActiveOutputName;
+        string name = followsSystem && active.Length > 0 ? active : input ? _listedDefaultMic : _listedDefaultOutput;
+        return name.Length == 0 ? L["AudioDeviceSystemDefault"] : string.Format(L["AudioDeviceSystemDefaultNamed"], name);
+    }
+
+    /// <summary>«[mic-active] …» and the like from DesktopCapture, the bridge's microphone, the start and end of a recording.</summary>
+    private void OnActiveDevicesChanged()
+    {
+        if (MicDevices.Count > 0)
+        {
+            MicDevices[0].Name = SystemDefaultLabel(true);
+        }
+
+        if (OutputDevices.Count > 0)
+        {
+            OutputDevices[0].Name = SystemDefaultLabel(false);
+        }
+
+        OnPropertyChanged(nameof(ActiveMicName));
+        OnPropertyChanged(nameof(ActiveOutputName));
+        ActiveDevicesChanged?.Invoke();
+    }
+
+    /// <summary>DesktopCapture says which devices it records and when it moved to another one by itself.</summary>
+    private void OnCaptureDeviceLine(string line)
+    {
+        if (line.StartsWith("[mic-active] ", StringComparison.Ordinal))
+        {
+            _activeMicName = line["[mic-active] ".Length..].Trim();
+            OnActiveDevicesChanged();
+        }
+        else if (line.StartsWith("[system-active] ", StringComparison.Ordinal))
+        {
+            _activeOutputName = line["[system-active] ".Length..].Trim();
+            OnActiveDevicesChanged();
+        }
+        else if (line.StartsWith("[mic-follow] ", StringComparison.Ordinal))
+        {
+            // A headset was put on or taken off: the floating bar says which microphone Replio hears now.
+            OverlayNoticeRequested?.Invoke(string.Format(L["MicChosenNotice"], line["[mic-follow] ".Length..].Trim()));
+        }
+        else if (line.StartsWith("[system-follow] ", StringComparison.Ordinal))
+        {
+            OverlayNoticeRequested?.Invoke(string.Format(L["OutputChosenNotice"], line["[system-follow] ".Length..].Trim()));
+        }
+    }
+
     /// <summary>Live level while recording (loudest of the microphone and the computer, 0–1) for the floating bar.</summary>
     public event Action<double>? LiveLevelChanged;
 
-    private void OnLiveLevel(double system, double mic) => LiveLevelChanged?.Invoke(Math.Max(system, mic));
+    /// <summary>While the prompter key is held the mark follows the microphone only: it shows that Replio listens to you.</summary>
+    private void OnLiveLevel(double system, double mic) =>
+        LiveLevelChanged?.Invoke(_prompterController.IsHolding ? mic : Math.Max(system, mic));
 
     /// <summary>
     /// The quick device menu of the floating bar: both lists (filled if needed) with the current choice.

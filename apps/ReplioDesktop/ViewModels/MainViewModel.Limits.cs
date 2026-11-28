@@ -10,6 +10,9 @@ namespace ReplioDesktop.ViewModels;
 /// X-Replio-*-Left headers of every AI answer. Mint above 20 %, yellow at 20 % and below, red at 5 % and below;
 /// «Без лимита» for unlimited accounts, hidden on plans with own providers. A click opens the personal account on replio.ru.
 /// The recording indicator shows a thin line of the same colour once the remainder is 20 % or less.
+/// The text is in hours only, never a percent of the budget (Arteom 2026-11-27, «Часы за запись»): «Осталось 9 ч 12 мин
+/// из 15 ч»; near the daily limit «Сегодня осталось около 40 мин»; when summaries and group refreshes have eaten the
+/// AI budget faster than the hours, «Хватит ещё на 5 итогов».
 /// </summary>
 public partial class MainViewModel
 {
@@ -24,6 +27,12 @@ public partial class MainViewModel
     private bool _limitUnlimited;
     private DateTime? _limitDayResetsAt;
     private DateTime? _limitPeriodEnd;
+    private int? _limitAiMinutesTotal;
+    private int? _limitAiMinutesLeft;
+    private int? _limitDayMinutesLeft;
+    private int? _limitSummariesLeft;
+    private const int DayWarnMinutes = 60;
+    private const int SummariesWarn = 10;
 
     /// <summary>The bar changed: the recording indicator (a window of its own) repaints its line.</summary>
     public event Action? LimitChanged;
@@ -51,6 +60,10 @@ public partial class MainViewModel
         _limitUnlimited = account?.Unlimited == true;
         _limitDayResetsAt = account?.DayResetsAt;
         _limitPeriodEnd = account?.PeriodEnd;
+        _limitAiMinutesTotal = account?.AiMinutesTotal;
+        _limitAiMinutesLeft = account?.AiMinutesLeft;
+        _limitDayMinutesLeft = account?.DayMinutesLeft;
+        _limitSummariesLeft = account?.SummariesLeft;
         OnLimitChanged();
     }
 
@@ -65,6 +78,10 @@ public partial class MainViewModel
         _limitDay = hint.DayLeft ?? _limitDay;
         _limitMonth = hint.MonthLeft ?? _limitMonth;
         _limitMinutesLeft = hint.MinutesLeft ?? _limitMinutesLeft;
+        // From an older server only the percents come: the minutes are then worked out from them (see AiMinutesLeft).
+        _limitAiMinutesLeft = hint.AiMinutesLeft ?? (hint.MonthLeft != null ? null : _limitAiMinutesLeft);
+        _limitDayMinutesLeft = hint.DayMinutesLeft ?? (hint.DayLeft != null ? null : _limitDayMinutesLeft);
+        _limitSummariesLeft = hint.SummariesLeft ?? _limitSummariesLeft;
         // After midnight in Moscow the day starts over: the next answer brings the new remainder.
         if (_limitDayResetsAt is DateTime resets && DateTime.Now >= resets)
         {
@@ -79,12 +96,23 @@ public partial class MainViewModel
             ? (int)Math.Clamp(Math.Floor(100.0 * left / total), 0, 100)
             : null;
 
+    /// <summary>
+    /// «Локально» (speech on this computer): the bar shows the month's AI limit only, no hours of meetings (Arteom
+    /// 2026-11-27); the day's limit still stops requests on the server and is named in the tooltip.
+    /// </summary>
+    private bool MonthLimitOnly => CanUseLocalStt && !IsDeveloperMode;
+
     /// <summary>The tightest of the known remainders and which one it is.</summary>
     private (int Percent, LimitKind Kind)? TightestLimit
     {
         get
         {
             var known = new List<(int Percent, LimitKind Kind)>();
+            if (MonthLimitOnly)
+            {
+                return _limitMonth is int onlyMonth ? (Math.Clamp(onlyMonth, 0, 100), LimitKind.Month) : null;
+            }
+
             if (_limitDay is int day)
             {
                 known.Add((Math.Clamp(day, 0, 100), LimitKind.Day));
@@ -139,7 +167,34 @@ public partial class MainViewModel
     /// <summary>The recording indicator is always dark.</summary>
     public string LimitBarColorOnDark => LimitLeftPercent <= LimitCriticalPercent ? "#FF6B7A" : LimitLeftPercent <= LimitWarnPercent ? "#F5C451" : "#5EF0C1";
 
-    /// <summary>«Лимит · 64%», «На сегодня лимит исчерпан».</summary>
+    /// <summary>Minutes of meetings the plan gives this month: the hours of the plan, or what the AI budget covers («Локально»).</summary>
+    private int? LimitTotalMinutes => !MonthLimitOnly && _limitMinutesTotal is int hours ? hours : _limitAiMinutesTotal ?? _limitMinutesTotal;
+
+    /// <summary>How many minutes of meetings the AI budget still covers this month (from the percent on older servers).</summary>
+    private int? AiMinutesLeft =>
+        _limitAiMinutesLeft ?? (_limitMonth is int month && LimitTotalMinutes is int total ? total * Math.Clamp(month, 0, 100) / 100 : null);
+
+    /// <summary>How many minutes today's limit still covers: the day may use a fifth of the month.</summary>
+    private int? DayMinutesLeft =>
+        _limitDayMinutesLeft ?? (_limitDay is int day && LimitTotalMinutes is int total ? total / 5 * Math.Clamp(day, 0, 100) / 100 : null);
+
+    /// <summary>Minutes of meetings left: the plan's hours, unless the AI budget runs out sooner.</summary>
+    private int? LimitMinutesLeftNow
+    {
+        get
+        {
+            int? hours = MonthLimitOnly ? null : _limitMinutesLeft;
+            int? ai = AiMinutesLeft;
+            return hours is int h && ai is int a ? Math.Min(h, a) : hours ?? ai;
+        }
+    }
+
+    /// <summary>Summaries and group refreshes have used the budget faster than the hours: say how many are left.</summary>
+    private bool SummariesRunningLow =>
+        _limitSummariesLeft is int summaries && summaries <= SummariesWarn &&
+        (MonthLimitOnly || _limitMinutesLeft is not int hours || (AiMinutesLeft is int ai && ai < hours));
+
+    /// <summary>«Осталось 9 ч 12 мин из 15 ч», «Сегодня осталось около 40 мин», «Хватит ещё на 5 итогов».</summary>
     public string LimitBarText
     {
         get
@@ -149,18 +204,46 @@ public partial class MainViewModel
                 return L["LimitUnlimited"];
             }
 
-            if (TightestLimit is not { } tight)
+            if (LimitMinutesLeftNow is not int left)
             {
                 return string.Empty;
             }
 
-            if (tight.Percent <= 0)
+            if (left <= 0)
             {
-                return L[tight.Kind == LimitKind.Day ? "LimitDayOut" : tight.Kind == LimitKind.Month ? "LimitMonthOut" : "LimitMinutesOut"];
+                return L[!MonthLimitOnly && _limitMinutesLeft is int hours && hours <= 0 ? "LimitMinutesOut" : "LimitMonthOut"];
             }
 
-            return string.Format(L["LimitShort"], tight.Percent);
+            if (DayMinutesLeft is int today && today < left)
+            {
+                if (today <= 0)
+                {
+                    return L["LimitDayOut"];
+                }
+
+                if (today <= DayWarnMinutes)
+                {
+                    return string.Format(L["LimitTodayAbout"], FormatHours(today));
+                }
+            }
+
+            if (SummariesRunningLow && _limitSummariesLeft is int summaries)
+            {
+                return string.Format(L["LimitSummariesLeft"], summaries, SummariesWord(summaries));
+            }
+
+            return LimitTotalMinutes is int total
+                ? string.Format(L["LimitLeftOf"], FormatHours(left), FormatHours(total))
+                : string.Format(L["LimitLeft"], FormatHours(left));
         }
+    }
+
+    /// <summary>«итог», «итога», «итогов» (English: «summary», «summaries»).</summary>
+    private string SummariesWord(int n)
+    {
+        int mod100 = n % 100, mod10 = n % 10;
+        string key = mod100 is >= 11 and <= 14 ? "LimitSummaries5" : mod10 == 1 ? "LimitSummaries1" : mod10 is >= 2 and <= 4 ? "LimitSummaries2" : "LimitSummaries5";
+        return L[key];
     }
 
     /// <summary>Every remainder on its own line, when it starts over, and what a click does.</summary>
@@ -174,23 +257,24 @@ public partial class MainViewModel
                 return L["LimitTipUnlimited"] + "\n" + L["LimitTipClick"];
             }
 
-            if (_limitDay is int day)
+            if (LimitMinutesLeftNow is int left)
             {
-                lines.Add(string.Format(L["LimitTipDay"], Math.Clamp(day, 0, 100), DescribeReset(_limitDayResetsAt)));
-            }
-
-            if (_limitMonth is int month)
-            {
-                lines.Add(_limitPeriodEnd is DateTime end
-                    ? string.Format(L["LimitTipMonthUntil"], Math.Clamp(month, 0, 100), end.ToString("d", CultureInfo.CurrentCulture))
-                    : string.Format(L["LimitTipMonth"], Math.Clamp(month, 0, 100)));
-            }
-
-            if (_limitMinutesLeft is int left)
-            {
-                lines.Add(_limitMinutesTotal is int total
+                string remainder = LimitTotalMinutes is int total
                     ? string.Format(L["LimitTipMinutesOf"], FormatHours(left), FormatHours(total))
-                    : string.Format(L["LimitTipMinutes"], FormatHours(left)));
+                    : string.Format(L["LimitTipMinutes"], FormatHours(left));
+                lines.Add(_limitPeriodEnd is DateTime end
+                    ? remainder + " " + string.Format(L["LimitTipUntil"], end.ToString("d", CultureInfo.CurrentCulture))
+                    : remainder);
+            }
+
+            if (DayMinutesLeft is int today)
+            {
+                lines.Add(string.Format(L["LimitTipDay"], FormatHours(today), DescribeReset(_limitDayResetsAt)));
+            }
+
+            if (_limitSummariesLeft is int summaries)
+            {
+                lines.Add(string.Format(L["LimitTipSummaries"], summaries, SummariesWord(summaries)));
             }
 
             lines.Add(L["LimitTipDayRule"]);

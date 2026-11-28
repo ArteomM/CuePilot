@@ -83,7 +83,11 @@ public partial class ConversationAssistService
             TopicHintContext.PromptBlock(options.TopicContext) +
             $"Visual context:\n{visualContext}\n\n" +
             "Task: react to the latest remarks of the other side and give the user a reply to say out loud now. " +
-            "Return 1-2 short variants in Russian, each on its own line starting with \"- \", " +
+            (string.IsNullOrWhiteSpace(options.ReplyLanguage)
+                ? "Return 1-2 short variants in Russian, each on its own line starting with \"- \", "
+                // «Суфлёр»: the reply is said in the other side's language; the Russian line under it is for the user.
+                : $"Return 1-2 short variants in {options.ReplyLanguage}, each on its own line starting with \"- \", " +
+                  "and right under each variant a line starting with \"↳ \" with its Russian translation; ") +
             "each up to 2 sentences, in first person, natural spoken language, no markdown headers, no explanations. " +
             "If the context is too thin, suggest a polite clarifying reply.";
 
@@ -769,6 +773,12 @@ public sealed class AssistOptions
     public string MeetingGuidance { get; init; } = string.Empty;
     /// <summary>«Формат итогов»: sections the summary adds.</summary>
     public string SummaryFormat { get; init; } = string.Empty;
+
+    /// <summary>
+    /// «Суфлёр» during a recording: «Что сказать» answers in this language (English name, e.g. «German») with a Russian
+    /// line under each variant; empty = in Russian as usual.
+    /// </summary>
+    public string ReplyLanguage { get; init; } = string.Empty;
 }
 
 public sealed class AssistResult

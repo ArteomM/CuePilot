@@ -64,7 +64,12 @@ public static class ReplioApi
         bool unlimited = HeaderInt(response, "X-Replio-Unlimited") == 1;
         if (day != null || month != null || minutes != null || unlimited)
         {
-            QuotaSeen?.Invoke(new ReplioQuotaHint(day, month, minutes, unlimited));
+            QuotaSeen?.Invoke(new ReplioQuotaHint(day, month, minutes, unlimited)
+            {
+                DayMinutesLeft = HeaderInt(response, "X-Replio-Day-Minutes-Left"),
+                AiMinutesLeft = HeaderInt(response, "X-Replio-Ai-Minutes-Left"),
+                SummariesLeft = HeaderInt(response, "X-Replio-Summaries-Left")
+            });
         }
     }
 
@@ -80,7 +85,13 @@ public static class ReplioApi
 }
 
 /// <summary>Remainders before the request the gateway just answered: percents of today's and this month's limits, minutes of meetings.</summary>
-public sealed record ReplioQuotaHint(int? DayLeft, int? MonthLeft, int? MinutesLeft, bool Unlimited);
+public sealed record ReplioQuotaHint(int? DayLeft, int? MonthLeft, int? MinutesLeft, bool Unlimited)
+{
+    /// <summary>The same remainders in minutes of meetings and in summaries (servers since 27.11.2026; null from older ones).</summary>
+    public int? DayMinutesLeft { get; init; }
+    public int? AiMinutesLeft { get; init; }
+    public int? SummariesLeft { get; init; }
+}
 
 /// <summary>A refusal of the gateway: {"error":{"code","message","resets_at","upgrade_url"}}. Message is Russian, for the user.</summary>
 public sealed class ReplioApiException : Exception
@@ -146,6 +157,9 @@ public sealed class ReplioAccountInfo
 {
     public string PlanId { get; init; } = string.Empty;
     public string PlanName { get; init; } = string.Empty;
+    /// <summary>Who signed in (name or e-mail from Яндекс ID / VK ID), for «Вы вошли как …»; empty on older servers.</summary>
+    public string UserName { get; init; } = string.Empty;
+    public string UserEmail { get; init; } = string.Empty;
 
     /// <summary>Local whisper («Локальный», «Приватный»).</summary>
     public bool LocalStt { get; init; }
@@ -173,15 +187,27 @@ public sealed class ReplioAccountInfo
     /// <summary>When the daily limit starts over (midnight in Moscow), in local time.</summary>
     public DateTime? DayResetsAt { get; init; }
 
+    /// <summary>
+    /// The hidden AI budget in minutes of meetings (month total and left, today's left) and in summaries: the user sees
+    /// hours only (Arteom 2026-11-27). Null from servers before that day.
+    /// </summary>
+    public int? AiMinutesTotal { get; init; }
+    public int? AiMinutesLeft { get; init; }
+    public int? DayMinutesLeft { get; init; }
+    public int? SummariesLeft { get; init; }
+
     /// <summary>The owner of the service: no limits apply.</summary>
     public bool Unlimited { get; init; }
     public DateTime? PeriodEnd { get; init; }
     public int? DevicesMax { get; init; }
     public int? DevicesUsed { get; init; }
-    public string UpgradeUrl { get; init; } = "https://replio.ru/account/plan";
+    public string UpgradeUrl { get; init; } = "https://replio.ru/account.html#plan";
 
     /// <summary>«Приватный»: the company's own AI and speech service, set up by its administrator in the account on replio.ru.</summary>
     public ReplioCompanyService? Company { get; init; }
+
+    /// <summary>The add-ons «Суфлёр» and «Локально» (ReplioAddons.cs); «everything available» from an older server.</summary>
+    public ReplioAddons Addons { get; init; } = ReplioAddons.Unknown;
 
     /// <summary>The JSON as received, cached in settings so the app knows the plan before the network answers.</summary>
     public string RawJson { get; init; } = string.Empty;
@@ -228,12 +254,17 @@ public sealed class ReplioAccountInfo
         JsonElement models = Json.Object(root, "models");
         JsonElement defaults = Json.Object(root, "defaults");
         JsonElement quota = Json.Object(root, "quota");
+        JsonElement user = Json.Object(root, "user");
         string? periodEnd = Json.Text(quota, "period_end");
+        ReplioAddons addons = ReplioAddons.Parse(root);
         return new ReplioAccountInfo
         {
             PlanId = Json.Text(plan, "id") ?? string.Empty,
             PlanName = Json.Text(plan, "name") ?? Json.Text(plan, "id") ?? string.Empty,
-            LocalStt = Json.Bool(features, "local_stt"),
+            UserName = Json.Text(user, "name") ?? string.Empty,
+            UserEmail = Json.Text(user, "email") ?? string.Empty,
+            LocalStt = addons.LocalSttOverride ?? Json.Bool(features, "local_stt"),
+            Addons = addons,
             CustomProviders = Json.Bool(features, "custom_providers"),
             ModelChoice = Json.Bool(features, "model_choice"),
             FastModels = Models(models, "fast"),
@@ -246,12 +277,16 @@ public sealed class ReplioAccountInfo
             MinutesLeft = Json.Int(quota, "minutes_left"),
             AiLeftPercent = Json.Int(quota, "ai_left_percent"),
             DayLeftPercent = Json.Int(quota, "day_left_percent"),
+            AiMinutesTotal = Json.Int(quota, "ai_minutes_total"),
+            AiMinutesLeft = Json.Int(quota, "ai_minutes_left"),
+            DayMinutesLeft = Json.Int(quota, "day_minutes_left"),
+            SummariesLeft = Json.Int(quota, "summaries_left"),
             DayResetsAt = DateTimeOffset.TryParse(Json.Text(quota, "day_resets_at"), CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTimeOffset resets) ? resets.LocalDateTime : null,
             Unlimited = Json.Bool(quota, "unlimited"),
             PeriodEnd = DateTime.TryParse(periodEnd, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out DateTime end) ? end : null,
             DevicesMax = Json.Int(quota, "devices_max"),
             DevicesUsed = Json.Int(quota, "devices_used"),
-            UpgradeUrl = Json.Text(root, "upgrade_url") ?? "https://replio.ru/account/plan",
+            UpgradeUrl = Json.Text(root, "upgrade_url") ?? "https://replio.ru/account.html#plan",
             Company = ReplioCompanyService.Parse(Json.Object(root, "company")),
             RawJson = root.GetRawText()
         };

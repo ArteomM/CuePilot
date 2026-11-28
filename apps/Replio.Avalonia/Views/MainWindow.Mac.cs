@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Replio.Avalonia.Platform;
 using Replio.Avalonia.Views.Dialogs;
@@ -14,11 +16,22 @@ public partial class MainWindow
 {
     private MacHotkeyManager? _hotkeyManager;
     private string _reportedHotkeyFailures = string.Empty;
+    // Clear, move and tab keys: they work only inside Replio's windows (see HotkeyIds.IsGlobal), so ⌥←/→ keep
+    // moving by word in every other app.
+    private Dictionary<int, MacHotkeyGesture> _localHotkeys = [];
 
     private void InitializeMacIntegration(AppSettings settings)
     {
+        InitializeMacAppMenu();
         MacScreenShareProtection.Initialize(settings.ShowInScreenShare);
         _viewModel.HotkeysChanged += () => OnUi(RegisterHotkeys);
+        _viewModel.HotkeysChanged += () => OnUi(RefreshLocalHotkeys);
+        RefreshLocalHotkeys();
+        foreach (Window window in new Window[] { this, _assistOverlayWindow, _indicatorWindow })
+        {
+            AttachLocalHotkeys(window);
+        }
+
         _viewModel.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(MainViewModel.ShowInScreenShare))
@@ -128,6 +141,56 @@ public partial class MainWindow
             ? desktop.Windows
             : [this, _assistOverlayWindow, _indicatorWindow];
 
+    /// <summary>
+    /// The standard Mac app menu in Russian (UX audit 2026-11-27, №34): «О Replio», «Настройки…» ⌘, and «Скрыть» ⌘H,
+    /// «Завершить Replio» ⌘Q. Avalonia's own items (English «About Avalonia», «Hide», «Quit») are turned off in Program.cs.
+    /// </summary>
+    private void InitializeMacAppMenu()
+    {
+        if (!OperatingSystem.IsMacOS() || global::Avalonia.Application.Current is not { } app)
+        {
+            return;
+        }
+
+        var about = new NativeMenuItem(_viewModel.L["MacMenuAbout"]);
+        about.Click += (_, _) => OnUi(ShowMacAbout);
+        var settings = new NativeMenuItem(_viewModel.L["MacMenuSettings"]) { Gesture = new KeyGesture(Key.OemComma, KeyModifiers.Meta) };
+        settings.Click += (_, _) => OnUi(() =>
+        {
+            RestoreFromTray();
+            _viewModel.SelectedMainPage = "Settings";
+        });
+        var hide = new NativeMenuItem(_viewModel.L["MacMenuHide"]) { Gesture = new KeyGesture(Key.H, KeyModifiers.Meta) };
+        hide.Click += (_, _) => OnUi(Hide);
+        var quit = new NativeMenuItem(_viewModel.L["MacMenuQuit"]) { Gesture = new KeyGesture(Key.Q, KeyModifiers.Meta) };
+        quit.Click += (_, _) => OnUi(ExitFromTray);
+
+        var menu = new NativeMenu();
+        menu.Items.Add(about);
+        menu.Items.Add(new NativeMenuItemSeparator());
+        menu.Items.Add(settings);
+        menu.Items.Add(new NativeMenuItemSeparator());
+        menu.Items.Add(hide);
+        menu.Items.Add(quit);
+        NativeMenu.SetMenu(app, menu);
+    }
+
+    private void ShowMacAbout()
+    {
+        string text = string.Format(_viewModel.L["MacAboutText"], UpdateService.CurrentVersion.ToString(3));
+        if (EchoDialog.Choose(IsVisible ? this : null, _viewModel.L["MacMenuAbout"], text, _viewModel.L["MacAboutSite"], _viewModel.L["MacAboutClose"]) == 1)
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo("https://replio.ru") { UseShellExecute = true })?.Dispose();
+            }
+            catch (Exception ex)
+            {
+                _viewModel.AppendLog("[menu] Browser could not be opened: " + ex.Message);
+            }
+        }
+    }
+
     private void RegisterHotkeys()
     {
         if (_hotkeyManager == null)
@@ -143,7 +206,7 @@ public partial class MainWindow
         }
 
         var failedHotkeys = new List<string>();
-        foreach (var pair in hotkeys)
+        foreach (var pair in hotkeys.Where(pair => HotkeyIds.IsGlobal(pair.Key)))
         {
             if (_hotkeyManager.Register(pair.Key, pair.Value, out string error))
             {
@@ -165,5 +228,61 @@ public partial class MainWindow
         }
 
         _reportedHotkeyFailures = failedKey;
+    }
+
+    private void RefreshLocalHotkeys()
+    {
+        _viewModel.TryBuildHotkeyMap(out Dictionary<int, MacHotkeyGesture> map, out _);
+        _localHotkeys = map.Where(pair => !HotkeyIds.IsGlobal(pair.Key)).ToDictionary(pair => pair.Key, pair => pair.Value);
+    }
+
+    /// <summary>
+    /// Clear, move and tab keys while one of Replio's windows has focus. Elsewhere the same keys stay with the app in
+    /// front (⌥←/→ move by word, ⌃⇧↑/↓ select).
+    /// </summary>
+    private void AttachLocalHotkeys(Window window) =>
+        window.AddHandler(KeyDownEvent, (_, e) => OnLocalHotkey(window, e), RoutingStrategies.Tunnel);
+
+    private void OnLocalHotkey(Window window, KeyEventArgs e)
+    {
+        if (_localHotkeys.Count == 0 || e.KeyModifiers == KeyModifiers.None)
+        {
+            return;
+        }
+
+        var parts = new List<string>();
+        foreach ((KeyModifiers modifier, string name) in new[]
+                 {
+                     (KeyModifiers.Control, "Ctrl"), (KeyModifiers.Shift, "Shift"), (KeyModifiers.Alt, "Alt"), (KeyModifiers.Meta, "Win")
+                 })
+        {
+            if (e.KeyModifiers.HasFlag(modifier))
+            {
+                parts.Add(name);
+            }
+        }
+
+        parts.Add(e.Key.ToString());
+        if (!MacHotkeyGesture.TryParse(string.Join('+', parts), out MacHotkeyGesture? pressed, out _) || pressed == null)
+        {
+            return;
+        }
+
+        foreach (var pair in _localHotkeys)
+        {
+            if (pair.Value.KeyCode != pressed.KeyCode || pair.Value.Modifiers != pressed.Modifiers)
+            {
+                continue;
+            }
+
+            if (HotkeyIds.IsTextEditing(pair.Key) && window.FocusManager?.GetFocusedElement() is TextBox)
+            {
+                return;
+            }
+
+            _viewModel.HandleHotkey(pair.Key);
+            e.Handled = true;
+            return;
+        }
     }
 }

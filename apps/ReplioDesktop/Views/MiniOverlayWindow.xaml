@@ -125,8 +125,10 @@
                             Style="{StaticResource OverlayGhostButtonStyle}"
                             Content="Что спросить"
                             Click="TopWhatShouldISayButton_OnClick" />
+                    <!-- Hidden: «Что спросить» already gives the best clarifying question; two look-alike buttons confused people (UX audit №7). -->
                     <Button Margin="4,0,0,0"
                             Name="FollowUpQuestionButton"
+                            Visibility="Collapsed"
                             Style="{StaticResource OverlayGhostButtonStyle}"
                             Content="Уточняющие вопросы"
                             Click="FollowUpQuestionButton_OnClick" />
@@ -264,12 +266,19 @@
                                                    Foreground="{Binding RoleBrush}"
                                                    FontSize="11.5"
                                                    FontWeight="Bold" />
-                                        <TextBlock Text="{Binding Message}"
-                                                   Foreground="{Binding MessageBrush}"
-                                                   FontSize="14"
-                                                   LineHeight="20"
-                                                   TextWrapping="Wrap"
-                                                   Margin="0,4,0,0" />
+                                        <!-- Lines starting with «↳» (the Russian under a reply in the other side's language) are smaller and grey. -->
+                                        <ItemsControl Margin="0,4,0,0" ItemsSource="{Binding Lines}" Focusable="False">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding Text}"
+                                                               Foreground="{Binding Brush}"
+                                                               FontSize="{Binding FontSize}"
+                                                               LineHeight="{Binding LineHeight}"
+                                                               Margin="{Binding Margin}"
+                                                               TextWrapping="Wrap" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
                                     </StackPanel>
                                 </Border>
                             </DataTemplate>

@@ -127,7 +127,7 @@ public partial class MainViewModel
         }
     }
 
-    /// <summary>«осталось 300 из 900 мин · до 24.12.2026 · устройств 1 из 2» under the plan name.</summary>
+    /// <summary>«осталось 9 ч 12 мин из 15 ч · до 24.12.2026 · устройств 1 из 2» under the plan name.</summary>
     public string AccountPlanDetails
     {
         get
@@ -138,15 +138,12 @@ public partial class MainViewModel
             }
 
             var parts = new List<string>();
-            if (_account.MinutesLeft is int left)
+            // Hours only, never a percent of the budget (see MainViewModel.Limits).
+            if (!_limitUnlimited && LimitMinutesLeftNow is int left)
             {
-                parts.Add(_account.MinutesTotal is int total
-                    ? string.Format(L["AccountMinutesOf"], left, total)
-                    : string.Format(L["AccountMinutes"], left));
-            }
-            else if (_account.AiLeftPercent is int percent && !_limitUnlimited)
-            {
-                parts.Add(string.Format(L["AccountAiLeft"], percent));
+                parts.Add(LimitTotalMinutes is int total
+                    ? string.Format(L["AccountMinutesOf"], FormatHours(left), FormatHours(total))
+                    : string.Format(L["AccountMinutes"], FormatHours(left)));
             }
 
             if (_account.PeriodEnd is DateTime end)
@@ -182,7 +179,13 @@ public partial class MainViewModel
                 return IsDeveloperMode ? L["AccountDeveloperMode"] : L["AccountSignedOutHint"];
             }
 
-            return string.Empty;
+            // «Вы вошли как …»: whose plan this is (UX audit №35).
+            string name = _account?.UserName.Trim() ?? string.Empty;
+            string email = _account?.UserEmail.Trim() ?? string.Empty;
+            string who = name.Length > 0 && email.Length > 0 && !name.Equals(email, StringComparison.OrdinalIgnoreCase)
+                ? $"{name} ({email})"
+                : name.Length > 0 ? name : email;
+            return who.Length > 0 ? string.Format(L["AccountSignedInAs"], who) : string.Empty;
         }
     }
 
@@ -208,12 +211,12 @@ public partial class MainViewModel
             }
         }
 
-        SignInCommand = new RelayCommand(async () => await SignInAsync(), () => !IsSigningIn);
+        SignInCommand = new RelayCommand(async () => await SignInAndWelcomeAsync(), () => !IsSigningIn);
         CancelSignInCommand = new RelayCommand(() => _signInCancellation?.Cancel(), () => IsSigningIn);
         OpenSignInPageCommand = new RelayCommand(() => OpenUrl(_signInUrl), () => IsSigningIn && _signInUrl.Length > 0);
         SignOutCommand = new RelayCommand(async () => await SignOutAsync(), () => IsSignedIn);
         RefreshAccountCommand = new RelayCommand(async () => await RefreshAccountAsync(), () => IsSignedIn && !_isAccountRefreshing);
-        OpenUpgradeCommand = new RelayCommand(() => OpenUrl(_account?.UpgradeUrl ?? "https://replio.ru/account/plan"));
+        OpenUpgradeCommand = new RelayCommand(() => OpenUrl(_account?.UpgradeUrl ?? "https://replio.ru/account.html#plan"));
         OpenCabinetCommand = new RelayCommand(() => OpenUrl(ReplioApi.CabinetUrl));
 
         if (IsSignedIn)
@@ -405,11 +408,21 @@ public partial class MainViewModel
 
     private void ApplyAccount(ReplioAccountInfo account)
     {
+        // A recording keeps the add-ons it started with (MainViewModel.Addons.cs); the remainders are current at once.
+        if (HoldBackDuringRecording(account))
+        {
+            ApplyAccountLimits(account);
+            return;
+        }
+
+        _deferredAccount = null;
         _account = account;
         _settings.ReplioAccountJson = account.CacheJson;
         PersistSettingsQuietly();
         OnAccountChanged();
         ApplyAccountLimits(account);
+        TrackAddonTransitions(account);
+        OnAddonsChanged();
     }
 
     /// <summary>A gateway refusal during work: the plan may have changed or the key was revoked.</summary>
@@ -444,6 +457,7 @@ public partial class MainViewModel
         SignOutCommand?.RaiseCanExecuteChanged();
         RefreshAccountCommand?.RaiseCanExecuteChanged();
         OnLimitChanged();
+        OnAddonsChanged();
     }
 
     private void SetReplioModel(ReplioModelOption? value, Action<string> store)

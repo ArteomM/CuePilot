@@ -14,10 +14,12 @@ namespace DesktopCapture
     /// «[level] system=0.123 mic=0.045» ten times a second (peak, 0–1), without chunks, recognition or a session.
     /// Stops after SECONDS, on Enter or when stdin closes. «--play FILE» plays a WAV on the chosen output device
     /// (Windows) while the levels run, so the bar of the computer's sound shows that this device is the one heard.
+    /// «--meter-cable» (the set-up of «Микрофон Replio для звонков»): instead of the computer's sound it listens to
+    /// «CABLE Output», what a call would hear, and prints «[level] cable=… mic=…».
     /// </summary>
     partial class Program
     {
-        private static int RunMeter(int seconds, string playFile)
+        private static int RunMeter(int seconds, string playFile, bool cable = false)
         {
             float systemPeak = 0, micPeak = 0;
             IDisposable player = null;
@@ -28,13 +30,20 @@ namespace DesktopCapture
             {
                 try
                 {
-                    system = AudioSources.CreateSystemCapture();
-                    system.DataAvailable += (_, e) => { float p = Peak(e.Buffer, e.BytesRecorded, system.WaveFormat); lock (gate) { systemPeak = Math.Max(systemPeak, p); } };
-                    system.StartRecording();
+                    system = cable ? CreateCableOutputCapture() : AudioSources.CreateSystemCapture();
+                    if (system == null)
+                    {
+                        Console.WriteLine("[level-error] cable not found");
+                    }
+                    else
+                    {
+                        system.DataAvailable += (_, e) => { float p = Peak(e.Buffer, e.BytesRecorded, system.WaveFormat); lock (gate) { systemPeak = Math.Max(systemPeak, p); } };
+                        system.StartRecording();
+                    }
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine("[level-error] system " + ex.Message);
+                    Console.WriteLine("[level-error] " + (cable ? "cable " : "system ") + ex.Message);
                     system = null;
                 }
 
@@ -75,7 +84,7 @@ namespace DesktopCapture
                         systemPeak = micPeak = 0;
                     }
 
-                    Console.WriteLine(string.Format(CultureInfo.InvariantCulture, "[level] system={0:0.000} mic={1:0.000}", s, m));
+                    Console.WriteLine(string.Format(CultureInfo.InvariantCulture, cable ? "[level] cable={0:0.000} mic={1:0.000}" : "[level] system={0:0.000} mic={1:0.000}", s, m));
                 }
 
                 return 0;
@@ -101,6 +110,24 @@ namespace DesktopCapture
                     capture.Dispose();
                 }
             }
+        }
+
+        /// <summary>«CABLE Output (VB-Audio Virtual Cable)» as a microphone: what a call that chose it hears.</summary>
+        private static IWaveIn CreateCableOutputCapture()
+        {
+#if WINDOWS
+            using (var enumerator = new MMDeviceEnumerator())
+            {
+                foreach (MMDevice device in enumerator.EnumerateAudioEndPoints(DataFlow.Capture, DeviceState.Active))
+                {
+                    if (device.FriendlyName.IndexOf("VB-Audio Virtual Cable", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        return new WasapiCapture(device);
+                    }
+                }
+            }
+#endif
+            return null;
         }
 
         private static IDisposable StartMelody(string path)

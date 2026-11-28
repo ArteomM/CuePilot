@@ -71,6 +71,12 @@ public partial class MainViewModel
             whisperBin = whisperModel = string.Empty;
         }
         bool useApi = EffectiveUseApiStt;
+        if (useApi && !IsDeveloperMode && _settings.CloudSpeechConfirmPending)
+        {
+            // «Локально» ended: a recording is not sent to Replio's servers until the user agrees (Addons.cs).
+            throw new InvalidOperationException(L["AddonLocalEndedBlocked"]);
+        }
+
         (string apiUrl, string apiModel, string apiKey, string apiHeaders) = useApi ? ResolveSttApi(null) : (string.Empty, string.Empty, string.Empty, string.Empty);
         if (useApi && IsManagedAi && !IsSignedIn)
         {

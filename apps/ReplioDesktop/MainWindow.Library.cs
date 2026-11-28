@@ -64,8 +64,116 @@ public partial class MainWindow
 
     private void SessionCard_OnPreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
+        // Selecting text in the comment box or clicking the comment must not drag the meeting.
+        if (IsInsideNestedControl(e.OriginalSource, sender as DependencyObject))
+        {
+            _dragCandidate = null;
+            return;
+        }
+
         _dragStartPoint = e.GetPosition(this);
         _dragCandidate = (sender as FrameworkElement)?.DataContext as SessionSummary;
+    }
+
+    private static bool IsInsideTextBox(DependencyObject? node, DependencyObject card)
+    {
+        while (node != null && !ReferenceEquals(node, card))
+        {
+            if (node is System.Windows.Controls.Primitives.TextBoxBase)
+            {
+                return true;
+            }
+
+            node = node is System.Windows.Media.Visual or System.Windows.Media.Media3D.Visual3D
+                ? System.Windows.Media.VisualTreeHelper.GetParent(node)
+                : LogicalTreeHelper.GetParent(node);
+        }
+
+        return false;
+    }
+
+    /// <summary>The press is on a text box or a button inside the card (the comment), not on the card itself.</summary>
+    private static bool IsInsideNestedControl(object? source, DependencyObject? card)
+    {
+        var node = source as DependencyObject;
+        while (node != null && !ReferenceEquals(node, card))
+        {
+            if (node is System.Windows.Controls.Primitives.TextBoxBase or System.Windows.Controls.Primitives.ButtonBase)
+            {
+                return true;
+            }
+
+            node = node is System.Windows.Media.Visual or System.Windows.Media.Media3D.Visual3D
+                ? System.Windows.Media.VisualTreeHelper.GetParent(node)
+                : LogicalTreeHelper.GetParent(node);
+        }
+
+        return false;
+    }
+
+    // ---------- the comment of a meeting, edited in place in the list (MainViewModel.SessionComment.cs) ----------
+
+    /// <summary>The box opened: the keyboard goes into it, the caret to the end.</summary>
+    private void ListComment_OnIsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (sender is TextBox box && box.IsVisible && box.DataContext is SessionSummary { IsEditingComment: true })
+        {
+            Dispatcher.BeginInvoke(() =>
+            {
+                if (box.IsVisible)
+                {
+                    box.Focus();
+                    box.CaretIndex = box.Text.Length;
+                }
+            }, System.Windows.Threading.DispatcherPriority.Input);
+        }
+    }
+
+    /// <summary>Esc drops what was typed since the last automatic save and closes the box; Enter is a new line.</summary>
+    private void ListComment_OnPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape)
+        {
+            e.Handled = true;
+            _viewModel.EndListCommentEdit(save: false);
+        }
+    }
+
+    /// <summary>Arrows and paging stay in the box: the list must not take them to another meeting.</summary>
+    private void ListComment_OnKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key is Key.Up or Key.Down or Key.Left or Key.Right or Key.PageUp or Key.PageDown or Key.Home or Key.End)
+        {
+            e.Handled = true;
+        }
+    }
+
+    /// <summary>The box never scrolls by itself: the wheel over it scrolls the list.</summary>
+    private void ListComment_OnPreviewMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (sender is not UIElement box || System.Windows.Media.VisualTreeHelper.GetParent(box) is not UIElement parent)
+        {
+            return;
+        }
+
+        e.Handled = true;
+        parent.RaiseEvent(new MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta) { RoutedEvent = MouseWheelEvent, Source = box });
+    }
+
+    /// <summary>
+    /// The keyboard left the box (another meeting, the page): what was typed is saved and the box closes. Not when Replio
+    /// itself lost the keyboard (another app), and not for the box's own context menu.
+    /// </summary>
+    private void ListComment_OnLostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        if (e.NewFocus is null or MenuItem or System.Windows.Controls.ContextMenu ||
+            sender is not TextBox box || box.DataContext is not SessionSummary session ||
+            !ReferenceEquals(session, _viewModel.ListCommentSession))
+        {
+            return;
+        }
+
+        _viewModel.EndListCommentEdit(save: true);
     }
 
     private void SessionCard_OnPreviewMouseMove(object sender, MouseEventArgs e)
@@ -149,6 +257,13 @@ public partial class MainWindow
             return;
         }
 
+        // The comment box keeps its own menu (cut, copy, paste).
+        if (e.OriginalSource is DependencyObject source && IsInsideTextBox(source, card))
+        {
+            e.Handled = true;
+            return;
+        }
+
         IReadOnlyList<string> ids = _viewModel.GetActionSessionIds(session);
         ContextMenu menu = card.ContextMenu;
         menu.Items.Clear();
@@ -217,6 +332,24 @@ public partial class MainWindow
             _viewModel.CreateTopicCommand.Execute(null);
             _viewModel.MoveSessionsToTopic(ids, _viewModel.SelectedTopicItem);
         }));
+    }
+
+    private void TopicMoreButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button button)
+        {
+            return;
+        }
+
+        var menu = new ContextMenu { PlacementTarget = button, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+        menu.Items.Add(CreateMenuItem(_viewModel.L["TopicDeleteMenu"], () =>
+        {
+            if (_viewModel.DeleteTopicCommand.CanExecute(null))
+            {
+                _viewModel.DeleteTopicCommand.Execute(null);
+            }
+        }));
+        menu.IsOpen = true;
     }
 
     private static MenuItem CreateMenuItem(string header, Action action)

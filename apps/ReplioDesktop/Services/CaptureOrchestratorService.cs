@@ -32,6 +32,14 @@ public class CaptureOrchestratorService
     public event EventHandler<TranscriptLine>? TranscriptReceived;
     public event EventHandler<bool>? RunningStateChanged;
 
+    /// <summary>
+    /// The prompter phrase: «[prompter] text», «[prompter-empty]», «[prompter-error] …» (DesktopCapture, after «prompter stop»).
+    /// Raised on the reader thread; the phrase itself is never written to the log.
+    /// </summary>
+    public event Action<string>? PrompterLine;
+
+    private readonly object _stdinLock = new();
+
     public bool IsRunning
     {
         get
@@ -73,6 +81,8 @@ public class CaptureOrchestratorService
                 RedirectStandardError = true,
                 StandardOutputEncoding = Encoding.UTF8,
                 StandardErrorEncoding = Encoding.UTF8,
+                // Commands («mic …», «prompter start») go without a BOM, which would spoil the first one.
+                StandardInputEncoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
                 CreateNoWindow = true
             },
             EnableRaisingEvents = true
@@ -132,20 +142,36 @@ public class CaptureOrchestratorService
     /// </summary>
     public void SwitchDevice(string kind, string id)
     {
+        // Outside a recording there is nothing to switch: the next recording starts with the device from Settings.
+        SendCommand(kind + " " + (id ?? string.Empty).Replace("\n", string.Empty).Replace("\r", string.Empty));
+    }
+
+    /// <summary>
+    /// One line to DesktopCapture's stdin («prompter start» and the like). Safe from any thread: the prompter key arrives
+    /// on its own thread and must not wait for the UI. False when no recording runs or the pipe is gone.
+    /// </summary>
+    public bool SendCommand(string command)
+    {
         Process? process = _process;
-        if (!IsRunning || process == null)
+        if (!IsRunning || process == null || string.IsNullOrWhiteSpace(command))
         {
-            return;
+            return false;
         }
 
         try
         {
-            process.StandardInput.WriteLine(kind + " " + (id ?? string.Empty).Replace("\n", string.Empty).Replace("\r", string.Empty));
-            process.StandardInput.Flush();
+            lock (_stdinLock)
+            {
+                process.StandardInput.WriteLine(command);
+                process.StandardInput.Flush();
+            }
+
+            return true;
         }
         catch (Exception ex)
         {
-            LogLine?.Invoke(this, "[service] Device switch failed: " + ex.Message);
+            LogLine?.Invoke(this, "[service] Command to capture failed: " + ex.Message);
+            return false;
         }
     }
 
@@ -160,8 +186,11 @@ public class CaptureOrchestratorService
         try
         {
             // DesktopCapture stops on Enter: it drains the STT queue and removes its temp files.
-            process.StandardInput.WriteLine();
-            process.StandardInput.Flush();
+            lock (_stdinLock)
+            {
+                process.StandardInput.WriteLine();
+                process.StandardInput.Flush();
+            }
         }
         catch (Exception ex)
         {
@@ -219,6 +248,17 @@ public class CaptureOrchestratorService
                 LevelUpdated?.Invoke(ParseDouble(level.Groups["s"].Value), ParseDouble(level.Groups["m"].Value));
             }
 
+            return;
+        }
+
+        if (line.StartsWith("[prompter", StringComparison.Ordinal))
+        {
+            if (line.StartsWith("[prompter-error]", StringComparison.Ordinal))
+            {
+                LogLine?.Invoke(this, line);
+            }
+
+            PrompterLine?.Invoke(line);
             return;
         }
 
@@ -323,6 +363,15 @@ public class CaptureOrchestratorService
             args.Add("--stt-provider api");
             args.Add("--stt-api-url " + Quote(options.SttApiUrl));
             args.Add("--stt-api-model " + Quote(options.SttApiModel));
+            if (!string.IsNullOrWhiteSpace(options.PrompterSttModel))
+            {
+                args.Add("--prompter-stt-model " + Quote(options.PrompterSttModel));
+            }
+
+            if (options.PrompterPurposeHeader)
+            {
+                args.Add("--prompter-purpose");
+            }
         }
 
         return string.Join(" ", args);
@@ -362,6 +411,15 @@ public class CaptureStartOptions
     /// <summary>«Name=Value;Name=Value» headers for the Replio gateway (device, app, session).</summary>
     public string SttExtraHeaders { get; set; } = string.Empty;
     public string SttGlossary { get; set; } = string.Empty;
+
+    /// <summary>
+    /// A faster speech model for the prompter phrase (the gateway's «replio-speech», whisper-turbo: ~2.3 s instead of
+    /// ~3–5 s for «replio-speech-pro»); empty = the same model as the live recognition.
+    /// </summary>
+    public string PrompterSttModel { get; set; } = string.Empty;
+
+    /// <summary>The prompter phrase goes to the Replio gateway with «X-Replio-Purpose: prompter» (only that request does).</summary>
+    public bool PrompterPurposeHeader { get; set; }
 
     /// <summary>Devices chosen in Settings; empty = as in the system.</summary>
     public string MicDevice { get; set; } = string.Empty;

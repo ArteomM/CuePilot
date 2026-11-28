@@ -101,6 +101,23 @@ public sealed class SessionLifecycleService : IDisposable
         }
     }
 
+    /// <summary>Changes a line already in the session (the prompter adds its translation later); false when it is gone.</summary>
+    public bool UpdateTranscriptLine(string sessionId, SessionTranscriptItem item, Action<SessionTranscriptItem> change)
+    {
+        lock (_sync)
+        {
+            SessionSummary? session = Find(sessionId);
+            if (session == null || !session.Transcript.Contains(item))
+            {
+                return false;
+            }
+
+            change(item);
+            MarkDirty(sessionId);
+            return true;
+        }
+    }
+
     public void AddSuggestion(string sessionId)
     {
         Mutate(sessionId, session => session.Usage.SuggestionsCount++);
@@ -206,6 +223,12 @@ public sealed class SessionLifecycleService : IDisposable
     public void UpdateFollowUpEmail(string sessionId, string emailText)
     {
         Mutate(sessionId, session => session.FollowUpEmailText = emailText);
+    }
+
+    /// <summary>The comment under the title; empty text removes it. Written to the file by the background flush.</summary>
+    public void SetComment(string sessionId, string comment)
+    {
+        Mutate(sessionId, session => session.Comment = string.IsNullOrWhiteSpace(comment) ? null : comment);
     }
 
     public void SetTopic(string sessionId, string topicId)

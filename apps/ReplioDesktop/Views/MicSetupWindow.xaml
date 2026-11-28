@@ -1,0 +1,193 @@
+<Window x:Class="ReplioDesktop.Views.MicSetupWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        FontFamily="{StaticResource EchoFont}"
+        Title="{Binding WindowTitle}"
+        Icon="/replio-favicon.ico"
+        Width="600"
+        SizeToContent="Height"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        ShowInTaskbar="True"
+        WindowStartupLocation="CenterScreen"
+        UseLayoutRounding="True"
+        MouseLeftButtonDown="Window_OnMouseLeftButtonDown">
+    <!--
+        «Микрофон Replio для звонков»: why, then three steps (install VB-CABLE, choose «CABLE Output» in the call, check it) and
+        «Готово». One small window in the «Эхо» style; Replio notices the installation itself (MicSetupWindow.xaml.cs).
+    -->
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+        <Style x:Key="SetupTextStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14.5" />
+            <Setter Property="LineHeight" Value="22" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource EchoSoftTextBrush}" />
+        </Style>
+        <Style x:Key="SetupSmallStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="LineHeight" Value="18" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource EchoMutedBrush}" />
+            <Setter Property="Margin" Value="0,14,0,0" />
+        </Style>
+        <Style x:Key="StepNumberStyle" TargetType="Border">
+            <Setter Property="Width" Value="24" />
+            <Setter Property="Height" Value="24" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Margin" Value="0,0,12,0" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+            <Setter Property="Background" Value="{DynamicResource EchoAccentSoftBrush}" />
+        </Style>
+        <Style x:Key="StepNumberTextStyle" TargetType="TextBlock">
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="{DynamicResource EchoAccentTextBrush}" />
+        </Style>
+    </Window.Resources>
+    <Border Margin="12"
+            Padding="28,20,22,22"
+            CornerRadius="18"
+            Background="{DynamicResource EchoSurfaceBrush}"
+            BorderBrush="{DynamicResource EchoBorderBrush}"
+            BorderThickness="1">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="24" ShadowDepth="4" Opacity="0.35" Color="#000000" />
+        </Border.Effect>
+        <StackPanel>
+            <DockPanel>
+                <Button DockPanel.Dock="Right"
+                        Width="28"
+                        Height="28"
+                        Padding="0"
+                        VerticalAlignment="Top"
+                        Style="{StaticResource EchoGhostButtonStyle}"
+                        FontSize="16"
+                        Content="×"
+                        ToolTip="{Binding L[DialogClose]}"
+                        Command="{Binding CloseCommand}" />
+                <StackPanel>
+                    <TextBlock FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource EchoMutedBrush}" Text="{Binding StepLabel}"
+                               Visibility="{Binding HasStepLabel, Converter={StaticResource BoolToVisibility}}" />
+                    <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                        <Ellipse Width="10" Height="10" VerticalAlignment="Center" Fill="{DynamicResource EchoAccentBrush}" />
+                        <TextBlock Margin="10,0,0,0" FontSize="20" FontWeight="ExtraBold" TextWrapping="Wrap" MaxWidth="470"
+                                   Foreground="{DynamicResource EchoTextBrush}" Text="{Binding Title}" />
+                    </StackPanel>
+                </StackPanel>
+            </DockPanel>
+
+            <!-- Зачем -->
+            <StackPanel Margin="0,14,0,0" Visibility="{Binding IsWhy, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Style="{StaticResource SetupTextStyle}" Text="{Binding WhyText}" />
+                <TextBlock Margin="0,10,0,0" Style="{StaticResource SetupTextStyle}" Text="{Binding L[MicSetupWhyCable]}" />
+                <TextBlock Style="{StaticResource SetupSmallStyle}" Text="{Binding L[MicSetupWhyWithout]}" />
+            </StackPanel>
+
+            <!-- Шаг 1 из 3: VB-CABLE -->
+            <StackPanel Margin="0,14,0,0" Visibility="{Binding IsInstall, Converter={StaticResource BoolToVisibility}}">
+                <DockPanel>
+                    <Border Style="{StaticResource StepNumberStyle}"><TextBlock Style="{StaticResource StepNumberTextStyle}" Text="1" /></Border>
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SetupTextStyle}" Text="{Binding L[MicSetupInstall1]}" />
+                        <Button Margin="0,8,0,0" HorizontalAlignment="Left" Height="34" Padding="16,0" Style="{StaticResource EchoAccentButtonStyle}"
+                                Command="{Binding DownloadCommand}" Content="{Binding L[MicSetupDownload]}" />
+                    </StackPanel>
+                </DockPanel>
+                <DockPanel Margin="0,12,0,0">
+                    <Border Style="{StaticResource StepNumberStyle}"><TextBlock Style="{StaticResource StepNumberTextStyle}" Text="2" /></Border>
+                    <TextBlock Style="{StaticResource SetupTextStyle}" Text="{Binding L[MicSetupInstall2]}" />
+                </DockPanel>
+                <DockPanel Margin="0,12,0,0">
+                    <Border Style="{StaticResource StepNumberStyle}"><TextBlock Style="{StaticResource StepNumberTextStyle}" Text="3" /></Border>
+                    <TextBlock Style="{StaticResource SetupTextStyle}" Text="{Binding L[MicSetupInstall3]}" />
+                </DockPanel>
+                <Border Margin="0,16,0,0" Padding="14,10" CornerRadius="10" BorderThickness="1"
+                        Background="{DynamicResource EchoInputBrush}" BorderBrush="{DynamicResource EchoBorderBrush}">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="9" Height="9" VerticalAlignment="Center" Fill="{Binding StatusDotBrush}" />
+                        <TextBlock Margin="10,0,0,0" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource EchoTextBrush}" Text="{Binding InstallStatus}" />
+                    </StackPanel>
+                </Border>
+                <TextBlock Margin="0,10,0,0" Style="{StaticResource SetupTextStyle}" Foreground="{DynamicResource EchoTextBrush}" Text="{Binding L[MicSetupRebootHint]}"
+                           Visibility="{Binding ShowRebootHint, Converter={StaticResource BoolToVisibility}}" />
+                <Border Margin="0,12,0,0" Padding="14,10" CornerRadius="10" BorderThickness="1" Background="#26F5C451" BorderBrush="#99F5C451"
+                        Visibility="{Binding RenderIsCable, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel>
+                        <TextBlock FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource EchoTextBrush}" Text="{Binding L[MicSetupRenderIsCable]}" />
+                        <Button Margin="0,8,0,0" HorizontalAlignment="Left" Height="32" Padding="14,0" Style="{StaticResource EchoButtonStyle}"
+                                Command="{Binding OpenSoundSettingsCommand}" Content="{Binding L[MicSetupOpenSound]}" />
+                    </StackPanel>
+                </Border>
+                <TextBlock Style="{StaticResource SetupSmallStyle}" Text="{Binding L[MicSetupCaptureIsCable]}"
+                           Visibility="{Binding CaptureIsCable, Converter={StaticResource BoolToVisibility}}" />
+                <TextBlock Style="{StaticResource SetupSmallStyle}" Text="{Binding L[MicSetupDonation]}" />
+            </StackPanel>
+
+            <!-- Шаг 2 из 3: the call's microphone -->
+            <StackPanel Margin="0,14,0,0" Visibility="{Binding IsCall, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Style="{StaticResource SetupTextStyle}" Text="{Binding L[MicSetupCallText]}" />
+                <Border Margin="0,12,0,0" Padding="16,12" CornerRadius="12" BorderThickness="1"
+                        Background="{DynamicResource EchoInputBrush}" BorderBrush="{DynamicResource EchoBorderBrush}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SetupTextStyle}" Text="{Binding L[MicSetupCallZoom]}" />
+                        <TextBlock Margin="0,6,0,0" Style="{StaticResource SetupTextStyle}" Text="{Binding L[MicSetupCallTelemost]}" />
+                        <TextBlock Margin="0,6,0,0" Style="{StaticResource SetupTextStyle}" Text="{Binding L[MicSetupCallMeet]}" />
+                        <TextBlock Margin="0,6,0,0" Style="{StaticResource SetupTextStyle}" Text="{Binding L[MicSetupCallTeams]}" />
+                        <TextBlock Margin="0,6,0,0" Style="{StaticResource SetupTextStyle}" Text="{Binding L[MicSetupCallOther]}" />
+                    </StackPanel>
+                </Border>
+                <TextBlock Style="{StaticResource SetupSmallStyle}" Text="{Binding L[MicSetupCallNote]}" />
+            </StackPanel>
+
+            <!-- Шаг 3 из 3: the check -->
+            <StackPanel Margin="0,14,0,0" Visibility="{Binding IsCheck, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Style="{StaticResource SetupTextStyle}" Text="{Binding CheckText}" />
+                <Grid Margin="0,14,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock VerticalAlignment="Center" FontSize="13.5" Foreground="{DynamicResource EchoSoftTextBrush}" Text="{Binding L[MicSetupLevelMic]}" />
+                    <Border x:Name="MicTrack" Grid.Column="1" Height="10" CornerRadius="5" Background="{DynamicResource EchoInputBrush}">
+                        <Border HorizontalAlignment="Left" CornerRadius="5" Background="{DynamicResource EchoAccentBrush}" Width="{Binding MicBarWidth}" />
+                    </Border>
+                    <TextBlock Grid.Row="1" Margin="0,12,0,0" VerticalAlignment="Center" FontSize="13.5" Foreground="{DynamicResource EchoSoftTextBrush}" Text="{Binding L[MicSetupLevelCall]}" />
+                    <Border Grid.Row="1" Grid.Column="1" Margin="0,12,0,0" Height="10" CornerRadius="5" Background="{DynamicResource EchoInputBrush}">
+                        <Border HorizontalAlignment="Left" CornerRadius="5" Background="{Binding CallBarBrush}" Width="{Binding CallBarWidth}" />
+                    </Border>
+                </Grid>
+                <Border Margin="0,16,0,0" Padding="14,10" CornerRadius="10" BorderThickness="1"
+                        Background="{DynamicResource EchoInputBrush}" BorderBrush="{DynamicResource EchoBorderBrush}">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="9" Height="9" VerticalAlignment="Center" Fill="{Binding CheckDotBrush}" />
+                        <TextBlock Margin="10,0,0,0" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="470"
+                                   Foreground="{DynamicResource EchoTextBrush}" Text="{Binding CheckStatus}" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <!-- Готово -->
+            <StackPanel Margin="0,14,0,0" Visibility="{Binding IsDone, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Style="{StaticResource SetupTextStyle}" Text="{Binding L[MicSetupDoneText]}" />
+            </StackPanel>
+
+            <StackPanel Margin="0,22,0,0" HorizontalAlignment="Right" Orientation="Horizontal">
+                <Button Height="38" MinWidth="110" Padding="16,0" Style="{StaticResource EchoButtonStyle}"
+                        Command="{Binding SecondaryCommand}" Content="{Binding SecondaryText}"
+                        Visibility="{Binding HasSecondary, Converter={StaticResource BoolToVisibility}}" />
+                <Button Height="38" MinWidth="120" Margin="8,0,0,0" Padding="18,0" FontSize="14" Style="{StaticResource EchoAccentButtonStyle}"
+                        Command="{Binding PrimaryCommand}" Content="{Binding PrimaryText}" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>

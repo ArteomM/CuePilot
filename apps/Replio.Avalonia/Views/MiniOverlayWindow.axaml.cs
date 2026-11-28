@@ -42,6 +42,21 @@ public partial class MiniOverlayWindow : Window
         InitializeComponent();
     }
 
+    /// <summary>Set before the app really quits; until then closing the overlay only hides it (it is shown again later).</summary>
+    public bool AllowClose { get; set; }
+
+    protected override void OnClosing(WindowClosingEventArgs e)
+    {
+        if (!AllowClose && e.CloseReason is not (WindowCloseReason.ApplicationShutdown or WindowCloseReason.OSShutdown))
+        {
+            e.Cancel = true;
+            Hide();
+            return;
+        }
+
+        base.OnClosing(e);
+    }
+
     public MiniOverlayWindow(OverlayPositionStore positionStore, LocalizationService localizer)
         : this()
     {

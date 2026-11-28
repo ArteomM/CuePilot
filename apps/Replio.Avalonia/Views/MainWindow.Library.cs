@@ -46,9 +46,70 @@ public partial class MainWindow
         TopicTitleText.PointerPressed += TopicTitle_OnPointerPressed;
         TopicNameEditTextBox.KeyDown += TopicNameEditTextBox_OnKeyDown;
         TopicNameEditTextBox.LostFocus += (_, _) => _viewModel.CommitTopicRename();
+        // A meeting's comment opened for editing in the list: the keyboard goes into its box.
+        _viewModel.ListCommentEditStarted += session => Dispatcher.UIThread.Post(() => FocusListComment(session), DispatcherPriority.Loaded);
     }
 
+    // ---------- the comment of a meeting, edited in place in the list (MainViewModel.SessionComment.cs) ----------
+
+    private void FocusListComment(SessionSummary session)
+    {
+        if (!session.IsEditingComment || SessionsList.ContainerFromItem(session) is not Control container)
+        {
+            return;
+        }
+
+        if (container.GetVisualDescendants().OfType<TextBox>().FirstOrDefault(t => t.Classes.Contains("listComment")) is { } box)
+        {
+            box.Focus();
+            box.CaretIndex = box.Text?.Length ?? 0;
+        }
+    }
+
+    /// <summary>Esc drops what was typed since the last automatic save and closes the box; arrows stay in the box.</summary>
+    private void ListComment_OnKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape)
+        {
+            e.Handled = true;
+            _viewModel.EndListCommentEdit(save: false);
+            return;
+        }
+
+        if (e.Key is Key.Up or Key.Down or Key.Left or Key.Right or Key.PageUp or Key.PageDown or Key.Home or Key.End)
+        {
+            // The list must not take them to another meeting.
+            e.Handled = true;
+        }
+    }
+
+    /// <summary>The keyboard left the box (another meeting, the page): what was typed is saved and the box closes.</summary>
+    private void ListComment_OnLostFocus(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not TextBox { DataContext: SessionSummary session } box || !ReferenceEquals(session, _viewModel.ListCommentSession))
+        {
+            return;
+        }
+
+        // Its own context menu (cut, copy, paste) keeps the box open.
+        Dispatcher.UIThread.Post(() =>
+        {
+            object? focused = FocusManager?.GetFocusedElement();
+            if (ReferenceEquals(focused, box) || focused is MenuItem || (focused as Visual)?.FindAncestorOfType<ContextMenu>() != null)
+            {
+                return;
+            }
+
+            if (ReferenceEquals(session, _viewModel.ListCommentSession))
+            {
+                _viewModel.EndListCommentEdit(save: true);
+            }
+        });
+    }
+
+    /// <summary>The meeting card under the pointer; not when the press is on its comment (text box or the comment itself).</summary>
     private static Button? SessionCardOf(object? source) =>
+        (source as Visual)?.FindAncestorOfType<TextBox>(includeSelf: true) == null &&
         (source as Visual)?.FindAncestorOfType<Button>(includeSelf: true) is { } button && button.Classes.Contains("sessionCardDrag")
             ? button
             : null;

@@ -43,6 +43,29 @@ public partial class EchoDialog : Window
         return dialog.ShowDialog() == true;
     }
 
+    /// <summary>A question with two answers of its own: 1 = the first (accent), 2 = the second, 0 = closed without an answer.</summary>
+    public static int Choose(Window? owner, string title, string message, string first, string second)
+    {
+        var dialog = new EchoDialog(owner, title, message);
+        dialog.OkButton.Content = first;
+        dialog.CancelButton.Content = second;
+        // Neither Enter nor Esc picks an answer by itself: Esc closes the question without one.
+        dialog.OkButton.IsDefault = false;
+        dialog.CancelButton.IsCancel = false;
+        dialog.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Escape)
+            {
+                dialog._choice = 0;
+                dialog.Close();
+            }
+        };
+        dialog.ShowDialog();
+        return dialog._choice;
+    }
+
+    private int _choice;
+
     public static void Notify(Window? owner, LocalizationService l, string title, string message, bool isError)
     {
         var dialog = new EchoDialog(owner, title, message);
@@ -58,11 +81,13 @@ public partial class EchoDialog : Window
 
     private void OkButton_OnClick(object sender, RoutedEventArgs e)
     {
+        _choice = 1;
         DialogResult = true;
     }
 
     private void CancelButton_OnClick(object sender, RoutedEventArgs e)
     {
+        _choice = 2;
         DialogResult = false;
     }
 

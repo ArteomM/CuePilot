@@ -20,11 +20,15 @@ public partial class MainWindow : Window
     private readonly VisualContextCaptureService _visualContextCapture;
     private readonly MiniOverlayWindow _assistOverlayWindow;
     private readonly IndicatorWindow _indicatorWindow;
+    private readonly PrompterKeyHook _prompterHook;
+    private bool _prompterSpaceHeld;
     private Forms.NotifyIcon? _notifyIcon;
     private bool _allowRealClose;
     private HwndSource? _source;
     private HotkeyManager? _hotkeyManager;
     private string _reportedHotkeyFailures = string.Empty;
+    // Clear, move and tab keys: they work only inside Replio's windows (see HotkeyIds.IsGlobal).
+    private Dictionary<int, HotkeyGesture> _localHotkeys = [];
     private DateTime _deactivatedAt = DateTime.MinValue;
     private DateTime _auxPressAt = DateTime.MinValue;
     private bool _inFrontAtAuxPress;
@@ -115,8 +119,6 @@ public partial class MainWindow : Window
         _viewModel.WindowModeRequested += ApplyWindowMode;
         // Back from the personal account in the browser: pick up a new plan without waiting for the timer.
         Activated += (_, _) => _viewModel.RefreshAccountIfStale(120);
-        // During a recording the main window comes back over the floating bar: move the bar off its input row.
-        Activated += (_, _) => Dispatcher.BeginInvoke(new Action(KeepIndicatorClearOfMainWindow), System.Windows.Threading.DispatcherPriority.Background);
         _viewModel.HotkeysChanged += RegisterHotkeys;
         _viewModel.ExitForUpdateRequested += () => Dispatcher.BeginInvoke(new Action(ExitFromTray));
         _viewModel.RestartRequested += () => Dispatcher.BeginInvoke(new Action(RestartApp));
@@ -169,14 +171,26 @@ public partial class MainWindow : Window
             }
         };
         _viewModel.OverlayMoveRequested += (dx, dy) => Dispatcher.Invoke(() => MoveOverlay(dx, dy));
-        _viewModel.PermissionConfirmationRequested += ShowPermissionWizard;
+        _viewModel.WelcomePromptRequested += step => EchoDialog.Choose(
+            this, _viewModel.WelcomeTitle(step), _viewModel.WelcomeText(step), _viewModel.WelcomeAccept(step), _viewModel.WelcomeDecline(step)) == 1;
         _viewModel.ConfirmationRequested += ShowConfirmationDialog;
+        // Add-ons (MainViewModel.Addons.cs): «Подробнее» brings this window forward with the card; a question with two
+        // answers before a recording; «Микрофон Replio для звонков» (the VB-CABLE set-up).
+        _viewModel.RestoreMainWindowRequested += () => Dispatcher.BeginInvoke(new Action(RestoreFromTray));
+        _viewModel.ChoiceRequested += (title, message, first, second) =>
+            Dispatcher.Invoke(() => EchoDialog.Choose(IsVisible ? this : null, title, message, first, second));
+        _viewModel.MicSetupRequested += () => Dispatcher.BeginInvoke(new Action(OpenMicSetup));
         _viewModel.NotificationRequested += ShowNotification;
         _viewModel.HelpWindowRequested += () => Views.HelpWindow.ShowFor(this, _viewModel);
         InitializeLibraryUi();
 
         _indicatorWindow.HideRequested += HideAssistOverlay;
         _indicatorWindow.AskRequested += ShowAssistOverlay;
+        _indicatorWindow.WhatToSayRequested += () =>
+        {
+            ShowAssistOverlay();
+            _viewModel.HandleHotkey(HotkeyIds.Ask);
+        };
         // A press on a floating window takes the focus from this one: remember first whether this window was in front.
         _indicatorWindow.PreviewMouseLeftButtonDown += (_, _) => RememberFrontStateAtAuxPress();
         _assistOverlayWindow.PreviewMouseLeftButtonDown += (_, _) => RememberFrontStateAtAuxPress();
@@ -193,6 +207,9 @@ public partial class MainWindow : Window
         _indicatorWindow.SnapshotRequested += _viewModel.TakeSnapshot;
         _indicatorWindow.OverlayShown = () => _assistOverlayWindow.IsVisible;
         _indicatorWindow.OpenMainRequested += OpenMainHome;
+        // Where the user leaves the bar is kept for the next launch (read and written off the UI thread).
+        _indicatorPlacementLoad = Task.Run(_indicatorPositionStore.Load);
+        _indicatorWindow.PlacementChanged += _indicatorPositionStore.SaveInBackground;
         // The microphone button of the floating bar: the device lists, a pick is saved and switched during a recording.
         _indicatorWindow.DevicesProvider = async () =>
         {
@@ -200,8 +217,32 @@ public partial class MainWindow : Window
             return (mics, outputs, _viewModel.SelectedMicDevice?.Id ?? string.Empty, _viewModel.SelectedOutputDevice?.Id ?? string.Empty);
         };
         _indicatorWindow.DeviceChosen += (microphone, option) => _viewModel.ChooseAudioDevice(microphone, option);
+        // «Локально»: the Replio mark's hint says that speech stays on this computer.
+        _indicatorWindow.SetSpeechOnComputer(_viewModel.IsSpeechOnComputer);
+        _viewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(MainViewModel.IsSpeechOnComputer))
+            {
+                Dispatcher.BeginInvoke(new Action(() => _indicatorWindow.SetSpeechOnComputer(_viewModel.IsSpeechOnComputer)));
+            }
+        };
         // The Replio mark of the floating bar moves with the sound that is heard.
         _viewModel.LiveLevelChanged += level => Dispatcher.Invoke(() => _indicatorWindow.SetLevel(level));
+
+        // «Суфлёр»: the panel on the floating bar, the held key (a low-level hook while the prompter is on and a recording
+        // runs; its events go straight to the prompter on the hook's own thread) and Space inside Replio's own windows.
+        _indicatorWindow.AttachPrompter(_viewModel.Prompter);
+        // The microphone button's hint names the microphone and the output device in use (a headset just put on).
+        _viewModel.ActiveDevicesChanged += () => Dispatcher.BeginInvoke(new Action(() =>
+            _indicatorWindow.SetActiveDevices(_viewModel.ActiveMicName, _viewModel.ActiveOutputName)));
+        _prompterHook = new PrompterKeyHook(_viewModel.HandlePrompterInput);
+        _viewModel.PrompterHookChanged += () => Dispatcher.BeginInvoke(new Action(UpdatePrompterHook));
+        AttachPrompterSpace(this);
+        AttachPrompterSpace(_indicatorWindow);
+        AttachPrompterSpace(_assistOverlayWindow);
+        AttachLocalHotkeys(this);
+        AttachLocalHotkeys(_indicatorWindow);
+        AttachLocalHotkeys(_assistOverlayWindow);
 
         DataContext = _viewModel;
         // Bindings with StringFormat (dates, minutes, KB/s) follow the UI language instead of en-US.
@@ -211,6 +252,23 @@ public partial class MainWindow : Window
         InitializeTopicWorkspaceUi();
         InitializeTrayIcon();
         Deactivated += (_, _) => _deactivatedAt = DateTime.UtcNow;
+        // The set-up waited for VB-CABLE (installed, maybe after a restart): it opens again on that step.
+        Loaded += (_, _) =>
+        {
+            if (_viewModel.MicSetupStep == 1)
+            {
+                Dispatcher.BeginInvoke(new Action(OpenMicSetup), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            }
+            else
+            {
+                // First start: sign in → sound check; for settings from an older version, the one-time hotkey offer.
+                Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    _viewModel.StartWelcomeIfNeeded();
+                    OfferHotkeyUpgrade();
+                }), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            }
+        };
         // Search everything: the results list reopens on focus; Enter opens the first result, Esc closes the list.
         SearchBox.GotKeyboardFocus += (_, _) => _viewModel.ReopenSearchResults();
         SearchBox.PreviewKeyDown += (_, e) =>
@@ -267,16 +325,11 @@ public partial class MainWindow : Window
             return;
         }
 
+        _localHotkeys = hotkeys.Where(pair => !HotkeyIds.IsGlobal(pair.Key)).ToDictionary(pair => pair.Key, pair => pair.Value);
         var failedHotkeys = new List<string>();
-        foreach (var pair in hotkeys)
+        foreach (var pair in hotkeys.Where(pair => HotkeyIds.IsGlobal(pair.Key)))
         {
             if (_hotkeyManager.Register(pair.Key, pair.Value, out string error))
-            {
-                continue;
-            }
-
-            if (TryGetMovementFallback(pair.Key, out HotkeyGesture fallbackGesture) &&
-                _hotkeyManager.Register(pair.Key, fallbackGesture))
             {
                 continue;
             }
@@ -298,37 +351,136 @@ public partial class MainWindow : Window
         _reportedHotkeyFailures = failedKey;
     }
 
-    private static bool TryGetMovementFallback(int hotkeyId, out HotkeyGesture gesture)
+    /// <summary>
+    /// Clear, move and tab keys while one of Replio's windows has focus. Elsewhere the same keys stay with the program
+    /// in front (Ctrl+R reloads the page, Alt+arrows go back, Ctrl+Shift+arrows select text).
+    /// </summary>
+    private void AttachLocalHotkeys(Window window)
     {
-        gesture = null!;
-        string? fallbackText = hotkeyId switch
+        window.PreviewKeyDown += (_, e) =>
         {
-            HotkeyIds.MoveLeft => "Alt+Left",
-            HotkeyIds.MoveRight => "Alt+Right",
-            HotkeyIds.MoveUp => "Alt+Up",
-            HotkeyIds.MoveDown => "Alt+Down",
-            _ => null
+            Key key = e.Key == Key.System ? e.SystemKey : e.Key;
+            uint modifiers = (uint)Keyboard.Modifiers;
+            if (_localHotkeys.Count == 0 || modifiers == 0 || IsModifierKey(key))
+            {
+                return;
+            }
+
+            uint virtualKey = (uint)KeyInterop.VirtualKeyFromKey(key);
+            foreach (var pair in _localHotkeys)
+            {
+                if (pair.Value.Modifiers != modifiers || pair.Value.VirtualKey != virtualKey)
+                {
+                    continue;
+                }
+
+                if (HotkeyIds.IsTextEditing(pair.Key) && IsTextInput(Keyboard.FocusedElement))
+                {
+                    return;
+                }
+
+                _viewModel.HandleHotkey(pair.Key);
+                e.Handled = true;
+                return;
+            }
         };
-
-        if (string.IsNullOrWhiteSpace(fallbackText))
-        {
-            return false;
-        }
-
-        if (!HotkeyGesture.TryParse(fallbackText, out HotkeyGesture? parsed, out _))
-        {
-            return false;
-        }
-
-        gesture = parsed!;
-        return true;
     }
 
-    private bool ShowPermissionWizard()
+    /// <summary>Once, for settings kept from a version that took Ctrl+Enter and Ctrl+Shift+S from every program.</summary>
+    private void OfferHotkeyUpgrade()
     {
-        var wizard = new PermissionWizardWindow(_viewModel.L) { Owner = this };
-        return wizard.ShowDialog() == true;
+        if (!_viewModel.ShouldOfferHotkeyUpgrade || !IsVisible)
+        {
+            return;
+        }
+
+        int choice = EchoDialog.Choose(
+            this,
+            _viewModel.L["HotkeyUpgradeTitle"],
+            _viewModel.HotkeyUpgradeMessage,
+            _viewModel.L["HotkeyUpgradeAccept"],
+            _viewModel.L["HotkeyUpgradeKeep"]);
+        if (choice != 0)
+        {
+            _viewModel.ApplyHotkeyUpgrade(choice == 1);
+        }
     }
+
+    private void UpdatePrompterHook()
+    {
+        if (!_viewModel.IsPrompterArmed)
+        {
+            _prompterHook.Stop();
+            return;
+        }
+
+        if (!_prompterHook.Start(_viewModel.PrompterKeyCode))
+        {
+            _viewModel.AppendLog("[prompter] Key hook was not installed: " + _prompterHook.LastError);
+        }
+    }
+
+    /// <summary>
+    /// Space works as the prompter key only inside Replio's windows: Zoom uses a held Space as push-to-talk, so it is never
+    /// taken globally. Typing a space into a text field stays typing.
+    /// </summary>
+    private void AttachPrompterSpace(Window window)
+    {
+        window.PreviewKeyDown += (_, e) =>
+        {
+            if (!_viewModel.IsPrompterArmed)
+            {
+                return;
+            }
+
+            if (e.Key == Key.Space && !IsTextInput(Keyboard.FocusedElement))
+            {
+                if (!e.IsRepeat && !_prompterSpaceHeld)
+                {
+                    _prompterSpaceHeld = true;
+                    _viewModel.HandlePrompterInput(PrompterInput.Press);
+                }
+
+                e.Handled = true;
+            }
+            else if (_prompterSpaceHeld && e.Key == Key.Escape)
+            {
+                _viewModel.HandlePrompterInput(PrompterInput.Cancel);
+                e.Handled = true;
+            }
+            else if (_prompterSpaceHeld && !IsModifierKey(e.Key))
+            {
+                _viewModel.HandlePrompterInput(PrompterInput.Combo);
+            }
+        };
+        window.PreviewKeyUp += (_, e) =>
+        {
+            if (e.Key == Key.Space && _prompterSpaceHeld)
+            {
+                _prompterSpaceHeld = false;
+                _viewModel.HandlePrompterInput(PrompterInput.Release);
+                e.Handled = true;
+            }
+        };
+        // The release would go to another window: the phrase ends when Replio loses the keyboard.
+        window.Deactivated += (_, _) =>
+        {
+            if (_prompterSpaceHeld)
+            {
+                _prompterSpaceHeld = false;
+                _viewModel.HandlePrompterInput(PrompterInput.Release);
+            }
+        };
+    }
+
+    private static bool IsTextInput(IInputElement? element) =>
+        element is System.Windows.Controls.Primitives.TextBoxBase or PasswordBox or ComboBox { IsEditable: true };
+
+    private static bool IsModifierKey(Key key) =>
+        key is Key.LeftCtrl or Key.RightCtrl or Key.LeftShift or Key.RightShift or Key.LeftAlt or Key.RightAlt or Key.LWin or Key.RWin or Key.System;
+
+    /// <summary>The floating bar sizes itself to its content (the prompter panel): its real size, or the bar's own before it is shown.</summary>
+    private double IndicatorWidth => _indicatorWindow.ActualWidth > 0 ? _indicatorWindow.ActualWidth : 346;
 
     private void ShowNotification(string title, string message, bool isError)
     {
@@ -477,53 +629,49 @@ public partial class MainWindow : Window
         });
     }
 
+    private readonly IndicatorPositionStore _indicatorPositionStore = new();
+    private readonly Task<IndicatorPlacement?> _indicatorPlacementLoad;
+
     /// <summary>
-    /// The floating bar must not cover the main window (it sat on «Новая запись» and the question box): when they
-    /// overlap, the bar moves next to the window, below it, or above it, whichever fits on the screen.
+    /// First showing: the overlay at the bottom centre; the bar where the user left it last time (fitted into the visible
+    /// screen), or at the bottom centre. After that the bar stays where it is put: opening Replio, the transcript, the
+    /// prompter or a menu never moves it.
     /// </summary>
-    private void KeepIndicatorClearOfMainWindow()
-    {
-        if (!_indicatorWindow.IsVisible || WindowState != WindowState.Normal || !IsVisible)
-        {
-            return;
-        }
-
-        Rect area = SystemParameters.WorkArea;
-        var main = new Rect(Left, Top, ActualWidth, ActualHeight);
-        double width = _indicatorWindow.ActualWidth > 0 ? _indicatorWindow.ActualWidth : _indicatorWindow.Width;
-        double height = _indicatorWindow.ActualHeight > 0 ? _indicatorWindow.ActualHeight : _indicatorWindow.Height;
-        if (!main.IntersectsWith(new Rect(_indicatorWindow.Left, _indicatorWindow.Top, width, height)))
-        {
-            return;
-        }
-
-        const double gap = 12;
-        double top = Math.Clamp(main.Bottom - height, area.Top, area.Bottom - height);
-        System.Windows.Point[] candidates =
-        [
-            new(main.Right + gap, top),
-            new(main.Left - gap - width, top),
-            new(main.Left + (main.Width - width) / 2, main.Bottom + gap),
-            new(main.Left + (main.Width - width) / 2, main.Top - gap - height)
-        ];
-        foreach (System.Windows.Point candidate in candidates)
-        {
-            if (candidate.X >= area.Left && candidate.Y >= area.Top && candidate.X + width <= area.Right && candidate.Y + height <= area.Bottom)
-            {
-                _indicatorWindow.Left = candidate.X;
-                _indicatorWindow.Top = candidate.Y;
-                return;
-            }
-        }
-    }
-
     private void PositionAuxWindows()
     {
         var area = SystemParameters.WorkArea;
         _assistOverlayWindow.Left = area.Left + (area.Width - _assistOverlayWindow.Width) / 2;
         _assistOverlayWindow.Top = area.Bottom - _assistOverlayWindow.Height - 110;
-        _indicatorWindow.Left = area.Left + (area.Width - _indicatorWindow.Width) / 2;
-        _indicatorWindow.Top = area.Bottom - _indicatorWindow.Height - 28;
+        if (_indicatorWindow.IsPlaced)
+        {
+            return;
+        }
+
+        IndicatorPlacement? saved = _indicatorPlacementLoad.IsCompletedSuccessfully ? _indicatorPlacementLoad.Result : null;
+        if (saved != null)
+        {
+            _indicatorWindow.PlaceAt(saved.Left, saved.Bottom);
+        }
+        else
+        {
+            _indicatorWindow.PlaceAt(area.Left + (area.Width - IndicatorWidth) / 2, area.Bottom - 28);
+        }
+    }
+
+    private MicSetupWindow? _micSetupWindow;
+
+    /// <summary>«Микрофон Replio для звонков»: one set-up window at a time, opened on the step it was waiting on.</summary>
+    private void OpenMicSetup()
+    {
+        if (_micSetupWindow is { IsVisible: true })
+        {
+            _micSetupWindow.Activate();
+            return;
+        }
+
+        _micSetupWindow = new MicSetupWindow(_viewModel, _viewModel.MicSetupStep);
+        _micSetupWindow.Closed += (_, _) => _micSetupWindow = null;
+        _micSetupWindow.Show();
     }
 
     /// <summary>Replio was started again while running: show this window instead.</summary>
@@ -595,10 +743,70 @@ public partial class MainWindow : Window
 
         if (_indicatorWindow.IsVisible)
         {
-            double nextIndicatorLeft = Math.Clamp(_indicatorWindow.Left + dx, area.Left, area.Right - _indicatorWindow.Width);
-            double nextIndicatorTop = Math.Clamp(_indicatorWindow.Top + dy, area.Top, area.Bottom - _indicatorWindow.Height);
-            _indicatorWindow.Left = nextIndicatorLeft;
-            _indicatorWindow.Top = nextIndicatorTop;
+            // The new place is kept, like a drag.
+            _indicatorWindow.MoveBy(dx, dy);
+        }
+    }
+
+    /// <summary>A meeting's tabs keep at least this height; a longer comment makes the whole page scroll instead.</summary>
+    private const double SessionTabsMinHeight = 300;
+
+    /// <summary>
+    /// The page is as tall as the window, unless the title, the comment and the bottom bar leave the tabs less than
+    /// <see cref="SessionTabsMinHeight"/>: then it is taller and scrolls. Its height is always set, so the tabs are never
+    /// measured without a limit (the transcript stays virtualized).
+    /// </summary>
+    private void SessionPage_OnSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        Thickness margin = SessionPageGrid.Margin;
+        // Whole pixels: a rounding sliver must not show a scroll bar on a page that fits.
+        double available = Math.Floor(SessionPageScroll.ViewportHeight > 0 ? SessionPageScroll.ViewportHeight : SessionPageScroll.ActualHeight) - margin.Top - margin.Bottom;
+        if (available <= 0)
+        {
+            return;
+        }
+
+        double rest = 0;
+        for (int i = 0; i < SessionPageGrid.RowDefinitions.Count; i++)
+        {
+            if (Grid.GetRow(SessionTabs) != i)
+            {
+                rest += SessionPageGrid.RowDefinitions[i].ActualHeight;
+            }
+        }
+
+        double height = Math.Max(available, rest + SessionTabs.Margin.Top + SessionTabsMinHeight);
+        if (double.IsNaN(SessionPageGrid.Height) || Math.Abs(SessionPageGrid.Height - height) > 0.5)
+        {
+            SessionPageGrid.Height = height;
+        }
+    }
+
+    /// <summary>The comment box never scrolls by itself: the wheel over it scrolls the page.</summary>
+    private void SessionCommentTextBox_OnPreviewMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (SessionPageScroll.ScrollableHeight <= 0)
+        {
+            return;
+        }
+
+        e.Handled = true;
+        SessionPageScroll.ScrollToVerticalOffset(SessionPageScroll.VerticalOffset - e.Delta / 3.0);
+    }
+
+    /// <summary>Typing at the end of a long comment keeps the caret on screen (the page scrolls, not the box).</summary>
+    private void SessionCommentTextBox_OnSelectionChanged(object sender, RoutedEventArgs e)
+    {
+        if (!SessionCommentTextBox.IsKeyboardFocused || SessionPageScroll.ScrollableHeight <= 0)
+        {
+            return;
+        }
+
+        Rect caret = SessionCommentTextBox.GetRectFromCharacterIndex(SessionCommentTextBox.CaretIndex);
+        if (!caret.IsEmpty)
+        {
+            caret.Inflate(0, 12);
+            SessionCommentTextBox.BringIntoView(caret);
         }
     }
 
@@ -668,7 +876,8 @@ public partial class MainWindow : Window
 
     private void InitializeTrayIcon()
     {
-        // While a recording runs: «Открыть транскрипт», «Остановить запись», «Снимок экрана»; the icon blinks a red dot.
+        // While a recording runs: «Открыть Replio» (opens the live transcript), «Остановить запись», «Снимок экрана»;
+        // the icon blinks a red dot.
         var menu = new Forms.ContextMenuStrip();
         _trayOpenItem = (Forms.ToolStripMenuItem)menu.Items.Add(_viewModel.L["TrayOpen"], null, (_, _) => Dispatcher.Invoke(OpenFromTray));
         _trayCaptureItem = (Forms.ToolStripMenuItem)menu.Items.Add(_viewModel.L["TrayStartRecording"], null, (_, _) => Dispatcher.Invoke(() =>
@@ -681,7 +890,7 @@ public partial class MainWindow : Window
         _traySnapshotItem = (Forms.ToolStripMenuItem)menu.Items.Add(_viewModel.L["TraySnapshot"], null, (_, _) => Dispatcher.Invoke(_viewModel.TakeSnapshot));
         _traySnapshotItem.Enabled = false;
         menu.Items.Add(new Forms.ToolStripSeparator());
-        menu.Items.Add(_viewModel.L["TrayExit"], null, (_, _) => Dispatcher.Invoke(ExitFromTray));
+        menu.Items.Add(_viewModel.L["TrayExit"], null, (_, _) => Dispatcher.Invoke(QuitFromTrayMenu));
 
         System.Drawing.Icon trayIcon = SystemIcons.Application;
         try
@@ -779,7 +988,7 @@ public partial class MainWindow : Window
 
         if (_trayOpenItem != null)
         {
-            _trayOpenItem.Text = _viewModel.L[isActive ? "TrayOpenTranscript" : "TrayOpen"];
+            _trayOpenItem.Text = _viewModel.L["TrayOpen"];
         }
 
         if (_trayCaptureItem != null)
@@ -861,11 +1070,27 @@ public partial class MainWindow : Window
         ExitFromTray();
     }
 
+    /// <summary>
+    /// «Выход» in the tray. With «Микрофон Replio» feeding the call, «CABLE Output» goes silent once Replio is closed:
+    /// the user is told before it happens.
+    /// </summary>
+    private void QuitFromTrayMenu()
+    {
+        if (_viewModel.IsMicBridgeFeedingCall)
+        {
+            EchoDialog.Notify(this, _viewModel.L, _viewModel.L["MicBridgeExitTitle"], _viewModel.L["MicBridgeExitMessage"], false);
+        }
+
+        ExitFromTray();
+    }
+
     private void ExitFromTray()
     {
         _allowRealClose = true;
         _notifyIcon?.Dispose();
         _notifyIcon = null;
+        _assistOverlayWindow.AllowClose = true;
+        _indicatorWindow.AllowClose = true;
         _assistOverlayWindow.Close();
         _indicatorWindow.Close();
         Close();
@@ -907,7 +1132,24 @@ public partial class MainWindow : Window
 
         e.Cancel = true;
         HideAssistOverlay();
-        if (_indicatorWindow.IsVisible)
+        if (_viewModel.IsCapturing)
+        {
+            // The window goes to the tray, the recording goes on: the floating bar stays on screen, with its stop button
+            // and the Replio mark that opens the window again.
+            if (!_indicatorWindow.IsVisible)
+            {
+                _indicatorWindow.Show();
+            }
+
+            if (!_auxWindowsPositioned)
+            {
+                PositionAuxWindows();
+                _auxWindowsPositioned = true;
+            }
+
+            _indicatorWindow.Topmost = true;
+        }
+        else if (_indicatorWindow.IsVisible)
         {
             _indicatorWindow.Hide();
         }
@@ -920,10 +1162,13 @@ public partial class MainWindow : Window
     {
         _notifyIcon?.Dispose();
         _notifyIcon = null;
+        _prompterHook.Dispose();
         _viewModel.Shutdown();
         _visualContextCapture.Dispose();
         _hotkeyManager?.UnregisterAll();
 
+        _assistOverlayWindow.AllowClose = true;
+        _indicatorWindow.AllowClose = true;
         if (_assistOverlayWindow.IsVisible)
         {
             _assistOverlayWindow.Close();

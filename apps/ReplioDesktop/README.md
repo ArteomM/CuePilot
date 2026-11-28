@@ -98,14 +98,17 @@ The overlay shows `STT lag` when transcription falls behind by 5 s or more.
 - `Smart` mode switches to deeper reasoning prompt path.
 - `Summary` and `Email` use `Analysis model`; the rest use `Model`.
 
-## Global hotkeys
-Current default keymap:
+## Hotkeys
+Global (work from any program), defaults for a fresh install:
 - `Ctrl+/` show/hide overlay
-- `Ctrl+Enter` ask (`What should I say`)
-- `Ctrl+R` clear chat context
 - `Ctrl+Shift+/` start/stop session capture
-- `Ctrl+Arrow` move overlay widget
-- `Ctrl+Shift+Up/Down` scroll/chat tab navigation
+- `Ctrl+Shift+Enter` «Что сказать» (until 1.1.5: `Ctrl+Enter`; older settings are offered the switch once)
+- `Ctrl+Shift+F` screenshot (until 1.1.5: `Ctrl+Shift+S`)
+
+Only while a Replio window has focus (see `HotkeyIds.IsGlobal`), so other programs keep them:
+- `Ctrl+R` clear chat context
+- `Alt+Arrow` move overlay widget
+- `Ctrl+Shift+Up/Down` summary / transcript tab
 
 Hotkeys are editable in `Settings`.
 
