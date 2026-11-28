@@ -2716,7 +2716,8 @@
 
                     <!-- «Комментарий» under the title: any length, the box grows with the text (no inner scroll) and pushes the
                          tabs down; saved by itself (MainViewModel.SessionComment.cs). -->
-                    <Grid Grid.Row="2" Margin="0,12,0,0">
+                    <StackPanel Grid.Row="2" Margin="0,12,0,0">
+                    <Grid>
                         <TextBox Name="SessionCommentTextBox"
                                  MinHeight="40"
                                  Padding="10,9"
@@ -2751,6 +2752,36 @@
                             </TextBlock.Style>
                         </TextBlock>
                     </Grid>
+                    <!-- «Собеседник» of a call with one person: their lines, the summary and the hints use the name (MainViewModel.Interlocutor.cs). -->
+                    <StackPanel Margin="2,8,0,0" Orientation="Horizontal" Visibility="{Binding ShowSessionInterlocutor, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock VerticalAlignment="Center" FontSize="13.5" Foreground="{DynamicResource EchoMutedBrush}" Text="{Binding L[InterlocutorLabel]}" />
+                        <Grid Margin="10,0,0,0" Width="280">
+                            <TextBox Height="32"
+                                     Padding="8,5"
+                                     FontSize="14"
+                                     VerticalContentAlignment="Center"
+                                     ToolTip="{Binding L[TipInterlocutor]}"
+                                     Text="{Binding SessionInterlocutorName, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock Margin="11,0,8,0"
+                                       VerticalAlignment="Center"
+                                       IsHitTestVisible="False"
+                                       FontSize="14"
+                                       Foreground="{DynamicResource EchoMutedBrush}"
+                                       Text="{Binding L[InterlocutorPlaceholder]}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding HasSessionInterlocutorName}" Value="False">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Grid>
+                    </StackPanel>
+                    </StackPanel>
 
                     <TabControl Grid.Row="3"
                                 Name="SessionTabs"
@@ -3257,6 +3288,22 @@
                                                 </TextBlock>
                                             </Grid>
                                         </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                                <!-- Автоимпорт (MainViewModel.AutoImport.cs): a folder with new recordings, a dictaphone or flash drive. -->
+                                <Border Style="{StaticResource SettingsCardStyle}" Visibility="{Binding IsAutoImportSupported, Converter={StaticResource BoolToVisibility}}">
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource SettingsCardTitleStyle}" Text="{Binding L[AutoImportTitle]}" />
+                                        <TextBlock Margin="0,-4,0,6" Style="{StaticResource SettingsHintStyle}" Text="{Binding L[AutoImportHint]}" />
+                                        <TextBlock Margin="0,8,0,0" FontWeight="SemiBold" Foreground="{DynamicResource EchoTextBrush}" Text="{Binding L[AutoImportFolderLabel]}" />
+                                        <TextBlock Style="{StaticResource SettingsHintStyle}" Margin="0,2,0,0" Text="{Binding L[AutoImportFolderHint]}" />
+                                        <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{DynamicResource EchoSoftTextBrush}" Text="{Binding RecordingsWatchFolderText}" />
+                                        <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
+                                            <Button Height="34" Padding="14,0" Command="{Binding ChooseRecordingsFolderCommand}" Content="{Binding L[AutoImportChoose]}" />
+                                            <Button Height="34" Margin="8,0,0,0" Padding="14,0" Command="{Binding StopWatchingRecordingsFolderCommand}"
+                                                    Visibility="{Binding HasRecordingsWatchFolder, Converter={StaticResource BoolToVisibility}}" Content="{Binding L[AutoImportStop]}" />
+                                        </StackPanel>
+                                        <CheckBox Margin="0,14,0,0" Style="{StaticResource ModernCheckBoxStyle}" IsChecked="{Binding OfferDictaphoneRecordings, Mode=TwoWay}" Content="{Binding L[AutoImportOfferDrive]}" />
                                     </StackPanel>
                                 </Border>
                             </StackPanel>

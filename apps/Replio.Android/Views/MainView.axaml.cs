@@ -899,6 +899,11 @@ public partial class MainView : UserControl
         {
             (_viewModel.L["TopicRename"], () => Execute(_viewModel.StartRenameSessionCommand), false)
         };
+        if (_viewModel.ShowSessionInterlocutor)
+        {
+            actions.Add((_viewModel.L["InterlocutorLabel"], ShowInterlocutorDialog, false));
+        }
+
         if (session.Status == SessionStatus.Completed)
         {
             actions.Add((_viewModel.L["FollowUpEmail"], () =>
@@ -913,6 +918,24 @@ public partial class MainView : UserControl
         }
 
         ShowActions(session.Title, actions);
+    }
+
+    /// <summary>«Собеседник»: the name of the one person on the call, put into the call's lines and the hints.</summary>
+    private void ShowInterlocutorDialog()
+    {
+        var box = new TextBox
+        {
+            Text = _viewModel.SessionInterlocutorName,
+            Watermark = _viewModel.L["InterlocutorPlaceholder"],
+            Margin = new Thickness(0, 12, 0, 0)
+        };
+        ShowDialog(_viewModel.L["InterlocutorLabel"], _viewModel.L["TipInterlocutor"],
+        [
+            (_viewModel.L["DialogCancel"], null, false),
+            (MobileText.Get("Save"), () => _viewModel.CommitSessionInterlocutor(box.Text ?? string.Empty), false)
+        ],
+        [box]);
+        FocusAll(box);
     }
 
     /// <summary>Renaming in a small dialog (the phone has no room for a title being edited in place).</summary>

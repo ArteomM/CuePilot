@@ -165,6 +165,42 @@ public sealed class SessionLifecycleService : IDisposable
         return true;
     }
 
+    /// <summary>
+    /// The other side's name in a call with one person: lines of the call's sound that carried the previous name (or
+    /// <paramref name="genericName"/>, «Собеседник») get the new one, so the transcript, the summary and the hints use it.
+    /// An empty name goes back to <paramref name="genericName"/>. False when the meeting is gone.
+    /// </summary>
+    public bool SetInterlocutor(string sessionId, string? name, string genericName)
+    {
+        lock (_sync)
+        {
+            SessionSummary? session = Find(sessionId);
+            if (session == null)
+            {
+                return false;
+            }
+
+            string? next = string.IsNullOrWhiteSpace(name) ? null : name.Trim();
+            string from = string.IsNullOrWhiteSpace(session.InterlocutorName) ? genericName : session.InterlocutorName;
+            string to = next ?? genericName;
+            session.InterlocutorName = next;
+            foreach (SessionTranscriptItem line in session.Transcript)
+            {
+                if (line.Source != SessionSource.System || line.IsScreenshot ||
+                    !(string.IsNullOrWhiteSpace(line.SpeakerName) || line.SpeakerName == from || line.SpeakerName == genericName))
+                {
+                    continue;
+                }
+
+                line.SpeakerName = to;
+                line.SummaryReadyText = TranscriptTextPipeline.BuildSummaryReadyText(to, line.Text);
+            }
+
+            MarkDirty(sessionId);
+            return true;
+        }
+    }
+
     /// <summary>The meeting from a file is ready: its summary (or the note of an empty recording) is in place.</summary>
     public void CompleteImport(string sessionId, string summaryText)
     {

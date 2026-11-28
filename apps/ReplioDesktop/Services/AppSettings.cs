@@ -144,6 +144,15 @@ public class AppSettings
     /// <summary>The own AI server ended: hints and summaries are not sent to Replio until the user says so.</summary>
     public bool CloudAiConfirmPending { get; set; }
 
+    /// <summary>
+    /// Автоимпорт: a folder whose new audio and video files become meetings by themselves (a dictaphone's sync folder,
+    /// the phone's recordings synced to the computer); empty = none (RecordingWatcher.cs).
+    /// </summary>
+    public string RecordingsWatchFolder { get; set; } = string.Empty;
+
+    /// <summary>Asks whether to transcribe the recordings of a dictaphone or flash drive when it is connected.</summary>
+    public bool OfferDictaphoneRecordings { get; set; } = true;
+
     /// <summary>An add-on hint closed with «×»: hidden until this time (14 days). Keys: «prompter», «local», «prompter-bar».</summary>
     public Dictionary<string, DateTime> AddonHintSnoozedUntil { get; set; } = [];
 

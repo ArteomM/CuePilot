@@ -265,6 +265,13 @@ public class SessionSummary : ObservableObject
     public SessionUsage Usage { get; set; } = new();
 
     /// <summary>
+    /// The other side's name in a call with one person («Иван Петров»): the call's sound lines carry it instead of
+    /// «Собеседник», so the summary and the hints name them. Null when not given (MainViewModel.Interlocutor.cs).
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? InterlocutorName { get; set; }
+
+    /// <summary>
     /// «Расшифровать запись»: the audio or video file this meeting was made from (MainViewModel.Import.cs);
     /// null for meetings recorded in Replio, so older files stay as they were.
     /// </summary>

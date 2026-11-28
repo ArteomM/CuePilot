@@ -78,7 +78,7 @@ public partial class ConversationAssistService
             "You are a live meeting copilot. Suggest what the user should say right now.");
         string fullPrompt =
             $"Session title: {session.Title}\n" +
-            $"User is speaker \"{settings.MicParticipantName}\" (MIC), the other side is \"{settings.SystemParticipantName}\" (SYSTEM).\n" +
+            $"User is speaker \"{settings.MicParticipantName}\" (MIC), the other side is \"{(string.IsNullOrWhiteSpace(session.InterlocutorName) ? settings.SystemParticipantName : session.InterlocutorName)}\" (SYSTEM).\n" +
             $"Transcript context (latest lines last):\n{transcriptContext}\n\n" +
             TopicHintContext.PromptBlock(options.TopicContext) +
             $"Visual context:\n{visualContext}\n\n" +

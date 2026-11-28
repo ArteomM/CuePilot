@@ -326,6 +326,7 @@ public partial class MainViewModel : ObservableObject
         InitializePrompter();
         InitializeAddons();
         InitializeRecordingImport();
+        InitializeAutoImport();
         RefreshSessionList();
         _ = ResumeInterruptedImportsAsync();
         CleanupVisualContextInBackground();
@@ -1190,8 +1191,10 @@ public partial class MainViewModel : ObservableObject
 
             // The comment typed for the meeting being left goes to it before the box shows the next one.
             SaveSessionComment();
+            SaveSessionInterlocutor();
             _selectedSession = value;
             LoadSessionComment(value);
+            LoadSessionInterlocutor(value);
             SelectedSessionTranscript = value == null
                 ? []
                 : new ObservableCollection<SessionTranscriptItem>(value.Transcript);
@@ -1535,8 +1538,10 @@ public partial class MainViewModel : ObservableObject
         FlushTopicGlossary();
         ShutdownPrompter();
         FlushSessionComments();
+        SaveSessionInterlocutor();
         _captureOrchestrator.Kill();
         _visualContextCapture.Stop();
+        _recordingWatcher?.Dispose();
         _sessionLifecycleService.Dispose();
         L.PropertyChanged -= OnLocalizationChanged;
         _logSink.Dispose();
@@ -2855,6 +2860,13 @@ public partial class MainViewModel : ObservableObject
 
     private string ResolveSpeakerName(TranscriptSource source)
     {
+        // A call with one person whose name was given: their lines carry it (MainViewModel.Interlocutor.cs).
+        if (source != TranscriptSource.Mic &&
+            _sessionLifecycleService.GetById(_currentSessionId)?.InterlocutorName is { Length: > 0 } interlocutor)
+        {
+            return interlocutor;
+        }
+
         string configured = source == TranscriptSource.Mic
             ? _settings.MicParticipantName
             : _settings.SystemParticipantName;

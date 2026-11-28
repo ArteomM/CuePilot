@@ -1233,4 +1233,24 @@
   <data name="ImportBadgeFailed" xml:space="preserve"><value>Not transcribed</value></data>
   <data name="ImportDropHint" xml:space="preserve"><value>Drop recordings here: each becomes a meeting</value></data>
   <data name="LimitTipRecords" xml:space="preserve"><value>Recordings without hints (files, call recordings) count at half: that is about {0} of recordings.</value></data>
+  <data name="AutoImportTitle" xml:space="preserve"><value>Recordings from a dictaphone and a folder</value></data>
+  <data name="AutoImportHint" xml:space="preserve"><value>Recordings made without Replio become meetings by themselves: transcript, summary and name, without hints (a recording uses half of the plan's time).</value></data>
+  <data name="AutoImportFolderLabel" xml:space="preserve"><value>Folder with recordings</value></data>
+  <data name="AutoImportFolderHint" xml:space="preserve"><value>New audio and video files in this folder become meetings once they are copied in full. Files already there are left as they are: add them with «Transcribe a recording».</value></data>
+  <data name="AutoImportNoFolder" xml:space="preserve"><value>Not chosen</value></data>
+  <data name="AutoImportChoose" xml:space="preserve"><value>Choose a folder</value></data>
+  <data name="AutoImportStop" xml:space="preserve"><value>Stop watching</value></data>
+  <data name="AutoImportPickTitle" xml:space="preserve"><value>Folder where new recordings appear</value></data>
+  <data name="AutoImportFolderSet" xml:space="preserve"><value>Replio watches the folder: new recordings there will become meetings.</value></data>
+  <data name="AutoImportFolderOne" xml:space="preserve"><value>A new recording from the folder is being transcribed.</value></data>
+  <data name="AutoImportFolderMany" xml:space="preserve"><value>New recordings from the folder: {0}. They are transcribed one by one.</value></data>
+  <data name="AutoImportOfferDrive" xml:space="preserve"><value>Offer to transcribe recordings when a dictaphone or flash drive is connected</value></data>
+  <data name="AutoImportDriveTitle" xml:space="preserve"><value>Recordings on the connected drive</value></data>
+  <data name="AutoImportDriveMessage" xml:space="preserve"><value>«{0}» has new recordings: {1}. Transcribe them as meetings?</value></data>
+  <data name="AutoImportDriveNote" xml:space="preserve"><value>They are copied to this computer first, then the drive can be disconnected. Declined recordings are not offered again.</value></data>
+  <data name="AutoImportDriveCopying" xml:space="preserve"><value>Copying recordings from the dictaphone…</value></data>
+  <data name="AutoImportDriveCopyFailed" xml:space="preserve"><value>The recordings could not be copied from the drive. Check that it is still connected and try «Transcribe a recording».</value></data>
+  <data name="InterlocutorLabel" xml:space="preserve"><value>Other side</value></data>
+  <data name="InterlocutorPlaceholder" xml:space="preserve"><value>Name, if it is one person</value></data>
+  <data name="TipInterlocutor" xml:space="preserve"><value>In a call with one person: their lines in the transcript, the summary and the hints get this name instead of «Other». An earlier summary is updated with «Rewrite summary».</value></data>
 </root>

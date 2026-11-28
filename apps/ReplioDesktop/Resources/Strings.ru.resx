@@ -1233,4 +1233,24 @@
   <data name="ImportBadgeFailed" xml:space="preserve"><value>Не расшифрована</value></data>
   <data name="ImportDropHint" xml:space="preserve"><value>Отпустите записи: каждая станет встречей</value></data>
   <data name="LimitTipRecords" xml:space="preserve"><value>Записи без подсказок (файлы, записи звонков) считаются за половину: это около {0} записей.</value></data>
+  <data name="AutoImportTitle" xml:space="preserve"><value>Записи с диктофона и из папки</value></data>
+  <data name="AutoImportHint" xml:space="preserve"><value>Записи, сделанные без Replio, сами становятся встречами: расшифровка, итоги и название, без подсказок (час записи тратит полчаса тарифа).</value></data>
+  <data name="AutoImportFolderLabel" xml:space="preserve"><value>Папка с записями</value></data>
+  <data name="AutoImportFolderHint" xml:space="preserve"><value>Новые аудио и видео в этой папке станут встречами, когда файл скопируется целиком. Записи, которые уже лежат в папке, Replio не трогает: их можно добавить кнопкой «Расшифровать запись».</value></data>
+  <data name="AutoImportNoFolder" xml:space="preserve"><value>Не выбрана</value></data>
+  <data name="AutoImportChoose" xml:space="preserve"><value>Выбрать папку</value></data>
+  <data name="AutoImportStop" xml:space="preserve"><value>Не следить</value></data>
+  <data name="AutoImportPickTitle" xml:space="preserve"><value>Папка, куда попадают новые записи</value></data>
+  <data name="AutoImportFolderSet" xml:space="preserve"><value>Replio следит за папкой: новые записи в ней станут встречами.</value></data>
+  <data name="AutoImportFolderOne" xml:space="preserve"><value>Новая запись из папки расшифровывается.</value></data>
+  <data name="AutoImportFolderMany" xml:space="preserve"><value>Новых записей из папки: {0}. Расшифровываю по очереди.</value></data>
+  <data name="AutoImportOfferDrive" xml:space="preserve"><value>Предлагать расшифровать записи, когда подключён диктофон или флешка</value></data>
+  <data name="AutoImportDriveTitle" xml:space="preserve"><value>Записи на подключённом диктофоне</value></data>
+  <data name="AutoImportDriveMessage" xml:space="preserve"><value>На «{0}» новых записей: {1}. Расшифровать их как встречи?</value></data>
+  <data name="AutoImportDriveNote" xml:space="preserve"><value>Сначала они скопируются на компьютер, потом диктофон можно отключить. Если отказаться, эти записи больше не будут предлагаться.</value></data>
+  <data name="AutoImportDriveCopying" xml:space="preserve"><value>Копирую записи с диктофона…</value></data>
+  <data name="AutoImportDriveCopyFailed" xml:space="preserve"><value>Не получилось скопировать записи с диктофона. Проверьте, что он подключён, и добавьте записи кнопкой «Расшифровать запись».</value></data>
+  <data name="InterlocutorLabel" xml:space="preserve"><value>Собеседник</value></data>
+  <data name="InterlocutorPlaceholder" xml:space="preserve"><value>Имя, если собеседник один</value></data>
+  <data name="TipInterlocutor" xml:space="preserve"><value>В звонке с одним человеком: фразы собеседника в расшифровке, итоги и подсказки получат это имя вместо «Собеседник». Итоги, составленные раньше, обновятся кнопкой «Обновить итоги».</value></data>
 </root>

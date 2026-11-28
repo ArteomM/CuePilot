@@ -1843,9 +1843,8 @@
 
                 <!-- «Комментарий» under the title: any length, the box grows with the text (no inner scroll) and pushes the
                      tabs down; saved by itself (MainViewModel.SessionComment.cs). -->
+                <StackPanel Grid.Row="2" Margin="0,12,0,0">
                 <TextBox x:Name="SessionCommentTextBox"
-                         Grid.Row="2"
-                         Margin="0,12,0,0"
                          MinHeight="40"
                          Padding="10,9"
                          FontSize="14.5"
@@ -1859,6 +1858,20 @@
                          Watermark="{Binding L[SessionCommentPlaceholder]}"
                          ToolTip.Tip="{Binding L[TipSessionComment]}"
                          Text="{Binding SessionComment}" />
+                <!-- «Собеседник» of a call with one person: their lines, the summary and the hints use the name (MainViewModel.Interlocutor.cs). -->
+                <StackPanel Margin="2,8,0,0" Orientation="Horizontal" IsVisible="{Binding ShowSessionInterlocutor}">
+                    <TextBlock VerticalAlignment="Center" FontSize="13.5" Foreground="{DynamicResource EchoMutedBrush}" Text="{Binding L[InterlocutorLabel]}" />
+                    <TextBox Margin="10,0,0,0"
+                             Width="280"
+                             Height="32"
+                             Padding="8,5"
+                             FontSize="14"
+                             VerticalContentAlignment="Center"
+                             Watermark="{Binding L[InterlocutorPlaceholder]}"
+                             ToolTip.Tip="{Binding L[TipInterlocutor]}"
+                             Text="{Binding SessionInterlocutorName}" />
+                </StackPanel>
+                </StackPanel>
 
                 <TabControl x:Name="SessionTabs"
                             Grid.Row="3"
@@ -2258,6 +2271,22 @@
                                                  Watermark="{Binding L[SettingsSttGlossaryExample]}"
                                                  Text="{Binding SttGlossary}" />
                                     </StackPanel>
+                                </StackPanel>
+                            </Border>
+                            <!-- Автоимпорт (MainViewModel.AutoImport.cs): a folder with new recordings, a dictaphone or flash drive. -->
+                            <Border Classes="settingsCard" IsVisible="{Binding IsAutoImportSupported}">
+                                <StackPanel>
+                                    <TextBlock Classes="settingsCardTitle" Text="{Binding L[AutoImportTitle]}" />
+                                    <TextBlock Margin="0,-4,0,6" Classes="settingsHint" Text="{Binding L[AutoImportHint]}" />
+                                    <TextBlock Margin="0,8,0,0" FontWeight="SemiBold" Foreground="{DynamicResource EchoTextBrush}" Text="{Binding L[AutoImportFolderLabel]}" />
+                                    <TextBlock Classes="settingsHint" Margin="0,2,0,0" Text="{Binding L[AutoImportFolderHint]}" />
+                                    <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{DynamicResource EchoSoftTextBrush}" Text="{Binding RecordingsWatchFolderText}" />
+                                    <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
+                                        <Button Height="34" Padding="14,0" Command="{Binding ChooseRecordingsFolderCommand}" Content="{Binding L[AutoImportChoose]}" />
+                                        <Button Height="34" Margin="8,0,0,0" Padding="14,0" Command="{Binding StopWatchingRecordingsFolderCommand}"
+                                                IsVisible="{Binding HasRecordingsWatchFolder}" Content="{Binding L[AutoImportStop]}" />
+                                    </StackPanel>
+                                    <CheckBox Margin="0,14,0,0" IsChecked="{Binding OfferDictaphoneRecordings, Mode=TwoWay}" Content="{Binding L[AutoImportOfferDrive]}" />
                                 </StackPanel>
                             </Border>
                         </StackPanel>
