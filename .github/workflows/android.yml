@@ -1,0 +1,226 @@
+name: Replio for Android
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "apps/Replio.Android/**"
+      - "apps/ReplioDesktop/Models/**"
+      - "apps/ReplioDesktop/Services/**"
+      - "apps/ReplioDesktop/ViewModels/**"
+      - "apps/ReplioDesktop/Resources/**"
+      - "apps/ReplioDesktop/Views/Controls/MarkdownBlocks.cs"
+      - "apps/Replio.Avalonia/Themes/**"
+      - "apps/Replio.Avalonia/Views/Controls/**"
+      - ".github/workflows/android.yml"
+
+permissions:
+  contents: write
+
+# A newer push replaces a build still running, so «android-latest» always gets the newest APK.
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      # «true» when the APK is signed with the key the phones already have (a secret key, or the cached debug key).
+      known_key: ${{ steps.signing.outputs.known_key }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      # The runner's default SDK is newer and refuses net8.0-android; global.json next to the project keeps the
+      # .NET 8 SDK for every dotnet command run from that folder.
+      - name: Install the .NET Android workload
+        working-directory: apps/Replio.Android
+        run: |
+          dotnet --version
+          dotnet workload install android
+      - name: Android platform 34 and build tools
+        run: |
+          SDKMANAGER="$(ls "$ANDROID_SDK_ROOT"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)"
+          yes | "$SDKMANAGER" --sdk_root="$ANDROID_SDK_ROOT" "platforms;android-34" "build-tools;34.0.0" "platform-tools" > /dev/null
+          ls "$ANDROID_SDK_ROOT/platforms" "$ANDROID_SDK_ROOT/build-tools"
+      # whisper.cpp for local speech recognition; rebuilt only when native/ changes.
+      - name: Keep the whisper.cpp libraries between builds
+        id: whisper-cache
+        uses: actions/cache@v4
+        with:
+          path: apps/Replio.Android/native/out
+          key: replio-android-whisper-${{ hashFiles('apps/Replio.Android/native/*') }}
+      - name: Build whisper.cpp for the phone
+        if: steps.whisper-cache.outputs.cache-hit != 'true'
+        run: bash apps/Replio.Android/native/build-android.sh
+      # Without a signing key in the secrets the APK is signed with the .NET debug key; it is cached so that
+      # every build has the same key and installs over the previous one (the phone keeps its data).
+      # A cache belongs to its branch: a new branch finds none and .NET makes a NEW debug key, whose APK Android
+      # refuses to install over the one on the phone (2026-11-27). Such a build is never published.
+      - name: Keep the debug signing key between builds
+        id: keystore-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/Xamarin/Mono for Android/debug.keystore
+          key: replio-android-debug-keystore
+      - name: Signing key from the secrets
+        id: signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          CACHED_KEY: ${{ steps.keystore-cache.outputs.cache-hit }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/replio.keystore"
+            echo "SIGNING_ARGS=-p:AndroidKeyStore=true -p:AndroidSigningKeyStore=$RUNNER_TEMP/replio.keystore -p:AndroidSigningKeyAlias=replio -p:AndroidSigningStorePass=env:ANDROID_KEYSTORE_PASSWORD -p:AndroidSigningKeyPass=env:ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "known_key=true" >> "$GITHUB_OUTPUT"
+          elif [ "$CACHED_KEY" = "true" ]; then
+            echo "known_key=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "known_key=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::No signing key on this branch: the APK gets a new key, will not install over Replio on a phone and is not published"
+          fi
+      - name: Build the APK
+        shell: bash -e -o pipefail {0}
+        working-directory: apps/Replio.Android
+        env:
+          AVALONIA_TELEMETRY_OPTOUT: "1"
+          DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          VERSION="$(sed -n 's:.*<ApplicationDisplayVersion>\(.*\)</ApplicationDisplayVersion>.*:\1:p' Replio.Android.csproj)"
+          OUT="$GITHUB_WORKSPACE/dist"
+          # Missing Android platform or build tools are installed by the SDK itself.
+          dotnet build Replio.Android.csproj -t:InstallAndroidDependencies -f net8.0-android \
+            -p:AndroidSdkDirectory="$ANDROID_SDK_ROOT" -p:AcceptAndroidSDKLicenses=True --nologo 2>&1 | tee "$OUT-deps.log"
+          dotnet publish Replio.Android.csproj -c Release -f net8.0-android \
+            -p:AndroidSdkDirectory="$ANDROID_SDK_ROOT" $SIGNING_ARGS -o "$OUT/android-build" --nologo 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
+          mkdir -p "$OUT/android"
+          cp "$OUT"/android-build/*-Signed.apk "$OUT/android/Replio-$VERSION-android.apk"
+          ls -la "$OUT/android"
+          # The signing certificate, to compare builds: a different one means the APK will not install over the old.
+          "$ANDROID_SDK_ROOT/build-tools/34.0.0/apksigner" verify --print-certs "$OUT/android/Replio-$VERSION-android.apk" | grep -i "SHA-256" || true
+      # A second APK only for the emulator check: x86_64 (the phone APK runs there through a slow translation layer
+      # that draws a black screen) with demo data and pages opened by an intent extra for the screenshots.
+      - name: Build the emulator APK
+        shell: bash -e -o pipefail {0}
+        working-directory: apps/Replio.Android
+        env:
+          AVALONIA_TELEMETRY_OPTOUT: "1"
+          DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+        run: |
+          OUT="$GITHUB_WORKSPACE/dist"
+          dotnet publish Replio.Android.csproj -c Release -f net8.0-android -p:RuntimeIdentifiers=android-x64 -p:ReplioDemo=true \
+            -p:AndroidSdkDirectory="$ANDROID_SDK_ROOT" -o "$OUT/emulator-build" --nologo 2>&1 | tee "$GITHUB_WORKSPACE/build-emulator.log"
+          mkdir -p "$OUT/emulator"
+          cp "$OUT"/emulator-build/*-Signed.apk "$OUT/emulator/Replio-emulator.apk"
+      - name: Show build errors
+        if: failure()
+        run: grep -hE "error|fatal" build.log build-emulator.log dist-deps.log 2>/dev/null | sort -u | tail -40 | sed 's/^/::error::/' || tail -40 build.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Replio-android
+          path: dist/android/*.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Replio-android-emulator
+          path: dist/emulator/*.apk
+
+  smoke:
+    # Starts the APK on an Android emulator (ARM code runs through the emulator's translation) and fails when
+    # Replio does not survive the start; the log holds its logcat lines and a small screenshot.
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Replio-android-emulator
+          path: dist
+      - name: ImageMagick for the screenshots
+        run: sudo apt-get install -y --no-install-recommends imagemagick > /dev/null
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash apps/Replio.Android/ci/smoke-test.sh dist/Replio-emulator.apk
+      # Each screen as one log line «SHOT name base64-jpeg», at the end of the log, for the review of the layout.
+      - name: Screens
+        if: always()
+        run: |
+          for f in shots/*.png; do
+            [ -s "$f" ] || continue
+            name="$(basename "$f" .png)"
+            convert "$f" -resize '480x>' -quality 70 "shots/$name.jpg"
+            echo "SHOT $name $(base64 -w 0 "shots/$name.jpg")"
+          done
+
+  speech:
+    # The phone's whisper.cpp layer on the computer with real models: Russian speech (espeak-ng) recognized with the
+    # full and the short encoder window of live recording, so the log shows text and time of both.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: espeak-ng and ffmpeg
+        run: sudo apt-get install -y --no-install-recommends espeak-ng ffmpeg > /dev/null
+      - name: Keep the speech models between builds
+        uses: actions/cache@v4
+        with:
+          path: ~/whisper-models
+          key: replio-whisper-models-base-small-q8
+      - name: Speech models
+        run: |
+          mkdir -p ~/whisper-models
+          for m in base-q8_0 small-q8_0; do
+            [ -s ~/whisper-models/ggml-$m.bin ] || curl -sSfL -o ~/whisper-models/ggml-$m.bin "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-$m.bin"
+          done
+      - name: Build the test program
+        run: |
+          git clone -q --depth 1 --branch v1.7.4 https://github.com/ggml-org/whisper.cpp.git "$RUNNER_TEMP/whisper"
+          cmake -S apps/Replio.Android/native -B "$RUNNER_TEMP/host" -DWHISPER_DIR="$RUNNER_TEMP/whisper" -DCPW_BUILD_TEST=ON -DCMAKE_BUILD_TYPE=Release > /dev/null
+          cmake --build "$RUNNER_TEMP/host" -j "$(nproc)" --target cpw_test > /dev/null
+      - name: Recognize Russian speech
+        run: |
+          espeak-ng -v ru -s 140 -w speech.wav "Добрый день. Давайте обсудим сроки поставки оборудования и стоимость проекта на следующий квартал."
+          ffmpeg -loglevel error -y -i speech.wav -ar 16000 -ac 1 -c:a pcm_s16le speech16.wav
+          for m in base-q8_0 small-q8_0; do
+            for window in 0 auto; do
+              echo "== $m, window $window"
+              "$RUNNER_TEMP/host/cpw_test" ~/whisper-models/ggml-$m.bin speech16.wav ru $window
+            done
+          done
+
+  release:
+    # The latest APK on the «android-latest» release page, only after it started on the emulator without a crash.
+    # Only an APK signed with the key the phones have. The UX-audit branch never publishes: its debug key is not
+    # the phones' one, so its work reaches android-latest through the Android branch.
+    needs: [build, smoke]
+    if: needs.build.outputs.known_key == 'true' && github.ref_name != 'claude/project-thread-uxbmbt'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Replio-android
+          path: dist
+      - name: Publish android-latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete android-latest --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
+          gh release create android-latest dist/*.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Replio для Android (последняя сборка)" --prerelease \
+            --notes "APK для телефонов на Android 8 и новее. Скачайте файл на телефон и откройте его; Android попросит разрешить установку из этого источника."
