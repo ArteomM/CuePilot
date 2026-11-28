@@ -103,6 +103,8 @@ jobs:
           mkdir -p "$OUT/android"
           cp "$OUT"/android-build/*-Signed.apk "$OUT/android/Replio-$VERSION-android.apk"
           ls -la "$OUT/android"
+          # Native libraries in the APK (whisper.cpp, sherpa-onnx and onnxruntime for «Кто говорит»).
+          unzip -l "$OUT/android/Replio-$VERSION-android.apk" | grep -E "\.so$|voice-segmentation" || true
           # The signing certificate, to compare builds: a different one means the APK will not install over the old.
           "$ANDROID_SDK_ROOT/build-tools/34.0.0/apksigner" verify --print-certs "$OUT/android/Replio-$VERSION-android.apk" | grep -i "SHA-256" || true
       # A second APK only for the emulator check: x86_64 (the phone APK runs there through a slow translation layer

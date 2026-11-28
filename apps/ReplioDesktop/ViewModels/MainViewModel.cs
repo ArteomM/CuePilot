@@ -327,6 +327,7 @@ public partial class MainViewModel : ObservableObject
         InitializeMarks();
         InitializeSummaryVariants();
         InitializeMeetingAudio();
+        InitializeVoices();
         InitializeSettingsLayout();
         InitializePrompter();
         InitializeAddons();
@@ -368,6 +369,11 @@ public partial class MainViewModel : ObservableObject
         get => _selectedSessionTranscript;
         private set
         {
+            // Who speaks above each turn (MainViewModel.Voices.cs).
+            if (value != null)
+            {
+                DecorateSpeakers(value);
+            }
             _selectedSessionTranscript = value;
             OnPropertyChanged();
         }
@@ -1726,7 +1732,7 @@ public partial class MainViewModel : ObservableObject
                 SilenceThreshold = _settings.SttSilenceThreshold,
                 MaxSttLagSeconds = _settings.SttMaxLagSeconds,
                 KeepChunks = _settings.KeepAudioChunks,
-                AudioOutBase = MeetingAudioBaseFor(session.Id),
+                AudioOutBase = RecordingAudioBaseFor(session.Id),
                 UseApiStt = useApiStt,
                 SttApiUrl = sttApiUrl,
                 SttApiModel = sttApiModel,
@@ -1944,7 +1950,8 @@ public partial class MainViewModel : ObservableObject
             Text = transcript.Text,
             FormattedText = transcript.FormattedText,
             SummaryReadyText = TranscriptTextPipeline.BuildSummaryReadyText(speakerName, transcript.Text),
-            AudioAt = transcript.AudioAt
+            AudioAt = transcript.AudioAt,
+            AudioLength = transcript.AudioLength
         };
 
         if (_sessionLifecycleService.AddTranscriptLine(_currentSessionId, item) == null)
@@ -1955,7 +1962,7 @@ public partial class MainViewModel : ObservableObject
         // Append to the visible list only: no history reload, no list rebuild per line.
         if (SelectedSession?.Id == _currentSessionId)
         {
-            SelectedSessionTranscript.Add(item);
+            AddLineToTranscriptView(item);
             if (SelectedSessionTab == "Usage")
             {
                 UpdateUsageText(SelectedSession);

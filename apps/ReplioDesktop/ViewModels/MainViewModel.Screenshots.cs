@@ -162,7 +162,7 @@ public partial class MainViewModel
 
         if (SelectedSession?.Id == sessionId)
         {
-            SelectedSessionTranscript.Add(line);
+            AddLineToTranscriptView(line);
             shot.Caption = SessionScreenshots.Label(shot, english, withTitle: false);
             SelectedSessionScreenshots.Add(shot);
             HasSelectedSessionScreenshots = true;

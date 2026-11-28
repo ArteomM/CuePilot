@@ -201,6 +201,78 @@ public sealed class SessionLifecycleService : IDisposable
         }
     }
 
+    /// <summary>
+    /// «Кто говорит» found the voices: the transcript with the lines given to them (some split where the voice changed)
+    /// replaces the old one, unless lines were added meanwhile (then false and nothing changes).
+    /// </summary>
+    public bool SetVoices(string sessionId, int expectedLines, IReadOnlyList<SessionTranscriptItem> lines, List<SessionVoice> voices, string track)
+    {
+        lock (_sync)
+        {
+            SessionSummary? session = Find(sessionId);
+            if (session == null || session.Transcript.Count != expectedLines)
+            {
+                return false;
+            }
+
+            session.Transcript = [.. lines];
+            session.Usage.TranscriptItemsCount = lines.Count;
+            session.Voices = voices;
+            session.VoicesTrack = track;
+            MarkDirty(sessionId);
+        }
+
+        Flush();
+        return true;
+    }
+
+    /// <summary>The search found nobody or failed: remembered, so it is not started again by itself.</summary>
+    public void SetNoVoices(string sessionId)
+    {
+        Mutate(sessionId, session => session.Voices ??= []);
+    }
+
+    /// <summary>
+    /// A speaker gets a name in this meeting: every line of <paramref name="source"/> said under <paramref name="from"/>
+    /// (and the voice of that number, if any) now carries <paramref name="to"/>. False when nothing matched.
+    /// </summary>
+    public bool RenameSpeaker(string sessionId, SessionSource source, string from, int? voice, string to)
+    {
+        bool changed = false;
+        lock (_sync)
+        {
+            SessionSummary? session = Find(sessionId);
+            if (session == null)
+            {
+                return false;
+            }
+
+            foreach (SessionTranscriptItem line in session.Transcript)
+            {
+                if (line.IsMarker || line.Source != source || line.Voice != voice || line.SpeakerName != from)
+                {
+                    continue;
+                }
+
+                line.SpeakerName = to;
+                line.SummaryReadyText = TranscriptTextPipeline.BuildSummaryReadyText(to, line.Text);
+                changed = true;
+            }
+
+            if (voice != null && session.Voices?.FirstOrDefault(v => v.Number == voice) is { } named)
+            {
+                named.Name = to;
+            }
+
+            if (changed)
+            {
+                MarkDirty(sessionId);
+            }
+        }
+
+        return changed;
+    }
+
     /// <summary>The meeting from a file is ready: its summary (or the note of an empty recording) is in place.</summary>
     public void CompleteImport(string sessionId, string summaryText)
     {

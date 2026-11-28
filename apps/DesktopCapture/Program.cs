@@ -77,6 +77,13 @@ namespace DesktopCapture
                 return;
             }
 
+            if (!string.IsNullOrWhiteSpace(options.SeparateVoicesPath))
+            {
+                // «Кто говорит»: the voices of a kept meeting, on this computer (VoiceCommand.cs).
+                Environment.ExitCode = SeparateVoices(options);
+                return;
+            }
+
             if (options.MicBridge)
             {
                 // «Микрофон Replio для звонков»: the real microphone into VB-CABLE, room tone while the prompter key is held (MicBridge.cs).
@@ -1034,7 +1041,8 @@ namespace DesktopCapture
                     Source = source,
                     WavPath = wavPath,
                     CreatedAtUtc = DateTime.UtcNow,
-                    StartSeconds = startSeconds
+                    StartSeconds = startSeconds,
+                    LengthSeconds = resampled.Length / 16000.0
                 }))
                 {
                     Interlocked.Increment(ref Metrics.DroppedChunks);
@@ -1470,9 +1478,11 @@ namespace DesktopCapture
                     }
 
                     lastTextBySource[job.Source] = transcript;
-                    // «[t=12.3]»: where the chunk starts in the kept sound of the meeting (MeetingAudio.cs).
+                    // «[t=12.3+6.4]»: where the chunk starts in the kept sound of the meeting and how long it is (MeetingAudio.cs);
+                    // «Кто говорит» finds the voice of a line by them.
                     string at = job.StartSeconds >= 0
-                        ? "[t=" + job.StartSeconds.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "] "
+                        ? "[t=" + job.StartSeconds.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) +
+                          "+" + job.LengthSeconds.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "] "
                         : string.Empty;
                     Console.WriteLine("[stt][" + job.Source + "] " + at + transcript.Replace('\r', ' ').Replace('\n', ' '));
                 }
@@ -2219,6 +2229,21 @@ namespace DesktopCapture
                         i++;
                         options.TranscribeFilePath = i < args.Length ? args[i] : null;
                         break;
+                    case "--separate-voices":
+                        i++;
+                        options.SeparateVoicesPath = i < args.Length ? args[i] : null;
+                        break;
+                    case "--voice-models":
+                        i++;
+                        options.VoiceModelsDirectory = i < args.Length ? args[i] : null;
+                        break;
+                    case "--voices":
+                        i++;
+                        if (i < args.Length && int.TryParse(args[i], out int voices))
+                        {
+                            options.VoiceCount = Math.Max(0, Math.Min(12, voices));
+                        }
+                        break;
                     case "--mic-device":
                         i++;
                         options.MicDevice = i < args.Length ? args[i] : null;
@@ -2580,6 +2605,9 @@ namespace DesktopCapture
 
             /// <summary>Start of the chunk in the meeting's kept sound, seconds; -1 when unknown.</summary>
             public double StartSeconds = -1;
+
+            /// <summary>Length of the chunk, seconds.</summary>
+            public double LengthSeconds;
         }
 
         private class SttMetrics
@@ -2646,6 +2674,9 @@ namespace DesktopCapture
 
             /// <summary>Audio or video file to transcribe instead of recording (see FileTranscription.cs).</summary>
             public string TranscribeFilePath;
+            public string SeparateVoicesPath;
+            public string VoiceModelsDirectory;
+            public int VoiceCount;
 
             /// <summary>Sound check: print the levels for this many seconds and exit (see Meter.cs).</summary>
             public int MeterSeconds;

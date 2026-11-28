@@ -484,7 +484,7 @@ public partial class MainViewModel
         };
         if (_sessionLifecycleService.AddTranscriptLine(sessionId, item) != null && SelectedSession?.Id == sessionId)
         {
-            SelectedSessionTranscript.Add(item);
+            AddLineToTranscriptView(item);
         }
     }
 

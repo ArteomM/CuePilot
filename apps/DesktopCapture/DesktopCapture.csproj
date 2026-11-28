@@ -22,6 +22,13 @@
     <!-- The meeting's sound for the player: Ogg Opus, managed code, the same on Windows and macOS (MeetingAudio.cs). -->
     <PackageReference Include="Concentus" Version="2.2.3" />
     <PackageReference Include="Concentus.Oggfile" Version="1.0.7" />
+    <!-- «Кто говорит»: voices of a kept meeting found on the computer (VoiceSeparation.cs); onnxruntime comes with it. -->
+    <PackageReference Include="org.k2fsa.sherpa.onnx" Version="2.0.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- pyannote segmentation 3.0 (MIT, see VoiceModel/README.md), 1.5 MB: ships with the app; the voice model is downloaded. -->
+    <None Include="VoiceModel\voice-segmentation.onnx" Link="voice-segmentation.onnx" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

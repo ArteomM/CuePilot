@@ -1172,13 +1172,16 @@
                             <!-- «Звук встречи»: the player; ▶ by a line's time plays the meeting from there (MainViewModel.Audio.cs). -->
                             <Border Grid.Row="1" Margin="0,8,0,0" Padding="6,4,12,4" CornerRadius="14"
                                     Background="{DynamicResource EchoSurfaceAltBrush}" IsVisible="{Binding HasMeetingAudio}">
-                                <Grid ColumnDefinitions="Auto,*,Auto">
+                                <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto">
                                     <Button Classes="accent" Width="42" Height="42" Padding="0" FontSize="14" CornerRadius="21"
                                             HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
                                             Command="{Binding ToggleAudioCommand}" AutomationProperties.Name="{Binding AudioPlayTip}" Content="{Binding AudioPlayGlyph}" />
                                     <Slider Grid.Column="1" Margin="10,0" VerticalAlignment="Center"
                                             Minimum="0" Maximum="{Binding AudioDuration}" Value="{Binding AudioPosition, Mode=TwoWay}" />
                                     <TextBlock Grid.Column="2" VerticalAlignment="Center" FontSize="13" Foreground="{DynamicResource EchoMutedBrush}" Text="{Binding AudioTimeText}" />
+                                    <!-- «Ищу, кто говорит… 40%» while the voices of this meeting are looked for (MainViewModel.Voices.cs). -->
+                                    <TextBlock Grid.Row="1" Grid.ColumnSpan="3" Margin="8,2,0,4" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource EchoMutedBrush}"
+                                               Text="{Binding VoicesStatus}" IsVisible="{Binding HasVoicesStatus}" />
                                 </Grid>
                             </Border>
                             <ListBox x:Name="TranscriptList"
@@ -1201,6 +1204,15 @@
                                                             Command="{Binding $parent[UserControl].DataContext.PlayFromLineCommand}"
                                                             CommandParameter="{Binding}"
                                                             AutomationProperties.Name="{Binding $parent[UserControl].DataContext.L[TipPlayFromLine]}" />
+                                                    <!-- «Кто говорит»: who speaks, when the speaker changes; a tap names them in the whole meeting. -->
+                                                    <Button Classes="ghost" Padding="6,2" MinHeight="0" Tag="{Binding}" Click="SpeakerHeader_OnClick"
+                                                            IsVisible="{Binding HasSpeakerHeader}"
+                                                            AutomationProperties.Name="{Binding $parent[UserControl].DataContext.L[TipSpeakerHeader]}">
+                                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                                            <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{Binding SpeakerColor}" />
+                                                            <TextBlock VerticalAlignment="Center" FontSize="13.5" FontWeight="SemiBold" Foreground="{Binding SpeakerColor}" Text="{Binding SpeakerHeader}" />
+                                                        </StackPanel>
+                                                    </Button>
                                                     <TextBlock VerticalAlignment="Center" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource EchoMutedBrush}" Text="{Binding Timestamp, StringFormat='{}{0:HH:mm:ss}'}" />
                                                 </StackPanel>
                                                 <TextBlock FontSize="16" LineHeight="23" TextWrapping="Wrap" Foreground="{DynamicResource EchoTextBrush}" Text="{Binding Text}" />
@@ -1376,6 +1388,9 @@
                                         <TextBlock Classes="section" Text="{Binding L[MeetingAudioTitle]}" />
                                         <TextBlock Classes="hint" Margin="0,0,0,6" Text="{Binding L[MeetingAudioHint]}" />
                                         <ComboBox HorizontalAlignment="Stretch" MinHeight="44" ItemsSource="{Binding MeetingAudioKeepOptions}" SelectedItem="{Binding SelectedMeetingAudioKeep, Mode=TwoWay}" />
+                                        <!-- «Кто говорит» after each meeting (MainViewModel.Voices.cs). -->
+                                        <CheckBox Margin="0,12,0,0" IsChecked="{Binding FindVoicesAutomatically, Mode=TwoWay}" Content="{Binding L[FindVoicesLabel]}" />
+                                        <TextBlock Classes="hint" Text="{Binding L[FindVoicesHint]}" />
                                     </StackPanel>
                                 </Border>
                             </StackPanel>

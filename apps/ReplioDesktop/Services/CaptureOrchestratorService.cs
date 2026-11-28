@@ -21,7 +21,7 @@ public class CaptureOrchestratorService
         RegexOptions.Compiled);
 
     private static readonly Regex SttRegex = new(
-        @"^\[stt\]\[(?<source>system|mic)\]\s*(?:\[t=(?<at>[0-9.]+)\]\s*)?(?<text>.*)$",
+        @"^\[stt\]\[(?<source>system|mic)\]\s*(?:\[t=(?<at>[0-9.]+)(?:\+(?<len>[0-9.]+))?\]\s*)?(?<text>.*)$",
         RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
     public event EventHandler<string>? LogLine;
@@ -317,7 +317,8 @@ public class CaptureOrchestratorService
                         FormattedText = formatted,
                         SummaryReadyText = TranscriptTextPipeline.BuildSummaryReadyText(sourceSpeaker, cleanedText),
                         Timestamp = DateTime.Now,
-                        AudioAt = sttMatch.Groups["at"].Success ? ParseDouble(sttMatch.Groups["at"].Value) : null
+                        AudioAt = sttMatch.Groups["at"].Success ? ParseDouble(sttMatch.Groups["at"].Value) : null,
+                        AudioLength = sttMatch.Groups["len"].Success ? ParseDouble(sttMatch.Groups["len"].Value) : null
                     });
             }
         }
@@ -470,6 +471,9 @@ public class TranscriptLine
 
     /// <summary>Where the line starts in the meeting's kept sound, seconds; null when unknown.</summary>
     public double? AudioAt { get; set; }
+
+    /// <summary>Length of the line's sound, seconds (with <see cref="AudioAt"/>; «Кто говорит» finds its voice by them).</summary>
+    public double? AudioLength { get; set; }
 }
 
 public enum TranscriptSource

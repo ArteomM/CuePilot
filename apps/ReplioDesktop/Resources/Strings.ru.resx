@@ -1313,4 +1313,30 @@
   <data name="TipPlayFromLine" xml:space="preserve"><value>Слушать с этого места</value></data>
   <data name="AudioNotKept" xml:space="preserve"><value>У этой встречи нет звука: он сохраняется у встреч, записанных после обновления.</value></data>
   <data name="AudioNoOutput" xml:space="preserve"><value>Звук не включился: проверьте, что у устройства есть динамик или наушники.</value></data>
+  <data name="VoiceParticipant" xml:space="preserve"><value>Участник {0}</value></data>
+  <data name="VoiceMe" xml:space="preserve"><value>Я</value></data>
+  <data name="VoiceOther" xml:space="preserve"><value>Собеседник</value></data>
+  <data name="VoicesQueued" xml:space="preserve"><value>Кто говорит: ждёт очереди</value></data>
+  <data name="VoicesDownloading" xml:space="preserve"><value>Скачиваю модель голосов (один раз)… {0}%</value></data>
+  <data name="VoicesRunning" xml:space="preserve"><value>Ищу, кто говорит… {0}%</value></data>
+  <data name="VoicesFoundFeedback" xml:space="preserve"><value>Голосов в записи: {0}. Нажмите на имя над репликой, чтобы сказать, кто это.</value></data>
+  <data name="VoicesOneFeedback" xml:space="preserve"><value>В записи слышен один голос: подписи остались как были.</value></data>
+  <data name="VoicesFailed" xml:space="preserve"><value>Не получилось различить голоса: {0}</value></data>
+  <data name="VoiceRenameTitle" xml:space="preserve"><value>Кто это — «{0}»?</value></data>
+  <data name="VoiceRenamePlaceholder" xml:space="preserve"><value>Имя, например Анна</value></data>
+  <data name="VoiceRenameSave" xml:space="preserve"><value>Сохранить</value></data>
+  <data name="VoiceRenamedHint" xml:space="preserve"><value>Имя стоит во всей встрече. Чтобы оно появилось и в итогах, нажмите «Обновить итоги».</value></data>
+  <data name="TipSpeakerHeader" xml:space="preserve"><value>Сказать, кто это: имя заменит подпись во всей встрече</value></data>
+  <data name="VoicesButton" xml:space="preserve"><value>Кто говорит</value></data>
+  <data name="TipVoicesButton" xml:space="preserve"><value>Различить голоса встречи: делается на этом устройстве, звук никуда не отправляется</value></data>
+  <data name="VoicesAuto" xml:space="preserve"><value>Найти голоса</value></data>
+  <data name="VoicesCount2" xml:space="preserve"><value>Говорили двое</value></data>
+  <data name="VoicesCount3" xml:space="preserve"><value>Говорили трое</value></data>
+  <data name="VoicesCount4" xml:space="preserve"><value>Говорили четверо</value></data>
+  <data name="VoicesCount5" xml:space="preserve"><value>Говорили пятеро</value></data>
+  <data name="VoicesCount6" xml:space="preserve"><value>Говорили шестеро</value></data>
+  <data name="FindVoicesLabel" xml:space="preserve"><value>Узнавать, кто говорит, после встречи</value></data>
+  <data name="FindVoicesHint" xml:space="preserve"><value>Голоса различаются прямо на этом устройстве, звук никуда не отправляется. В первый раз Replio скачает модель голосов (28 МБ).</value></data>
+  <data name="ImportBadgeVoices" xml:space="preserve"><value>Голоса…</value></data>
+  <data name="ImportRecordingVoicesNote" xml:space="preserve"><value>Расшифровка готова. Replio различает голоса (на этом устройстве), потом будут итоги.</value></data>
 </root>

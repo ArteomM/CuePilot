@@ -232,7 +232,7 @@ public class CaptureOrchestratorService
             : null;
     }
 
-    private void EmitTranscript(string text, DateTime timestamp, double? audioAt = null)
+    private void EmitTranscript(string text, DateTime timestamp, double? audioAt = null, double? audioLength = null)
     {
         string cleanedText = TranscriptTextPipeline.CleanRecognizedText(text);
         if (string.IsNullOrWhiteSpace(cleanedText))
@@ -249,7 +249,8 @@ public class CaptureOrchestratorService
             FormattedText = TranscriptTextPipeline.BuildFormattedLine(TranscriptSource.Mic, cleanedText),
             SummaryReadyText = TranscriptTextPipeline.BuildSummaryReadyText("MIC", cleanedText),
             Timestamp = timestamp,
-            AudioAt = audioAt
+            AudioAt = audioAt,
+            AudioLength = audioAt == null ? null : audioLength
         });
     }
 
@@ -509,7 +510,8 @@ public class CaptureOrchestratorService
                         }
 
                         _previousText = text;
-                        _owner.EmitTranscript(text, chunk.StartedAt, string.IsNullOrWhiteSpace(_options.AudioOutBase) ? null : chunk.AudioAt);
+                        _owner.EmitTranscript(text, chunk.StartedAt, string.IsNullOrWhiteSpace(_options.AudioOutBase) ? null : chunk.AudioAt,
+                            chunk.Samples.Length / (double)SampleRate);
                     }
                     catch (Exception ex) when (!_abort.IsCancellationRequested)
                     {
@@ -656,6 +658,9 @@ public class TranscriptLine
 
     /// <summary>Where the line starts in the meeting's kept sound, seconds; null when unknown.</summary>
     public double? AudioAt { get; set; }
+
+    /// <summary>Length of the line's sound, seconds («Кто говорит» finds its voice by it).</summary>
+    public double? AudioLength { get; set; }
 }
 
 public enum TranscriptSource

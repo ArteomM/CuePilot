@@ -28,6 +28,9 @@ public partial class MainViewModel
     /// <summary>The sound output for the meeting player (MeetingAudioPlayer); null when the platform has none.</summary>
     private partial IPcmOutput? CreatePcmOutput();
 
+    /// <summary>«Кто говорит»: what finds the voices in a kept sound (DesktopCapture on a computer, the app on the phone).</summary>
+    private partial IVoiceSeparator? CreateVoiceSeparator();
+
     /// <summary>Recolors the app-wide palette resources (keys and colors in ThemePalette).</summary>
     private partial void ApplyPlatformPalette(bool dark);
 

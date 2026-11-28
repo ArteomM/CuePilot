@@ -28,6 +28,8 @@ public partial class MainViewModel
 
     private partial IPcmOutput? CreatePcmOutput() => new OpenAlPcmOutput();
 
+    private partial IVoiceSeparator? CreateVoiceSeparator() => new VoiceSeparationProcess(VoiceCaptureDirectory);
+
     private async partial Task<IReadOnlyList<string>> PickFilesAsync(string title, string filterName, string patterns, bool multiple)
     {
         if (MainTopLevel?.StorageProvider is not { } storage)

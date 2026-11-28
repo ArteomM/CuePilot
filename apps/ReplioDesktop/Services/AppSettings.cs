@@ -158,6 +158,9 @@ public class AppSettings
     /// <summary>«Звук встреч»: «30d» (the default), «always» or «never» (MeetingAudioFiles).</summary>
     public string MeetingAudioKeep { get; set; } = "30d";
 
+    /// <summary>«Кто говорит»: look for the voices of a meeting with kept sound after it (MainViewModel.Voices.cs).</summary>
+    public bool FindVoices { get; set; } = true;
+
     /// <summary>An add-on hint closed with «×»: hidden until this time (14 days). Keys: «prompter», «local», «prompter-bar».</summary>
     public Dictionary<string, DateTime> AddonHintSnoozedUntil { get; set; } = [];
 

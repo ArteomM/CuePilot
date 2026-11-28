@@ -1313,4 +1313,30 @@
   <data name="TipPlayFromLine" xml:space="preserve"><value>Listen from here</value></data>
   <data name="AudioNotKept" xml:space="preserve"><value>This meeting has no sound: it is kept for meetings recorded after the update.</value></data>
   <data name="AudioNoOutput" xml:space="preserve"><value>The sound did not start: check that the device has speakers or headphones.</value></data>
+  <data name="VoiceParticipant" xml:space="preserve"><value>Participant {0}</value></data>
+  <data name="VoiceMe" xml:space="preserve"><value>Me</value></data>
+  <data name="VoiceOther" xml:space="preserve"><value>Other side</value></data>
+  <data name="VoicesQueued" xml:space="preserve"><value>Who speaks: waiting for its turn</value></data>
+  <data name="VoicesDownloading" xml:space="preserve"><value>Downloading the voice model (once)… {0}%</value></data>
+  <data name="VoicesRunning" xml:space="preserve"><value>Finding who speaks… {0}%</value></data>
+  <data name="VoicesFoundFeedback" xml:space="preserve"><value>Voices in the recording: {0}. Click a name above a line to say who it is.</value></data>
+  <data name="VoicesOneFeedback" xml:space="preserve"><value>One voice in the recording: the names stay as they were.</value></data>
+  <data name="VoicesFailed" xml:space="preserve"><value>Could not tell the voices apart: {0}</value></data>
+  <data name="VoiceRenameTitle" xml:space="preserve"><value>Who is «{0}»?</value></data>
+  <data name="VoiceRenamePlaceholder" xml:space="preserve"><value>A name, e.g. Anna</value></data>
+  <data name="VoiceRenameSave" xml:space="preserve"><value>Save</value></data>
+  <data name="VoiceRenamedHint" xml:space="preserve"><value>The name is used in the whole meeting. «Update summary» puts it into the summary too.</value></data>
+  <data name="TipSpeakerHeader" xml:space="preserve"><value>Say who this is: the name replaces it in the whole meeting</value></data>
+  <data name="VoicesButton" xml:space="preserve"><value>Who speaks</value></data>
+  <data name="TipVoicesButton" xml:space="preserve"><value>Tell the voices of the meeting apart: done on this device, the sound goes nowhere</value></data>
+  <data name="VoicesAuto" xml:space="preserve"><value>Find the voices</value></data>
+  <data name="VoicesCount2" xml:space="preserve"><value>Two people spoke</value></data>
+  <data name="VoicesCount3" xml:space="preserve"><value>Three people spoke</value></data>
+  <data name="VoicesCount4" xml:space="preserve"><value>Four people spoke</value></data>
+  <data name="VoicesCount5" xml:space="preserve"><value>Five people spoke</value></data>
+  <data name="VoicesCount6" xml:space="preserve"><value>Six people spoke</value></data>
+  <data name="FindVoicesLabel" xml:space="preserve"><value>Find who speaks after a meeting</value></data>
+  <data name="FindVoicesHint" xml:space="preserve"><value>Voices are told apart on this device, the sound is not sent anywhere. The first time Replio downloads the voice model (28 MB).</value></data>
+  <data name="ImportBadgeVoices" xml:space="preserve"><value>Voices…</value></data>
+  <data name="ImportRecordingVoicesNote" xml:space="preserve"><value>The transcript is ready. Replio is finding who speaks (on this device); the summary comes next.</value></data>
 </root>

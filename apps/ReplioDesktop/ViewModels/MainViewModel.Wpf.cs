@@ -30,6 +30,8 @@ public partial class MainViewModel
 
     private partial IPcmOutput? CreatePcmOutput() => new WaveOutPcmOutput();
 
+    private partial IVoiceSeparator? CreateVoiceSeparator() => new VoiceSeparationProcess(VoiceCaptureDirectory);
+
     /// <summary>The meeting player's output on Windows: NAudio's waveOut on the default device, pulling 16 kHz mono.</summary>
     private sealed class WaveOutPcmOutput : IPcmOutput, NAudio.Wave.IWaveProvider
     {

@@ -1918,6 +1918,11 @@
                             <Grid ColumnDefinitions="*,Auto">
                                 <TextBlock Foreground="{Binding PrimaryTextBrush}" FontSize="26" FontWeight="ExtraBold" Text="{Binding L[TabTranscript]}" />
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <!-- «Кто говорит ▾»: find the voices again, or say how many people spoke (MainViewModel.Voices.cs). -->
+                                    <Button Height="34" Margin="0,0,8,0" Padding="14,0" FontSize="14" ToolTip.Tip="{Binding L[TipVoicesButton]}" Click="VoicesButton_OnClick"
+                                            IsEnabled="{Binding CanFindVoices}" IsVisible="{Binding HasMeetingAudio}">
+                                        <TextBlock><Run Text="{Binding L[VoicesButton]}" /><Run Text=" ▾" /></TextBlock>
+                                    </Button>
                                     <Button Height="34" Margin="0,0,8,0" Padding="14,0" FontSize="14" Tag="transcript" ToolTip.Tip="{Binding L[TipExportSave]}" Click="ExportButton_OnClick">
                                         <TextBlock><Run Text="{Binding L[ExportSave]}" /><Run Text=" ▾" /></TextBlock>
                                     </Button>
@@ -1927,13 +1932,16 @@
                             <!-- «Звук встречи»: the player; ▶ next to a line plays the meeting from there (MainViewModel.Audio.cs). -->
                             <Border Grid.Row="1" Margin="0,14,0,0" Padding="8,6,14,6" CornerRadius="12"
                                     Background="{DynamicResource EchoSurfaceAltBrush}" IsVisible="{Binding HasMeetingAudio}">
-                                <Grid ColumnDefinitions="Auto,*,Auto">
+                                <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto">
                                     <Button Classes="accent" Width="36" Height="36" Padding="0" FontSize="13"
                                             HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
                                             Command="{Binding ToggleAudioCommand}" ToolTip.Tip="{Binding AudioPlayTip}" Content="{Binding AudioPlayGlyph}" />
                                     <Slider Grid.Column="1" Margin="14,0" VerticalAlignment="Center"
                                             Minimum="0" Maximum="{Binding AudioDuration}" Value="{Binding AudioPosition, Mode=TwoWay}" />
                                     <TextBlock Grid.Column="2" VerticalAlignment="Center" FontSize="14" Foreground="{DynamicResource EchoMutedBrush}" Text="{Binding AudioTimeText}" />
+                                    <!-- «Ищу, кто говорит… 40%» while the voices of this meeting are looked for. -->
+                                    <TextBlock Grid.Row="1" Grid.ColumnSpan="3" Margin="6,6,0,2" FontSize="13" Foreground="{DynamicResource EchoMutedBrush}"
+                                               Text="{Binding VoicesStatus}" IsVisible="{Binding HasVoicesStatus}" />
                                 </Grid>
                             </Border>
                             <ListBox Grid.Row="2"
@@ -1955,11 +1963,22 @@
                                                             CommandParameter="{Binding}"
                                                             ToolTip.Tip="{Binding $parent[Window].DataContext.L[TipPlayFromLine]}" />
                                                 </Panel>
-                                                <TextBlock Grid.Column="1"
-                                                           Foreground="{Binding $parent[Window].DataContext.PrimaryTextBrush}"
-                                                           FontSize="16"
-                                                           TextWrapping="Wrap"
-                                                           Text="{Binding Text}" />
+                                                <StackPanel Grid.Column="1">
+                                                    <!-- «Кто говорит»: who speaks, above each turn; a click names them in the whole meeting. -->
+                                                    <Button Classes="speakerHeader" Margin="0,6,0,3" Padding="0" HorizontalAlignment="Left" Cursor="Hand"
+                                                            Background="Transparent" BorderThickness="0"
+                                                            Tag="{Binding}" Click="SpeakerHeader_OnClick" IsVisible="{Binding HasSpeakerHeader}"
+                                                            ToolTip.Tip="{Binding $parent[Window].DataContext.L[TipSpeakerHeader]}">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{Binding SpeakerColor}" />
+                                                            <TextBlock Margin="7,0,0,0" FontSize="13" FontWeight="SemiBold" Foreground="{Binding SpeakerColor}" Text="{Binding SpeakerHeader}" />
+                                                        </StackPanel>
+                                                    </Button>
+                                                    <TextBlock Foreground="{Binding $parent[Window].DataContext.PrimaryTextBrush}"
+                                                               FontSize="16"
+                                                               TextWrapping="Wrap"
+                                                               Text="{Binding Text}" />
+                                                </StackPanel>
                                             </Grid>
                                             <Button Classes="screenshotCard"
                                                     Margin="0,2,0,12"
@@ -2348,6 +2367,9 @@
                                     <TextBlock Margin="0,-4,0,8" Classes="settingsHint" Text="{Binding L[MeetingAudioHint]}" />
                                     <ComboBox MinWidth="260" MaxWidth="360" HorizontalAlignment="Left"
                                               ItemsSource="{Binding MeetingAudioKeepOptions}" SelectedItem="{Binding SelectedMeetingAudioKeep, Mode=TwoWay}" />
+                                    <!-- «Кто говорит» after each meeting (MainViewModel.Voices.cs). -->
+                                    <CheckBox Margin="0,14,0,0" IsChecked="{Binding FindVoicesAutomatically, Mode=TwoWay}" Content="{Binding L[FindVoicesLabel]}" />
+                                    <TextBlock Margin="0,4,0,0" Classes="settingsHint" Text="{Binding L[FindVoicesHint]}" />
                                 </StackPanel>
                             </Border>
                         </StackPanel>
@@ -2944,6 +2966,36 @@
         </Grid>
 
         <!-- Audio or video dragged over the window: each file becomes a meeting (MainWindow.Import.cs). -->
+        <!-- «Кто это?»: names a speaker in the whole meeting; opened by a click on a name in «Транскрипт» (MainWindow.Voices.cs). -->
+        <Popup x:Name="SpeakerRenamePopup" Placement="Bottom" VerticalOffset="6" IsLightDismissEnabled="True">
+            <Border Width="340" Padding="18,16" CornerRadius="16" Background="{DynamicResource EchoPopupBrush}"
+                    BorderBrush="{DynamicResource EchoBorderBrush}" BorderThickness="1">
+                <StackPanel>
+                    <TextBlock Foreground="{Binding PrimaryTextBrush}" FontSize="15" FontWeight="Bold" TextWrapping="Wrap" Text="{Binding RenameSpeakerTitle}" />
+                    <TextBox x:Name="SpeakerRenameBox" Margin="0,10,0,0" Height="36" FontSize="15" VerticalContentAlignment="Center"
+                             Watermark="{Binding L[VoiceRenamePlaceholder]}"
+                             Text="{Binding RenameSpeakerName, Mode=TwoWay}" KeyDown="SpeakerRenameBox_OnKeyDown" />
+                    <ItemsControl Margin="0,8,0,0" ItemsSource="{Binding RenameSpeakerSuggestions}" IsVisible="{Binding HasRenameSpeakerSuggestions}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Classes="ghost" Margin="0,4,6,0" Height="28" Padding="10,0" FontSize="13"
+                                        Tag="{Binding}" Content="{Binding}" Click="SpeakerSuggestion_OnClick" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <StackPanel Margin="0,14,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button Height="32" Margin="0,0,8,0" Padding="14,0" Click="SpeakerRenameCancel_OnClick" Content="{Binding L[DialogCancel]}" />
+                        <Button Classes="accent" Height="32" Padding="16,0" Click="SpeakerRenameSave_OnClick" Content="{Binding L[VoiceRenameSave]}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Popup>
+
         <Grid x:Name="RecordingDropOverlay"
               Grid.RowSpan="3"
               Margin="12"

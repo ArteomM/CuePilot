@@ -49,6 +49,8 @@ public partial class MainViewModel
 
     private partial IPcmOutput? CreatePcmOutput() => new Replio.Android.Platform.AndroidPcmOutput();
 
+    private partial IVoiceSeparator? CreateVoiceSeparator() => Replio.Android.Platform.PhoneVoiceSeparator.IsSupported ? new Replio.Android.Platform.PhoneVoiceSeparator() : null;
+
     /// <summary>
     /// «Папка данных» on the phone: a folder in the phone's own storage (a cloud sync app such as FolderSync keeps it
     /// equal to the computer's cloud folder). The data is copied there like on the computer, a folder not named

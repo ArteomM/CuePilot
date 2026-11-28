@@ -65,7 +65,7 @@ public partial class MainViewModel
 
         if (SelectedSession?.Id == sessionId)
         {
-            SelectedSessionTranscript.Add(line);
+            AddLineToTranscriptView(line);
         }
 
         AppendLog($"[mark] Important moment {mark} marked.");

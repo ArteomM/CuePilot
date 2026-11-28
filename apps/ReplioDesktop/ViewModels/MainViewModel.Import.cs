@@ -282,7 +282,7 @@ public partial class MainViewModel
         DateTime startedAt = RecordingTime(path, result.Duration);
         string speaker = L["ImportSpeakerName"];
         List<SessionTranscriptItem> lines = result.Segments
-            .Select(segment => (segment.Start, Raw: segment.Text.Trim(), Clean: TranscriptTextPipeline.CleanRecognizedText(segment.Text)))
+            .Select(segment => (segment.Start, segment.End, Raw: segment.Text.Trim(), Clean: TranscriptTextPipeline.CleanRecognizedText(segment.Text)))
             .Where(line => line.Clean.Length > 0)
             .Select(line => new SessionTranscriptItem
             {
@@ -294,7 +294,8 @@ public partial class MainViewModel
                 Text = line.Clean,
                 FormattedText = "SYSTEM: " + line.Clean,
                 SummaryReadyText = TranscriptTextPipeline.BuildSummaryReadyText(speaker, line.Clean),
-                AudioAt = string.IsNullOrEmpty(request.AudioOutBase) ? null : line.Start.TotalSeconds
+                AudioAt = string.IsNullOrEmpty(request.AudioOutBase) ? null : line.Start.TotalSeconds,
+                AudioLength = string.IsNullOrEmpty(request.AudioOutBase) ? null : Math.Max(0.5, (line.End - line.Start).TotalSeconds)
             })
             .ToList();
         if (!_sessionLifecycleService.FinishImportTranscript(sessionId, startedAt, result.Duration, lines, result.CostRub))
@@ -327,6 +328,34 @@ public partial class MainViewModel
         {
             CompleteEmptyImport(session);
             return;
+        }
+
+        if (_settings.FindVoices && session.Voices == null && CreateVoiceSeparator() != null)
+        {
+            // «Кто говорит» before the summary: then it can tell who said what. A failure only skips it.
+            SetImportProgress(session, L["ImportBadgeVoices"], L["ImportRecordingVoicesNote"]);
+            try
+            {
+                _voicesPending.Add(sessionId);
+                await SeparateVoicesAsync(sessionId, 0, CancellationToken.None);
+            }
+            catch (Exception ex)
+            {
+                AppendLog("[voices] Skipped: " + ex.Message);
+                _sessionLifecycleService.SetNoVoices(sessionId);
+            }
+            finally
+            {
+                _voicesPending.Remove(sessionId);
+                RaiseVoicesState();
+            }
+
+            if (_sessionLifecycleService.GetById(sessionId) is not { } current)
+            {
+                return;
+            }
+
+            session = current;
         }
 
         SetImportProgress(session, L["ImportBadgeSummary"], L["ImportRecordingSummaryNote"]);

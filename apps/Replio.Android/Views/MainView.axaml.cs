@@ -922,8 +922,70 @@ public partial class MainView : UserControl
     }
 
     /// <summary>«⋯» of the text of a meeting: saving it as a file.</summary>
-    private void TranscriptMore_OnClick(object? sender, RoutedEventArgs e) =>
-        ShowActions(MobileText.Get("More"), [(_viewModel.L["ExportSaveToFile"], () => ShowExportFormats(MainViewModel.ExportTranscript), false)]);
+    private void TranscriptMore_OnClick(object? sender, RoutedEventArgs e)
+    {
+        var actions = new List<(string, Action, bool)>
+        {
+            (_viewModel.L["ExportSaveToFile"], () => ShowExportFormats(MainViewModel.ExportTranscript), false)
+        };
+        if (_viewModel.CanFindVoices)
+        {
+            // «Кто говорит»: find the voices again, or say how many people spoke (MainViewModel.Voices.cs).
+            actions.Insert(0, (_viewModel.L["VoicesButton"], ShowVoicesActions, false));
+        }
+
+        ShowActions(MobileText.Get("More"), actions);
+    }
+
+    private void ShowVoicesActions()
+    {
+        var actions = new List<(string, Action, bool)> { (_viewModel.L["VoicesAuto"], () => _viewModel.FindVoicesCommand.Execute(0), false) };
+        for (int count = 2; count <= 6; count++)
+        {
+            int speakers = count;
+            actions.Add((_viewModel.L["VoicesCount" + count], () => _viewModel.FindVoicesCommand.Execute(speakers), false));
+        }
+
+        ShowActions(_viewModel.L["TipVoicesButton"], actions);
+    }
+
+    /// <summary>A tap on a speaker's name: «Кто это?» with the group's names to pick from.</summary>
+    private void SpeakerHeader_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Control { Tag: SessionTranscriptItem line } || !_viewModel.BeginRenameSpeaker(line))
+        {
+            return;
+        }
+
+        var box = new TextBox
+        {
+            Text = _viewModel.RenameSpeakerName,
+            Watermark = _viewModel.L["VoiceRenamePlaceholder"],
+            Margin = new Thickness(0, 12, 0, 0)
+        };
+        var fields = new List<Control> { box };
+        if (_viewModel.HasRenameSpeakerSuggestions)
+        {
+            var chips = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
+            foreach (string name in _viewModel.RenameSpeakerSuggestions)
+            {
+                var chip = new Button { Content = name, Margin = new Thickness(0, 6, 6, 0), Padding = new Thickness(12, 6), MinHeight = 0 };
+                chip.Classes.Add("secondary");
+                chip.Click += (_, _) => box.Text = name;
+                chips.Children.Add(chip);
+            }
+
+            fields.Add(chips);
+        }
+
+        ShowDialog(_viewModel.RenameSpeakerTitle, string.Empty,
+        [
+            (_viewModel.L["DialogCancel"], null, false),
+            (MobileText.Get("Save"), () => _viewModel.ApplyRenameSpeaker(box.Text ?? string.Empty), false)
+        ],
+        fields);
+        FocusAll(box);
+    }
 
     /// <summary>«Сохранить в файл»: Word, PDF, Markdown or text; the place is chosen in the system's own picker.</summary>
     private void ShowExportFormats(string what) =>

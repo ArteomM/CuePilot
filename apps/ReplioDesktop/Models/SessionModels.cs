@@ -79,6 +79,39 @@ public class SessionTranscriptItem
 
     [JsonIgnore]
     public bool HasAudioAt => AudioAt != null;
+
+    /// <summary>How long the line's sound is, seconds; null in lines recorded before 1.1.5.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? AudioLength { get; set; }
+
+    /// <summary>
+    /// «Кто говорит»: the number of the voice that said the line (<see cref="SessionSummary.Voices"/>), found after the
+    /// meeting from its kept sound. Null until then and for the user's own microphone in a call.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Voice { get; set; }
+
+    /// <summary>The name above the line in «Транскрипт» when the speaker changes; empty under the same speaker. Not saved.</summary>
+    [JsonIgnore]
+    public string SpeakerHeader { get; set; } = string.Empty;
+
+    [JsonIgnore]
+    public bool HasSpeakerHeader => SpeakerHeader.Length > 0;
+
+    /// <summary>Colour of the speaker's dot («#RRGGBB»), one per person in the meeting. Not saved.</summary>
+    [JsonIgnore]
+    public string SpeakerColor { get; set; } = "#8A94A6";
+}
+
+/// <summary>A voice «Кто говорит» found in a meeting: its number and the name the user gave it.</summary>
+public class SessionVoice
+{
+    public int Number { get; set; }
+
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Seconds this voice speaks in the meeting.</summary>
+    public double Seconds { get; set; }
 }
 
 /// <summary>A summary of a meeting made by a template of «Ещё итоги» (MeetingPresets.Builtin).</summary>
@@ -314,6 +347,17 @@ public class SessionSummary : ObservableObject
     public List<SessionSummaryVariant>? ExtraSummaries { get; set; }
 
     /// <summary>
+    /// «Кто говорит» (MainViewModel.Voices.cs): the voices found in the meeting's sound, in the order they first speak.
+    /// Null until the search ran; empty when it found nobody or failed.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<SessionVoice>? Voices { get; set; }
+
+    /// <summary>Which kept track the voices were found in: «system» (the other side of a call), «mic» or «file».</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? VoicesTrack { get; set; }
+
+    /// <summary>
     /// «Расшифровать запись»: the audio or video file this meeting was made from (MainViewModel.Import.cs);
     /// null for meetings recorded in Replio, so older files stay as they were.
     /// </summary>
@@ -456,6 +500,11 @@ public class SessionTopic
     public string SttGlossary { get; set; } = string.Empty;
     /// <summary>When the summary format in effect for the topic last changed: older meeting summaries are out of date.</summary>
     public DateTime? SummaryFormatUpdatedAt { get; set; }
+    /// <summary>
+    /// Names given to speakers in this group's meetings, the latest first (at most 30): offered when the next speaker
+    /// is named (MainViewModel.Voices.cs).
+    /// </summary>
+    public List<string> People { get; set; } = [];
 }
 
 public class TopicQuestionEntry

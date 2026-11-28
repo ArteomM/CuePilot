@@ -64,6 +64,8 @@
     <!-- The meeting's sound: Ogg Opus for the recording and the player (MeetingAudio.cs). -->
     <PackageReference Include="Concentus" Version="2.2.3" />
     <PackageReference Include="Concentus.Oggfile" Version="1.0.7" />
+    <!-- «Кто говорит»: the voices of a kept meeting, found on the phone (VoiceSeparation.cs, arm64 and x86_64 libraries). -->
+    <PackageReference Include="org.k2fsa.sherpa.onnx" Version="2.0.3" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
   </ItemGroup>
 
@@ -72,11 +74,13 @@
   <ItemGroup>
     <Compile Include="..\ReplioDesktop\Models\**\*.cs" Link="Shared\Models\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="..\ReplioDesktop\Services\**\*.cs"
-             Exclude="..\ReplioDesktop\Services\HotkeyManager.cs;..\ReplioDesktop\Services\HotkeyGesture.cs;..\ReplioDesktop\Services\ScreenShareProtection.cs;..\ReplioDesktop\Services\VisualContextCaptureService.cs;..\ReplioDesktop\Services\CaptureOrchestratorService.cs;..\ReplioDesktop\Services\EnvironmentDiagnosticsService.cs;..\ReplioDesktop\Services\MediaTranscriptionService.cs;..\ReplioDesktop\Services\SpeechModelCatalog.cs;..\ReplioDesktop\Services\LocalizationService.cs"
+             Exclude="..\ReplioDesktop\Services\HotkeyManager.cs;..\ReplioDesktop\Services\HotkeyGesture.cs;..\ReplioDesktop\Services\ScreenShareProtection.cs;..\ReplioDesktop\Services\VisualContextCaptureService.cs;..\ReplioDesktop\Services\CaptureOrchestratorService.cs;..\ReplioDesktop\Services\EnvironmentDiagnosticsService.cs;..\ReplioDesktop\Services\MediaTranscriptionService.cs;..\ReplioDesktop\Services\SpeechModelCatalog.cs;..\ReplioDesktop\Services\LocalizationService.cs;..\ReplioDesktop\Services\VoiceSeparationProcess.cs"
              Link="Shared\Services\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="..\ReplioDesktop\ViewModels\**\*.cs" Exclude="..\ReplioDesktop\ViewModels\**\*.Wpf.cs"
              Link="Shared\ViewModels\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="..\ReplioDesktop\Views\Controls\MarkdownBlocks.cs" Link="Shared\Views\MarkdownBlocks.cs" />
+    <Compile Include="..\DesktopCapture\VoiceSeparation.cs" Link="Shared\Voices\VoiceSeparation.cs" />
+    <AndroidAsset Include="..\DesktopCapture\VoiceModel\voice-segmentation.onnx" Link="Assets\voice-segmentation.onnx" />
     <EmbeddedResource Include="..\ReplioDesktop\Resources\Strings.resx" ManifestResourceName="ReplioDesktop.Resources.Strings" Link="Shared\Resources\Strings.resx" />
     <EmbeddedResource Include="..\ReplioDesktop\Resources\Strings.ru.resx" ManifestResourceName="ReplioDesktop.Resources.Strings.ru" Link="Shared\Resources\Strings.ru.resx" />
     <AvaloniaResource Include="..\ReplioDesktop\Assets\Fonts\*.ttf" Link="Assets\Fonts\%(Filename)%(Extension)" />
