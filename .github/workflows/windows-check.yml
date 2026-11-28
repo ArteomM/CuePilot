@@ -1,0 +1,32 @@
+name: Replio for Windows (build check)
+
+# Only compiles the Windows app, the capture helper and the CLI: nothing is published.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "claude/**"
+    paths:
+      - "apps/ReplioDesktop/**"
+      - "apps/DesktopCapture/**"
+      - "apps/ReplioCli/**"
+      - ".github/workflows/windows-check.yml"
+
+concurrency:
+  group: windows-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Build
+        shell: pwsh
+        run: |
+          dotnet build apps/ReplioDesktop/ReplioDesktop.csproj -c Release -nologo
+          dotnet build apps/DesktopCapture/DesktopCapture.csproj -c Release -nologo
+          dotnet build apps/ReplioCli/ReplioCli.csproj -c Release -nologo
