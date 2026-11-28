@@ -31,6 +31,7 @@ public partial class MainViewModel
     private int? _limitAiMinutesLeft;
     private int? _limitDayMinutesLeft;
     private int? _limitSummariesLeft;
+    private double? _limitRecordFactor;
     private const int DayWarnMinutes = 60;
     private const int SummariesWarn = 10;
 
@@ -64,6 +65,7 @@ public partial class MainViewModel
         _limitAiMinutesLeft = account?.AiMinutesLeft;
         _limitDayMinutesLeft = account?.DayMinutesLeft;
         _limitSummariesLeft = account?.SummariesLeft;
+        _limitRecordFactor = account?.RecordFactor;
         OnLimitChanged();
     }
 
@@ -265,6 +267,11 @@ public partial class MainViewModel
                 lines.Add(_limitPeriodEnd is DateTime end
                     ? remainder + " " + string.Format(L["LimitTipUntil"], end.ToString("d", CultureInfo.CurrentCulture))
                     : remainder);
+                // «Час записи за полчаса»: a file or a call recording without hints counts at half (gateway RECORD_FACTOR).
+                if (_limitRecordFactor is double factor && factor is > 0 and < 1 && left > 0)
+                {
+                    lines.Add(string.Format(L["LimitTipRecords"], FormatHours((int)Math.Floor(left / factor))));
+                }
             }
 
             if (DayMinutesLeft is int today)

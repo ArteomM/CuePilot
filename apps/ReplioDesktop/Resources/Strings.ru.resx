@@ -1232,4 +1232,5 @@
   <data name="ImportBadgeSummary" xml:space="preserve"><value>Итоги…</value></data>
   <data name="ImportBadgeFailed" xml:space="preserve"><value>Не расшифрована</value></data>
   <data name="ImportDropHint" xml:space="preserve"><value>Отпустите записи: каждая станет встречей</value></data>
+  <data name="LimitTipRecords" xml:space="preserve"><value>Записи без подсказок (файлы, записи звонков) считаются за половину: это около {0} записей.</value></data>
 </root>

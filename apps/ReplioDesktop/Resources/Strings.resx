@@ -1232,4 +1232,5 @@
   <data name="ImportBadgeSummary" xml:space="preserve"><value>Summary…</value></data>
   <data name="ImportBadgeFailed" xml:space="preserve"><value>Not transcribed</value></data>
   <data name="ImportDropHint" xml:space="preserve"><value>Drop recordings here: each becomes a meeting</value></data>
+  <data name="LimitTipRecords" xml:space="preserve"><value>Recordings without hints (files, call recordings) count at half: that is about {0} of recordings.</value></data>
 </root>

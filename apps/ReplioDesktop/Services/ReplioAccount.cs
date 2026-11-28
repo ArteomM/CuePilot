@@ -196,6 +196,12 @@ public sealed class ReplioAccountInfo
     public int? DayMinutesLeft { get; init; }
     public int? SummariesLeft { get; init; }
 
+    /// <summary>
+    /// A recording without hints (a file, a phone's call recording) counts at this share of its length: 0.5 since
+    /// 28.11.2026 («час записи за полчаса»); null from older servers.
+    /// </summary>
+    public double? RecordFactor { get; init; }
+
     /// <summary>The owner of the service: no limits apply.</summary>
     public bool Unlimited { get; init; }
     public DateTime? PeriodEnd { get; init; }
@@ -281,6 +287,7 @@ public sealed class ReplioAccountInfo
             AiMinutesLeft = Json.Int(quota, "ai_minutes_left"),
             DayMinutesLeft = Json.Int(quota, "day_minutes_left"),
             SummariesLeft = Json.Int(quota, "summaries_left"),
+            RecordFactor = Json.Double(quota, "record_factor"),
             DayResetsAt = DateTimeOffset.TryParse(Json.Text(quota, "day_resets_at"), CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTimeOffset resets) ? resets.LocalDateTime : null,
             Unlimited = Json.Bool(quota, "unlimited"),
             PeriodEnd = DateTime.TryParse(periodEnd, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out DateTime end) ? end : null,
@@ -548,4 +555,7 @@ internal static class Json
 
     public static int? Int(JsonElement parent, string name) =>
         parent.ValueKind == JsonValueKind.Object && parent.TryGetProperty(name, out JsonElement value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out int number) ? number : null;
+
+    public static double? Double(JsonElement parent, string name) =>
+        parent.ValueKind == JsonValueKind.Object && parent.TryGetProperty(name, out JsonElement value) && value.ValueKind == JsonValueKind.Number && value.TryGetDouble(out double number) ? number : null;
 }
