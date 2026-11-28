@@ -43,6 +43,16 @@ public class CaptureOrchestratorService
     {
     }
 
+    /// <summary>
+    /// The computer's «Суфлёр» talks to DesktopCapture through its stdin and gets its phrases back here; the phone has
+    /// no prompter yet, so a command is never taken and no line comes.
+    /// </summary>
+#pragma warning disable CS0067 // Raised only by the computer's capture.
+    public event Action<string>? PrompterLine;
+#pragma warning restore CS0067
+
+    public bool SendCommand(string command) => false;
+
     /// <summary>Phone only: every piece sent to recognition, with its time and result (the recording status on screen).</summary>
     public event EventHandler<SpeechPieceResult>? PieceRecognized;
 
@@ -579,6 +589,10 @@ public class CaptureStartOptions
     /// <summary>The computer's chosen devices; not used on a phone.</summary>
     public string MicDevice { get; set; } = string.Empty;
     public string SystemDevice { get; set; } = string.Empty;
+
+    /// <summary>The computer's prompter (its own speech model and gateway purpose); not used on the phone.</summary>
+    public string PrompterSttModel { get; set; } = string.Empty;
+    public bool PrompterPurposeHeader { get; set; }
 }
 
 public class CaptureStats
