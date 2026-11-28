@@ -1914,7 +1914,7 @@
                         </Grid>
                     </TabItem>
                     <TabItem Tag="Transcript" Header="{Binding L[TabTranscript]}" ToolTip.Tip="{Binding L[TipTabTranscript]}">
-                        <Grid Margin="10" RowDefinitions="Auto,*">
+                        <Grid Margin="10" RowDefinitions="Auto,Auto,*">
                             <Grid ColumnDefinitions="*,Auto">
                                 <TextBlock Foreground="{Binding PrimaryTextBrush}" FontSize="26" FontWeight="ExtraBold" Text="{Binding L[TabTranscript]}" />
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
@@ -1924,7 +1924,19 @@
                                     <Button Classes="accent" Height="34" Padding="16,0" FontSize="14" Command="{Binding CopyTranscriptCommand}" ToolTip.Tip="{Binding L[TipCopyTranscript]}" Content="{Binding L[CopyTranscript]}" />
                                 </StackPanel>
                             </Grid>
-                            <ListBox Grid.Row="1"
+                            <!-- «Звук встречи»: the player; ▶ next to a line plays the meeting from there (MainViewModel.Audio.cs). -->
+                            <Border Grid.Row="1" Margin="0,14,0,0" Padding="8,6,14,6" CornerRadius="12"
+                                    Background="{DynamicResource EchoSurfaceAltBrush}" IsVisible="{Binding HasMeetingAudio}">
+                                <Grid ColumnDefinitions="Auto,*,Auto">
+                                    <Button Classes="accent" Width="36" Height="36" Padding="0" FontSize="13"
+                                            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                                            Command="{Binding ToggleAudioCommand}" ToolTip.Tip="{Binding AudioPlayTip}" Content="{Binding AudioPlayGlyph}" />
+                                    <Slider Grid.Column="1" Margin="14,0" VerticalAlignment="Center"
+                                            Minimum="0" Maximum="{Binding AudioDuration}" Value="{Binding AudioPosition, Mode=TwoWay}" />
+                                    <TextBlock Grid.Column="2" VerticalAlignment="Center" FontSize="14" Foreground="{DynamicResource EchoMutedBrush}" Text="{Binding AudioTimeText}" />
+                                </Grid>
+                            </Border>
+                            <ListBox Grid.Row="2"
                                      Margin="0,18,0,0"
                                      Background="Transparent"
                                      BorderThickness="0"
@@ -1932,12 +1944,23 @@
                                 <ListBox.ItemTemplate>
                                     <DataTemplate>
                                         <Panel>
-                                            <TextBlock Margin="0,0,0,10"
-                                                       Foreground="{Binding $parent[Window].DataContext.PrimaryTextBrush}"
-                                                       FontSize="16"
-                                                       TextWrapping="Wrap"
-                                                       Text="{Binding Text}"
-                                                       IsVisible="{Binding !IsScreenshot}" />
+                                            <Grid Margin="0,0,0,10" ColumnDefinitions="Auto,*" IsVisible="{Binding !IsScreenshot}">
+                                                <!-- ▶: the meeting from this line (shown when the meeting kept its sound). -->
+                                                <Panel Width="34" IsVisible="{Binding $parent[Window].DataContext.HasMeetingAudio}">
+                                                    <Button Classes="ghost" Width="26" Height="26" Padding="0" FontSize="10"
+                                                            HorizontalAlignment="Left" VerticalAlignment="Top"
+                                                            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                                                            Content="▶" IsVisible="{Binding HasAudioAt}"
+                                                            Command="{Binding $parent[Window].DataContext.PlayFromLineCommand}"
+                                                            CommandParameter="{Binding}"
+                                                            ToolTip.Tip="{Binding $parent[Window].DataContext.L[TipPlayFromLine]}" />
+                                                </Panel>
+                                                <TextBlock Grid.Column="1"
+                                                           Foreground="{Binding $parent[Window].DataContext.PrimaryTextBrush}"
+                                                           FontSize="16"
+                                                           TextWrapping="Wrap"
+                                                           Text="{Binding Text}" />
+                                            </Grid>
                                             <Button Classes="screenshotCard"
                                                     Margin="0,2,0,12"
                                                     Padding="6"
@@ -2316,6 +2339,15 @@
                                                 IsVisible="{Binding HasRecordingsWatchFolder}" Content="{Binding L[AutoImportStop]}" />
                                     </StackPanel>
                                     <CheckBox Margin="0,14,0,0" IsChecked="{Binding OfferDictaphoneRecordings, Mode=TwoWay}" Content="{Binding L[AutoImportOfferDrive]}" />
+                                </StackPanel>
+                            </Border>
+                            <!-- «Звук встреч» (MainViewModel.Audio.cs): kept for the player, on this device only. -->
+                            <Border Classes="settingsCard">
+                                <StackPanel>
+                                    <TextBlock Classes="settingsCardTitle" Text="{Binding L[MeetingAudioTitle]}" />
+                                    <TextBlock Margin="0,-4,0,8" Classes="settingsHint" Text="{Binding L[MeetingAudioHint]}" />
+                                    <ComboBox MinWidth="260" MaxWidth="360" HorizontalAlignment="Left"
+                                              ItemsSource="{Binding MeetingAudioKeepOptions}" SelectedItem="{Binding SelectedMeetingAudioKeep, Mode=TwoWay}" />
                                 </StackPanel>
                             </Border>
                         </StackPanel>

@@ -69,6 +69,16 @@ public class SessionTranscriptItem
 
     [JsonIgnore]
     public bool IsPrompter => Prompter == true;
+
+    /// <summary>
+    /// Where the line starts in the meeting's kept sound, seconds (MeetingAudioFiles): the player starts there when the
+    /// line is clicked. Null for Replio's own lines and meetings recorded before the sound was kept.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? AudioAt { get; set; }
+
+    [JsonIgnore]
+    public bool HasAudioAt => AudioAt != null;
 }
 
 /// <summary>A summary of a meeting made by a template of «Ещё итоги» (MeetingPresets.Builtin).</summary>

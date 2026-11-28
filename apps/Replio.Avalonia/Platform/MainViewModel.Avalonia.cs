@@ -26,6 +26,8 @@ public partial class MainViewModel
 
     private partial void SetClipboardText(string text) => _ = MainTopLevel?.Clipboard?.SetTextAsync(text);
 
+    private partial IPcmOutput? CreatePcmOutput() => new OpenAlPcmOutput();
+
     private async partial Task<IReadOnlyList<string>> PickFilesAsync(string title, string filterName, string patterns, bool multiple)
     {
         if (MainTopLevel?.StorageProvider is not { } storage)

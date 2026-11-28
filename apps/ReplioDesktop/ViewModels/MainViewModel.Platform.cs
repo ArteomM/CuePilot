@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using ReplioDesktop.Models;
+using ReplioDesktop.Services;
 
 namespace ReplioDesktop.ViewModels;
 
@@ -23,6 +24,9 @@ public partial class MainViewModel
 
     /// <summary>Asks where to save and writes the bytes there; returns the file's name, or null when the dialog is cancelled.</summary>
     private partial Task<string?> SaveFileAsync(string title, string suggestedName, string filterName, string extension, string mimeType, byte[] content);
+
+    /// <summary>The sound output for the meeting player (MeetingAudioPlayer); null when the platform has none.</summary>
+    private partial IPcmOutput? CreatePcmOutput();
 
     /// <summary>Recolors the app-wide palette resources (keys and colors in ThemePalette).</summary>
     private partial void ApplyPlatformPalette(bool dark);

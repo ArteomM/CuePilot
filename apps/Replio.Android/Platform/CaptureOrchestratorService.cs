@@ -33,6 +33,9 @@ public class CaptureOrchestratorService
     public event EventHandler<TranscriptLine>? TranscriptReceived;
     public event EventHandler<bool>? RunningStateChanged;
 
+    /// <summary>The meeting's sound file is complete (its length in seconds), as on the computer.</summary>
+    public event Action<double>? AudioSaved;
+
     /// <summary>Live level (system sound, microphone) for the computer's recording bar; the phone shows its own level.</summary>
 #pragma warning disable CS0067 // Raised only by the computer's capture.
     public event Action<double, double>? LevelUpdated;
@@ -229,7 +232,7 @@ public class CaptureOrchestratorService
             : null;
     }
 
-    private void EmitTranscript(string text, DateTime timestamp)
+    private void EmitTranscript(string text, DateTime timestamp, double? audioAt = null)
     {
         string cleanedText = TranscriptTextPipeline.CleanRecognizedText(text);
         if (string.IsNullOrWhiteSpace(cleanedText))
@@ -245,7 +248,8 @@ public class CaptureOrchestratorService
             Text = cleanedText,
             FormattedText = TranscriptTextPipeline.BuildFormattedLine(TranscriptSource.Mic, cleanedText),
             SummaryReadyText = TranscriptTextPipeline.BuildSummaryReadyText("MIC", cleanedText),
-            Timestamp = timestamp
+            Timestamp = timestamp,
+            AudioAt = audioAt
         });
     }
 
@@ -266,6 +270,10 @@ public class CaptureOrchestratorService
         private string _previousText = string.Empty;
         private DateTime _oldestPendingAt = DateTime.MinValue;
 
+        // The meeting's sound for the player (MeetingAudioFiles), written as the microphone is read.
+        private MeetingAudioWriter? _audio;
+        private long _samplesRead;
+
         public bool HoldRunningState { get; set; }
 
         public CaptureRun(CaptureOrchestratorService owner, CaptureStartOptions options, IPcmSource source)
@@ -280,6 +288,18 @@ public class CaptureOrchestratorService
 
         public void Start()
         {
+            if (!string.IsNullOrWhiteSpace(_options.AudioOutBase))
+            {
+                try
+                {
+                    _audio = new MeetingAudioWriter(_options.AudioOutBase + ".mic.ogg");
+                }
+                catch (Exception ex)
+                {
+                    _owner.Log("[audio-error] " + ex.Message);
+                }
+            }
+
             _source.Start();
             _recognizer = Task.Run(RecognizeLoop);
             _readerThread = new Thread(ReadLoop) { IsBackground = true, Name = "Replio microphone" };
@@ -317,6 +337,7 @@ public class CaptureOrchestratorService
             int quietFrames = 0;
             int voicedFrames = 0;
             DateTime chunkStartedAt = DateTime.Now;
+            long chunkStartSample = 0;
             DateTime statsAt = DateTime.UtcNow;
             double statsSum = 0;
             int statsFrames = 0;
@@ -342,7 +363,11 @@ public class CaptureOrchestratorService
                     if (chunk.Count == 0)
                     {
                         chunkStartedAt = DateTime.Now;
+                        chunkStartSample = _samplesRead;
                     }
+
+                    _audio?.Write(frame, read);
+                    _samplesRead += read;
 
                     for (int i = 0; i < read; i++)
                     {
@@ -360,7 +385,7 @@ public class CaptureOrchestratorService
                     // Cut at a pause (0.3 s of quiet) once the chunk is long enough, or at the maximum length.
                     if ((chunk.Count >= minSamples && quietFrames >= 3) || chunk.Count >= maxSamples)
                     {
-                        Enqueue(chunk, voicedFrames, chunkStartedAt);
+                        Enqueue(chunk, voicedFrames, chunkStartedAt, chunkStartSample);
                         chunk.Clear();
                         voicedFrames = 0;
                     }
@@ -380,7 +405,7 @@ public class CaptureOrchestratorService
 
                 if (!_abort.IsCancellationRequested)
                 {
-                    Enqueue(chunk, voicedFrames, chunkStartedAt);
+                    Enqueue(chunk, voicedFrames, chunkStartedAt, chunkStartSample);
                 }
             }
             catch (Exception ex)
@@ -399,6 +424,14 @@ public class CaptureOrchestratorService
                     _owner.Log("[service] Microphone release failed: " + ex.Message);
                 }
 
+                if (_audio != null)
+                {
+                    MeetingAudioWriter audio = _audio;
+                    _audio = null;
+                    audio.Dispose();
+                    _owner.AudioSaved?.Invoke(audio.Seconds);
+                }
+
                 if (!_queue.IsAddingCompleted)
                 {
                     _queue.CompleteAdding();
@@ -406,7 +439,7 @@ public class CaptureOrchestratorService
             }
         }
 
-        private void Enqueue(List<short> samples, int voicedFrames, DateTime startedAt)
+        private void Enqueue(List<short> samples, int voicedFrames, DateTime startedAt, long startSample)
         {
             // Under 0.3 s of sound in the whole chunk: silence, not worth an API call.
             if (samples.Count < SampleRate / 2 || voicedFrames < 3 || _queue.IsAddingCompleted)
@@ -424,7 +457,7 @@ public class CaptureOrchestratorService
 
             try
             {
-                _queue.Add(new Chunk(samples.ToArray(), startedAt, DateTime.Now));
+                _queue.Add(new Chunk(samples.ToArray(), startedAt, DateTime.Now, startSample / (double)SampleRate));
             }
             catch (InvalidOperationException)
             {
@@ -476,7 +509,7 @@ public class CaptureOrchestratorService
                         }
 
                         _previousText = text;
-                        _owner.EmitTranscript(text, chunk.StartedAt);
+                        _owner.EmitTranscript(text, chunk.StartedAt, string.IsNullOrWhiteSpace(_options.AudioOutBase) ? null : chunk.AudioAt);
                     }
                     catch (Exception ex) when (!_abort.IsCancellationRequested)
                     {
@@ -547,7 +580,7 @@ public class CaptureOrchestratorService
             return (Math.Sqrt(sum / Math.Max(count, 1)), peak);
         }
 
-        private sealed record Chunk(short[] Samples, DateTime StartedAt, DateTime EndedAt);
+        private sealed record Chunk(short[] Samples, DateTime StartedAt, DateTime EndedAt, double AudioAt);
     }
 }
 
@@ -577,6 +610,9 @@ public class CaptureStartOptions
     public double SilenceThreshold { get; set; } = 0.004;
     public int MaxSttLagSeconds { get; set; } = 60;
     public bool KeepChunks { get; set; }
+
+    /// <summary>The meeting's sound for the player: «&lt;base&gt;.mic.ogg»; empty = not kept.</summary>
+    public string AudioOutBase { get; set; } = string.Empty;
     public bool UseApiStt { get; set; }
     public string SttApiUrl { get; set; } = string.Empty;
     public string SttApiModel { get; set; } = string.Empty;
@@ -617,6 +653,9 @@ public class TranscriptLine
     public string FormattedText { get; set; } = string.Empty;
     public string SummaryReadyText { get; set; } = string.Empty;
     public DateTime Timestamp { get; set; }
+
+    /// <summary>Where the line starts in the meeting's kept sound, seconds; null when unknown.</summary>
+    public double? AudioAt { get; set; }
 }
 
 public enum TranscriptSource

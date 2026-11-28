@@ -21,7 +21,7 @@ public class CaptureOrchestratorService
         RegexOptions.Compiled);
 
     private static readonly Regex SttRegex = new(
-        @"^\[stt\]\[(?<source>system|mic)\]\s*(?<text>.*)$",
+        @"^\[stt\]\[(?<source>system|mic)\]\s*(?:\[t=(?<at>[0-9.]+)\]\s*)?(?<text>.*)$",
         RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
     public event EventHandler<string>? LogLine;
@@ -31,6 +31,9 @@ public class CaptureOrchestratorService
     public event Action<double, double>? LevelUpdated;
     public event EventHandler<TranscriptLine>? TranscriptReceived;
     public event EventHandler<bool>? RunningStateChanged;
+
+    /// <summary>«[audio] seconds=…»: the meeting's sound files are complete (DesktopCapture, at the end of a recording).</summary>
+    public event Action<double>? AudioSaved;
 
     /// <summary>
     /// The prompter phrase: «[prompter] text», «[prompter-empty]», «[prompter-error] …» (DesktopCapture, after «prompter stop»).
@@ -281,6 +284,13 @@ public class CaptureOrchestratorService
             return;
         }
 
+        if (line.StartsWith("[audio] seconds=", StringComparison.Ordinal))
+        {
+            AudioSaved?.Invoke(ParseDouble(line["[audio] seconds=".Length..]));
+            LogLine?.Invoke(this, line);
+            return;
+        }
+
         var sttMatch = SttRegex.Match(line);
         if (!sttMatch.Success)
         {
@@ -306,7 +316,8 @@ public class CaptureOrchestratorService
                         Text = cleanedText,
                         FormattedText = formatted,
                         SummaryReadyText = TranscriptTextPipeline.BuildSummaryReadyText(sourceSpeaker, cleanedText),
-                        Timestamp = DateTime.Now
+                        Timestamp = DateTime.Now,
+                        AudioAt = sttMatch.Groups["at"].Success ? ParseDouble(sttMatch.Groups["at"].Value) : null
                     });
             }
         }
@@ -331,6 +342,11 @@ public class CaptureOrchestratorService
         if (options.KeepChunks)
         {
             args.Add("--keep-chunks");
+        }
+
+        if (!string.IsNullOrWhiteSpace(options.AudioOutBase))
+        {
+            args.Add("--audio-out " + Quote(options.AudioOutBase));
         }
 
         if (!string.IsNullOrWhiteSpace(options.MicDevice))
@@ -403,6 +419,9 @@ public class CaptureStartOptions
     public double SilenceThreshold { get; set; } = 0.004;
     public int MaxSttLagSeconds { get; set; } = 60;
     public bool KeepChunks { get; set; }
+
+    /// <summary>The meeting's sound for the player: «&lt;base&gt;.mic.ogg» and «&lt;base&gt;.system.ogg»; empty = not kept.</summary>
+    public string AudioOutBase { get; set; } = string.Empty;
     public bool UseApiStt { get; set; }
     public string SttApiUrl { get; set; } = string.Empty;
     public string SttApiModel { get; set; } = string.Empty;
@@ -448,6 +467,9 @@ public class TranscriptLine
     public string FormattedText { get; set; } = string.Empty;
     public string SummaryReadyText { get; set; } = string.Empty;
     public DateTime Timestamp { get; set; }
+
+    /// <summary>Where the line starts in the meeting's kept sound, seconds; null when unknown.</summary>
+    public double? AudioAt { get; set; }
 }
 
 public enum TranscriptSource

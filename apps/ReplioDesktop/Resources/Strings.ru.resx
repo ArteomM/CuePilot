@@ -1303,4 +1303,14 @@
   <data name="ExportKindTranscript" xml:space="preserve"><value>Расшифровка</value></data>
   <data name="ExportKindEmail" xml:space="preserve"><value>Письмо по итогам</value></data>
   <data name="ExportSaveTitle" xml:space="preserve"><value>Куда сохранить</value></data>
+  <data name="MeetingAudioTitle" xml:space="preserve"><value>Звук встреч</value></data>
+  <data name="MeetingAudioHint" xml:space="preserve"><value>Replio сохраняет звук каждой встречи на этом устройстве, чтобы её можно было переслушать: ▶ у фразы в «Транскрипте» включает встречу с этого места. Час разговора занимает около 10 МБ, файлы остаются только на этом устройстве.</value></data>
+  <data name="MeetingAudioKeep30" xml:space="preserve"><value>Хранить 30 дней</value></data>
+  <data name="MeetingAudioKeepAlways" xml:space="preserve"><value>Хранить всегда</value></data>
+  <data name="MeetingAudioKeepNever" xml:space="preserve"><value>Не хранить</value></data>
+  <data name="AudioPlay" xml:space="preserve"><value>Слушать</value></data>
+  <data name="AudioPause" xml:space="preserve"><value>Пауза</value></data>
+  <data name="TipPlayFromLine" xml:space="preserve"><value>Слушать с этого места</value></data>
+  <data name="AudioNotKept" xml:space="preserve"><value>У этой встречи нет звука: он сохраняется у встреч, записанных после обновления.</value></data>
+  <data name="AudioNoOutput" xml:space="preserve"><value>Звук не включился: проверьте, что у устройства есть динамик или наушники.</value></data>
 </root>

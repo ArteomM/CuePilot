@@ -198,6 +198,26 @@ namespace DesktopCapture
                 ChunkState micChunkState = null;
                 object sync = new object();
                 DateTime startedAt = DateTime.UtcNow;
+
+                // One clock for the kept sound and the chunks: «[stt][mic][t=12.3]» is a second of «<base>.mic.ogg».
+                var recordingClock = Stopwatch.StartNew();
+                double ClockNow() => recordingClock.Elapsed.TotalSeconds;
+                MeetingAudioTrack systemTrack = null;
+                MeetingAudioTrack micTrack = null;
+                if (!string.IsNullOrWhiteSpace(options.AudioOutBase))
+                {
+                    try
+                    {
+                        systemTrack = new MeetingAudioTrack(options.AudioOutBase + ".system.ogg");
+                        micTrack = new MeetingAudioTrack(options.AudioOutBase + ".mic.ogg");
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine("[audio-error] " + ex.Message);
+                        systemTrack = null;
+                        micTrack = null;
+                    }
+                }
                 int systemChunkIndex = 0;
                 int micChunkIndex = 0;
 
@@ -258,7 +278,9 @@ namespace DesktopCapture
                     {
                         systemStats.TotalBytes += eventArgs.BytesRecorded;
                         systemStats.Peak = localPeak > systemStats.Peak ? localPeak : systemStats.Peak;
-                        systemChunkState.Samples.AddRange(monoSamples);
+                        double now = ClockNow();
+                        systemChunkState.Add(monoSamples, now);
+                        systemTrack?.Append(monoSamples, capture.WaveFormat.SampleRate, now);
                     }
                 };
 
@@ -300,13 +322,15 @@ namespace DesktopCapture
                         {
                             micStats.TotalBytes += eventArgs.BytesRecorded;
                             micStats.Peak = localPeak > micStats.Peak ? localPeak : micStats.Peak;
+                            double now = ClockNow();
+                            micTrack?.Append(monoSamples, capture.WaveFormat.SampleRate, now);
                             if (phrase != null)
                             {
                                 phrase.Add(monoSamples);
                             }
                             else
                             {
-                                micChunkState.Samples.AddRange(monoSamples);
+                                micChunkState.Add(monoSamples, now);
                             }
                         }
                     };
@@ -376,6 +400,7 @@ namespace DesktopCapture
 
                         float[] pending = null;
                         int pendingRate = 0;
+                        double pendingStart = -1;
                         lock (sync)
                         {
                             // Samples waiting for the next chunk stay unless the new device has another rate; then they are
@@ -386,6 +411,7 @@ namespace DesktopCapture
                                 {
                                     pending = micChunkState.Samples.ToArray();
                                     pendingRate = micChunkState.SampleRate;
+                                    pendingStart = micChunkState.StartSeconds;
                                 }
 
                                 micChunkState = new ChunkState(next.WaveFormat);
@@ -399,6 +425,7 @@ namespace DesktopCapture
                                 {
                                     pending = systemChunkState.Samples.ToArray();
                                     pendingRate = systemChunkState.SampleRate;
+                                    pendingStart = systemChunkState.StartSeconds;
                                 }
 
                                 systemChunkState = new ChunkState(next.WaveFormat);
@@ -408,7 +435,7 @@ namespace DesktopCapture
                         if (pending != null)
                         {
                             int index = mic ? Interlocked.Increment(ref micChunkIndex) : Interlocked.Increment(ref systemChunkIndex);
-                            EnqueueChunk(mic ? micSttJobs : systemSttJobs, options, sttChunksDirectory, kind, index, pending, pendingRate);
+                            EnqueueChunk(mic ? micSttJobs : systemSttJobs, options, sttChunksDirectory, kind, index, pending, pendingRate, pendingStart);
                         }
 
                         if (mic)
@@ -540,6 +567,8 @@ namespace DesktopCapture
                         float micPeak;
                         float[] systemChunk = null;
                         float[] micChunk = null;
+                        double systemChunkStart = -1;
+                        double micChunkStart = -1;
 
                         lock (sync)
                         {
@@ -552,9 +581,11 @@ namespace DesktopCapture
                             micStats.Peak = 0f;
 
                             systemChunk = TakeChunkAtPause(systemChunkState, options);
+                            systemChunkStart = systemChunkState.LastCutStart;
                             if (micChunkState != null)
                             {
                                 micChunk = TakeChunkAtPause(micChunkState, options);
+                                micChunkStart = micChunkState.LastCutStart;
                             }
                         }
 
@@ -579,12 +610,12 @@ namespace DesktopCapture
 
                         if (systemChunk != null)
                         {
-                            EnqueueChunk(systemSttJobs, options, sttChunksDirectory, "system", Interlocked.Increment(ref systemChunkIndex), systemChunk, systemChunkState.SampleRate);
+                            EnqueueChunk(systemSttJobs, options, sttChunksDirectory, "system", Interlocked.Increment(ref systemChunkIndex), systemChunk, systemChunkState.SampleRate, systemChunkStart);
                         }
 
                         if (micChunk != null)
                         {
-                            EnqueueChunk(micSttJobs, options, sttChunksDirectory, "mic", Interlocked.Increment(ref micChunkIndex), micChunk, micChunkState.SampleRate);
+                            EnqueueChunk(micSttJobs, options, sttChunksDirectory, "mic", Interlocked.Increment(ref micChunkIndex), micChunk, micChunkState.SampleRate, micChunkStart);
                         }
                     }
                 });
@@ -642,7 +673,7 @@ namespace DesktopCapture
                             case "ignore":
                                 if (phrase != null && micChunkState != null)
                                 {
-                                    micChunkState.Samples.AddRange(phrase.Samples);
+                                    micChunkState.Add(phrase.Samples.ToArray(), ClockNow());
                                 }
 
                                 phrase?.Drop();
@@ -829,6 +860,22 @@ namespace DesktopCapture
                 }
 
                 Thread.Sleep(250);
+                if (systemTrack != null || micTrack != null)
+                {
+                    // Both files end together, at the moment the recording stopped.
+                    double end;
+                    lock (sync)
+                    {
+                        end = ClockNow();
+                        systemTrack?.PadTo(end);
+                        micTrack?.PadTo(end);
+                    }
+
+                    systemTrack?.Finish();
+                    micTrack?.Finish();
+                    Console.WriteLine("[audio] seconds=" + end.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
+                }
+
                 systemSttJobs.CompleteAdding();
                 if (!ReferenceEquals(micSttJobs, systemSttJobs))
                 {
@@ -957,7 +1004,8 @@ namespace DesktopCapture
             string source,
             int chunkIndex,
             float[] sourceSamples,
-            int sourceSampleRate)
+            int sourceSampleRate,
+            double startSeconds = -1)
         {
             float[] resampled = ResampleTo16000(sourceSamples, sourceSampleRate);
             if (resampled.Length == 0)
@@ -985,7 +1033,8 @@ namespace DesktopCapture
                 {
                     Source = source,
                     WavPath = wavPath,
-                    CreatedAtUtc = DateTime.UtcNow
+                    CreatedAtUtc = DateTime.UtcNow,
+                    StartSeconds = startSeconds
                 }))
                 {
                     Interlocked.Increment(ref Metrics.DroppedChunks);
@@ -1362,7 +1411,9 @@ namespace DesktopCapture
         {
             length = Math.Max(1, Math.Min(length, state.Samples.Count));
             float[] chunk = state.Samples.GetRange(0, length).ToArray();
+            state.LastCutStart = state.StartSeconds;
             state.Samples.RemoveRange(0, length);
+            state.Clock.Removed(length, state.SampleRate);
             return chunk;
         }
 
@@ -1419,7 +1470,11 @@ namespace DesktopCapture
                     }
 
                     lastTextBySource[job.Source] = transcript;
-                    Console.WriteLine("[stt][" + job.Source + "] " + transcript.Replace('\r', ' ').Replace('\n', ' '));
+                    // «[t=12.3]»: where the chunk starts in the kept sound of the meeting (MeetingAudio.cs).
+                    string at = job.StartSeconds >= 0
+                        ? "[t=" + job.StartSeconds.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "] "
+                        : string.Empty;
+                    Console.WriteLine("[stt][" + job.Source + "] " + at + transcript.Replace('\r', ' ').Replace('\n', ' '));
                 }
                 catch (Exception ex)
                 {
@@ -2143,6 +2198,11 @@ namespace DesktopCapture
                     case "--keep-chunks":
                         options.KeepChunks = true;
                         break;
+                    case "--audio-out":
+                        // «<base>.mic.ogg» and «<base>.system.ogg»: the meeting's sound for the player (MeetingAudio.cs).
+                        i++;
+                        options.AudioOutBase = i < args.Length ? args[i] : null;
+                        break;
                     case "--stt-provider":
                         i++;
                         options.UseApiStt = i < args.Length && string.Equals(args[i], "api", StringComparison.OrdinalIgnoreCase);
@@ -2495,6 +2555,21 @@ namespace DesktopCapture
 
             public int SampleRate;
             public List<float> Samples;
+
+            /// <summary>Times of the waiting samples on the recording's clock (unused for files, whose time is their position).</summary>
+            public readonly ChunkClock Clock = new ChunkClock();
+
+            /// <summary>Where the last chunk cut by <see cref="CutChunk"/> starts on that clock; -1 when unknown.</summary>
+            public double LastCutStart = -1;
+
+            /// <summary>Where the waiting samples start; -1 when unknown.</summary>
+            public double StartSeconds => Clock.TimeAt(0, SampleRate);
+
+            public void Add(float[] samples, double arrivalSeconds)
+            {
+                Clock.Added(Samples.Count, samples.Length, SampleRate, arrivalSeconds);
+                Samples.AddRange(samples);
+            }
         }
 
         private class SttJob
@@ -2502,6 +2577,9 @@ namespace DesktopCapture
             public string Source;
             public string WavPath;
             public DateTime CreatedAtUtc;
+
+            /// <summary>Start of the chunk in the meeting's kept sound, seconds; -1 when unknown.</summary>
+            public double StartSeconds = -1;
         }
 
         private class SttMetrics
@@ -2559,6 +2637,7 @@ namespace DesktopCapture
             public double SilenceThreshold;
             public int MaxSttLagSeconds;
             public bool KeepChunks;
+            public string AudioOutBase;
             public bool UseApiStt;
             public string SttApiUrl;
             public string SttApiModel;

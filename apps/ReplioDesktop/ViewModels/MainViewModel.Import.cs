@@ -243,6 +243,7 @@ public partial class MainViewModel
         string sessionId = session.Id;
         SessionTopic? topic = string.IsNullOrWhiteSpace(session.TopicId) ? null : _topics.FirstOrDefault(t => t.Id == session.TopicId);
         (MediaTranscriptionRequest request, _) = await BuildMediaRequestAsync(path, topic);
+        request.AudioOutBase = MeetingAudioBaseFor(sessionId);
         _sessionLifecycleService.SetImportState(sessionId, ImportRunning, L["ImportRecordingPreparingNote"], countAttempt: true);
         _sessionLifecycleService.Flush();
         SetImportProgress(session, L["ImportBadgePreparing"], L["ImportRecordingPreparingNote"]);
@@ -292,7 +293,8 @@ public partial class MainViewModel
                 RawText = line.Raw,
                 Text = line.Clean,
                 FormattedText = "SYSTEM: " + line.Clean,
-                SummaryReadyText = TranscriptTextPipeline.BuildSummaryReadyText(speaker, line.Clean)
+                SummaryReadyText = TranscriptTextPipeline.BuildSummaryReadyText(speaker, line.Clean),
+                AudioAt = string.IsNullOrEmpty(request.AudioOutBase) ? null : line.Start.TotalSeconds
             })
             .ToList();
         if (!_sessionLifecycleService.FinishImportTranscript(sessionId, startedAt, result.Duration, lines, result.CostRub))
@@ -399,6 +401,8 @@ public partial class MainViewModel
         if (SelectedSession?.Id == session.Id)
         {
             CurrentSessionSummary = BuildSummaryText(session);
+            // The file is done: its sound can be played now.
+            RefreshMeetingAudio();
         }
     }
 

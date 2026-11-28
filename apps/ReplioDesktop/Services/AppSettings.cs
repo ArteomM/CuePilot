@@ -155,6 +155,9 @@ public class AppSettings
     /// <summary>Asks whether to transcribe the recordings of a dictaphone or flash drive when it is connected.</summary>
     public bool OfferDictaphoneRecordings { get; set; } = true;
 
+    /// <summary>«Звук встреч»: «30d» (the default), «always» or «never» (MeetingAudioFiles).</summary>
+    public string MeetingAudioKeep { get; set; } = "30d";
+
     /// <summary>An add-on hint closed with «×»: hidden until this time (14 days). Keys: «prompter», «local», «prompter-bar».</summary>
     public Dictionary<string, DateTime> AddonHintSnoozedUntil { get; set; } = [];
 

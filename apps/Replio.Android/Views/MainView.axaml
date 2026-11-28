@@ -1159,7 +1159,7 @@
                             </Border>
                         </Grid>
 
-                        <Grid x:Name="TranscriptPanel" RowDefinitions="Auto,*" IsVisible="False">
+                        <Grid x:Name="TranscriptPanel" RowDefinitions="Auto,Auto,*" IsVisible="False">
                             <StackPanel x:Name="TranscriptButtons" Orientation="Horizontal" HorizontalAlignment="Right">
                                 <Button Classes="secondary" Padding="16,0" Command="{Binding CopyTranscriptCommand}" Content="{Binding L[CopyText]}" />
                                 <Button Classes="ghost icon"
@@ -1169,8 +1169,20 @@
                                     <TextBlock FontSize="22" FontWeight="Bold" Text="⋯" />
                                 </Button>
                             </StackPanel>
+                            <!-- «Звук встречи»: the player; ▶ by a line's time plays the meeting from there (MainViewModel.Audio.cs). -->
+                            <Border Grid.Row="1" Margin="0,8,0,0" Padding="6,4,12,4" CornerRadius="14"
+                                    Background="{DynamicResource EchoSurfaceAltBrush}" IsVisible="{Binding HasMeetingAudio}">
+                                <Grid ColumnDefinitions="Auto,*,Auto">
+                                    <Button Classes="accent" Width="42" Height="42" Padding="0" FontSize="14" CornerRadius="21"
+                                            HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                                            Command="{Binding ToggleAudioCommand}" AutomationProperties.Name="{Binding AudioPlayTip}" Content="{Binding AudioPlayGlyph}" />
+                                    <Slider Grid.Column="1" Margin="10,0" VerticalAlignment="Center"
+                                            Minimum="0" Maximum="{Binding AudioDuration}" Value="{Binding AudioPosition, Mode=TwoWay}" />
+                                    <TextBlock Grid.Column="2" VerticalAlignment="Center" FontSize="13" Foreground="{DynamicResource EchoMutedBrush}" Text="{Binding AudioTimeText}" />
+                                </Grid>
+                            </Border>
                             <ListBox x:Name="TranscriptList"
-                                     Grid.Row="1"
+                                     Grid.Row="2"
                                      Margin="0,8,0,0"
                                      Padding="0,0,0,12"
                                      Background="Transparent"
@@ -1183,7 +1195,14 @@
                                         <!-- The time of each paragraph: «who promised what at 14:20» can be found again. -->
                                         <Border Classes="longPress" Padding="2,0,2,14" Background="Transparent">
                                             <StackPanel Spacing="2">
-                                                <TextBlock FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource EchoMutedBrush}" Text="{Binding Timestamp, StringFormat='{}{0:HH:mm:ss}'}" />
+                                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                                    <Button Classes="ghost" Padding="8,2" MinHeight="0" FontSize="11"
+                                                            Content="▶" IsVisible="{Binding HasAudioAt}"
+                                                            Command="{Binding $parent[UserControl].DataContext.PlayFromLineCommand}"
+                                                            CommandParameter="{Binding}"
+                                                            AutomationProperties.Name="{Binding $parent[UserControl].DataContext.L[TipPlayFromLine]}" />
+                                                    <TextBlock VerticalAlignment="Center" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource EchoMutedBrush}" Text="{Binding Timestamp, StringFormat='{}{0:HH:mm:ss}'}" />
+                                                </StackPanel>
                                                 <TextBlock FontSize="16" LineHeight="23" TextWrapping="Wrap" Foreground="{DynamicResource EchoTextBrush}" Text="{Binding Text}" />
                                             </StackPanel>
                                         </Border>
@@ -1349,6 +1368,14 @@
                                             <TextBlock Classes="hint" Margin="0,0,0,6" Text="{Binding L[SettingsSttGlossaryHint]}" />
                                             <TextBox MinHeight="70" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" Watermark="{Binding L[SettingsSttGlossaryExample]}" Text="{Binding SttGlossary}" />
                                         </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                                <!-- «Звук встреч»: keep the sound for the player 30 days, always or not at all (MainViewModel.Audio.cs). -->
+                                <Border Classes="settingsCard">
+                                    <StackPanel>
+                                        <TextBlock Classes="section" Text="{Binding L[MeetingAudioTitle]}" />
+                                        <TextBlock Classes="hint" Margin="0,0,0,6" Text="{Binding L[MeetingAudioHint]}" />
+                                        <ComboBox HorizontalAlignment="Stretch" MinHeight="44" ItemsSource="{Binding MeetingAudioKeepOptions}" SelectedItem="{Binding SelectedMeetingAudioKeep, Mode=TwoWay}" />
                                     </StackPanel>
                                 </Border>
                             </StackPanel>

@@ -75,6 +75,21 @@ namespace DesktopCapture
                 var state = new ChunkState(new WaveFormat(MediaDecoder.SampleRate, 16, 1));
                 var block = new float[MediaDecoder.SampleRate];
                 long cutSamples = 0;
+                long decodedSamples = 0;
+
+                // A recording that becomes a meeting keeps its sound for the player, like a live one (MeetingAudio.cs).
+                MeetingAudioTrack track = null;
+                if (!string.IsNullOrWhiteSpace(options.AudioOutBase))
+                {
+                    try
+                    {
+                        track = new MeetingAudioTrack(options.AudioOutBase + ".file.ogg");
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine("[audio-error] " + OneLine(ex.Message));
+                    }
+                }
                 int index = 0;
                 string previousText = null;
                 bool end = false;
@@ -86,6 +101,9 @@ namespace DesktopCapture
                         if (read > 0)
                         {
                             state.Samples.AddRange(new ArraySegment<float>(block, 0, read));
+                            decodedSamples += read;
+                            track?.Append(read == block.Length ? block : block.Take(read).ToArray(), MediaDecoder.SampleRate,
+                                decodedSamples / (double)MediaDecoder.SampleRate);
                         }
                         else
                         {
@@ -135,6 +153,14 @@ namespace DesktopCapture
                 {
                     Console.WriteLine("[file-error] " + OneLine(ex.Message));
                     return 4;
+                }
+                finally
+                {
+                    if (track != null)
+                    {
+                        track.Finish();
+                        Console.WriteLine("[audio] seconds=" + Seconds(track.Seconds));
+                    }
                 }
             }
 

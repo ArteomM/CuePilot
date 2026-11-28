@@ -47,6 +47,8 @@ public partial class MainViewModel
 
     private partial void SetClipboardText(string text) => _ = MainTopLevel?.Clipboard?.SetTextAsync(text);
 
+    private partial IPcmOutput? CreatePcmOutput() => new Replio.Android.Platform.AndroidPcmOutput();
+
     /// <summary>
     /// «Папка данных» on the phone: a folder in the phone's own storage (a cloud sync app such as FolderSync keeps it
     /// equal to the computer's cloud folder). The data is copied there like on the computer, a folder not named

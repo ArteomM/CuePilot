@@ -28,6 +28,9 @@ public sealed class MediaTranscriptionRequest
     public string SttApiModel { get; init; } = string.Empty;
     public string SttApiKey { get; init; } = string.Empty;
     public string SttExtraHeaders { get; init; } = string.Empty;
+
+    /// <summary>A recording that becomes a meeting keeps its sound here («&lt;base&gt;.file.ogg»); empty = not kept.</summary>
+    public string AudioOutBase { get; set; } = string.Empty;
 }
 
 public sealed class MediaTranscriptionResult
@@ -233,6 +236,12 @@ public static class MediaTranscriptionService
     {
         yield return "--transcribe-file";
         yield return request.MediaPath;
+        if (!string.IsNullOrWhiteSpace(request.AudioOutBase))
+        {
+            yield return "--audio-out";
+            yield return request.AudioOutBase;
+        }
+
         yield return "--lang";
         yield return request.Language;
         yield return "--silence-threshold";

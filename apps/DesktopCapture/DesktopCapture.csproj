@@ -19,6 +19,9 @@
 
   <ItemGroup>
     <PackageReference Include="NAudio" Version="1.10.0" />
+    <!-- The meeting's sound for the player: Ogg Opus, managed code, the same on Windows and macOS (MeetingAudio.cs). -->
+    <PackageReference Include="Concentus" Version="2.2.3" />
+    <PackageReference Include="Concentus.Oggfile" Version="1.0.7" />
   </ItemGroup>
 
 </Project>

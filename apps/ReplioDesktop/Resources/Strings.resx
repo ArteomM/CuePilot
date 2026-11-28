@@ -1303,4 +1303,14 @@
   <data name="ExportKindTranscript" xml:space="preserve"><value>Transcript</value></data>
   <data name="ExportKindEmail" xml:space="preserve"><value>Follow-up email</value></data>
   <data name="ExportSaveTitle" xml:space="preserve"><value>Save to</value></data>
+  <data name="MeetingAudioTitle" xml:space="preserve"><value>Meeting sound</value></data>
+  <data name="MeetingAudioHint" xml:space="preserve"><value>Replio keeps the sound of each meeting on this device so you can listen to it again: ▶ next to a line in «Transcript» plays the meeting from there. An hour takes about 10 MB; the files never leave this device.</value></data>
+  <data name="MeetingAudioKeep30" xml:space="preserve"><value>Keep for 30 days</value></data>
+  <data name="MeetingAudioKeepAlways" xml:space="preserve"><value>Keep always</value></data>
+  <data name="MeetingAudioKeepNever" xml:space="preserve"><value>Don't keep</value></data>
+  <data name="AudioPlay" xml:space="preserve"><value>Listen</value></data>
+  <data name="AudioPause" xml:space="preserve"><value>Pause</value></data>
+  <data name="TipPlayFromLine" xml:space="preserve"><value>Listen from here</value></data>
+  <data name="AudioNotKept" xml:space="preserve"><value>This meeting has no sound: it is kept for meetings recorded after the update.</value></data>
+  <data name="AudioNoOutput" xml:space="preserve"><value>The sound did not start: check that the device has speakers or headphones.</value></data>
 </root>

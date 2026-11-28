@@ -28,6 +28,74 @@ public partial class MainViewModel
 
     private partial void SetClipboardText(string text) => Clipboard.SetText(text);
 
+    private partial IPcmOutput? CreatePcmOutput() => new WaveOutPcmOutput();
+
+    /// <summary>The meeting player's output on Windows: NAudio's waveOut on the default device, pulling 16 kHz mono.</summary>
+    private sealed class WaveOutPcmOutput : IPcmOutput, NAudio.Wave.IWaveProvider
+    {
+        private NAudio.Wave.WaveOutEvent? _out;
+        private Func<short[], int, int, int>? _read;
+        private short[] _samples = new short[MeetingAudioPlayer.Rate];
+        private volatile bool _stopping;
+
+        public NAudio.Wave.WaveFormat WaveFormat { get; } = new(MeetingAudioPlayer.Rate, 16, 1);
+
+        public double LatencySeconds => 0.2;
+
+        public event Action? Finished;
+
+        public bool Start(Func<short[], int, int, int> read)
+        {
+            try
+            {
+                _read = read;
+                _out = new NAudio.Wave.WaveOutEvent { DesiredLatency = 200, NumberOfBuffers = 3 };
+                _out.PlaybackStopped += (_, _) =>
+                {
+                    if (!_stopping)
+                    {
+                        Finished?.Invoke();
+                    }
+                };
+                _out.Init(this);
+                _out.Play();
+                return true;
+            }
+            catch (Exception)
+            {
+                _out?.Dispose();
+                _out = null;
+                return false;
+            }
+        }
+
+        public int Read(byte[] buffer, int offset, int count)
+        {
+            int wanted = count / 2;
+            if (_samples.Length < wanted)
+            {
+                _samples = new short[wanted];
+            }
+
+            int got = _stopping || _read == null ? 0 : _read(_samples, 0, wanted);
+            Buffer.BlockCopy(_samples, 0, buffer, offset, got * 2);
+            return got * 2;
+        }
+
+        public void Stop()
+        {
+            _stopping = true;
+            _out?.Stop();
+        }
+
+        public void Dispose()
+        {
+            _stopping = true;
+            _out?.Dispose();
+            _out = null;
+        }
+    }
+
     private partial Task<IReadOnlyList<string>> PickFilesAsync(string title, string filterName, string patterns, bool multiple)
     {
         var dialog = new OpenFileDialog

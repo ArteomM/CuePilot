@@ -24,6 +24,9 @@ public sealed class MediaTranscriptionRequest
     public string SttApiModel { get; init; } = string.Empty;
     public string SttApiKey { get; init; } = string.Empty;
     public string SttExtraHeaders { get; init; } = string.Empty;
+
+    /// <summary>A recording that becomes a meeting keeps its sound here («&lt;base&gt;.file.ogg»); empty = not kept.</summary>
+    public string AudioOutBase { get; set; } = string.Empty;
 }
 
 public sealed class MediaTranscriptionResult
@@ -101,6 +104,11 @@ public static class MediaTranscriptionService
 
         double threshold = request.SilenceThreshold > 0 ? request.SilenceThreshold : 0.004;
         var frame = new short[FrameSamples];
+
+        // A recording that becomes a meeting keeps its sound for the player, like on the computer.
+        using MeetingAudioWriter? audio = string.IsNullOrWhiteSpace(request.AudioOutBase)
+            ? null
+            : new MeetingAudioWriter(request.AudioOutBase + ".file.ogg");
         var piece = new List<short>(SampleRate * MaxPieceSeconds);
         long position = 0;
         long pieceStart = 0;
@@ -153,6 +161,7 @@ public static class MediaTranscriptionService
 
             position += read;
             anySound = true;
+            audio?.Write(frame, read);
             double sum = 0;
             for (int i = 0; i < read; i++)
             {

@@ -23,6 +23,10 @@
     <PackageReference Include="ExcelDataReader.DataSet" Version="3.9.0" />
     <PackageReference Include="OpenMcdf" Version="3.3.0" />
     <PackageReference Include="PdfPig" Version="0.1.16" />
+    <!-- The meeting's sound: Ogg Opus decoding for the player (MeetingAudio.cs), waveOut for the output (MainViewModel.Wpf.cs). -->
+    <PackageReference Include="Concentus" Version="2.2.3" />
+    <PackageReference Include="Concentus.Oggfile" Version="1.0.7" />
+    <PackageReference Include="NAudio" Version="1.10.0" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
   </ItemGroup>
 

@@ -326,6 +326,7 @@ public partial class MainViewModel : ObservableObject
         InitializeScreenshots();
         InitializeMarks();
         InitializeSummaryVariants();
+        InitializeMeetingAudio();
         InitializeSettingsLayout();
         InitializePrompter();
         InitializeAddons();
@@ -1216,6 +1217,7 @@ public partial class MainViewModel : ObservableObject
             RefreshSelectedSessionScreenshots(value);
             RefreshSummaryVariants(value);
             OnPropertyChanged();
+            RefreshMeetingAudio();
             OnFollowUpEmailChanged();
             OnSessionHintsChanged();
             OnSessionTopicActualizeChanged();
@@ -1562,6 +1564,7 @@ public partial class MainViewModel : ObservableObject
         FlushSessionComments();
         SaveSessionInterlocutor();
         _captureOrchestrator.Kill();
+        DisposeMeetingAudio();
         _visualContextCapture.Stop();
         _recordingWatcher?.Dispose();
         _sessionLifecycleService.Dispose();
@@ -1723,6 +1726,7 @@ public partial class MainViewModel : ObservableObject
                 SilenceThreshold = _settings.SttSilenceThreshold,
                 MaxSttLagSeconds = _settings.SttMaxLagSeconds,
                 KeepChunks = _settings.KeepAudioChunks,
+                AudioOutBase = MeetingAudioBaseFor(session.Id),
                 UseApiStt = useApiStt,
                 SttApiUrl = sttApiUrl,
                 SttApiModel = sttApiModel,
@@ -1939,7 +1943,8 @@ public partial class MainViewModel : ObservableObject
             RawText = transcript.RawText,
             Text = transcript.Text,
             FormattedText = transcript.FormattedText,
-            SummaryReadyText = TranscriptTextPipeline.BuildSummaryReadyText(speakerName, transcript.Text)
+            SummaryReadyText = TranscriptTextPipeline.BuildSummaryReadyText(speakerName, transcript.Text),
+            AudioAt = transcript.AudioAt
         };
 
         if (_sessionLifecycleService.AddTranscriptLine(_currentSessionId, item) == null)
@@ -1980,6 +1985,7 @@ public partial class MainViewModel : ObservableObject
         }
 
         IsCapturing = running;
+        RefreshMeetingAudio();
         OnPrompterRecordingChanged(running);
         CaptureStatusText = running ? L["CaptureStatusCapturing"] : L["CaptureStatusIdle"];
         PrivacyBadgeText = running ? L["PrivacyOn"] : L["PrivacyOff"];
@@ -2553,6 +2559,7 @@ public partial class MainViewModel : ObservableObject
         CancelImport(sessionId);
 
         _ = Task.Run(() => _visualContextCapture.DeleteSessionFiles(sessionId));
+        DeleteMeetingAudio(sessionId);
 
         if (SelectedSession?.Id == sessionId)
         {
