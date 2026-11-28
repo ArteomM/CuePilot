@@ -30,6 +30,10 @@ public partial class MainViewModel
 
     private partial IVoiceSeparator? CreateVoiceSeparator() => new VoiceSeparationProcess(VoiceCaptureDirectory);
 
+    /// <summary>«Начать запись?» on the Mac: CoreAudio says which apps hold the microphone (MacMicrophoneUse).</summary>
+    private partial Func<IReadOnlyList<string>>? CreateCallProbe() =>
+        OperatingSystem.IsMacOS() ? Replio.Avalonia.Platform.MacMicrophoneUse.CallAppsUsingMic : null;
+
     private async partial Task<IReadOnlyList<string>> PickFilesAsync(string title, string filterName, string patterns, bool multiple)
     {
         if (MainTopLevel?.StorageProvider is not { } storage)

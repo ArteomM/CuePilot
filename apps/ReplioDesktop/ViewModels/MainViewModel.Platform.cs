@@ -31,6 +31,9 @@ public partial class MainViewModel
     /// <summary>«Кто говорит»: what finds the voices in a kept sound (DesktopCapture on a computer, the app on the phone).</summary>
     private partial IVoiceSeparator? CreateVoiceSeparator();
 
+    /// <summary>«Начать запись?»: the call apps holding the microphone right now (CallApps names); null where calls are not watched.</summary>
+    private partial Func<IReadOnlyList<string>>? CreateCallProbe();
+
     /// <summary>Recolors the app-wide palette resources (keys and colors in ThemePalette).</summary>
     private partial void ApplyPlatformPalette(bool dark);
 

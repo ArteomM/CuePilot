@@ -183,6 +183,9 @@ public partial class MainWindow : Window
         _viewModel.MicSetupRequested += () => Dispatcher.BeginInvoke(new Action(OpenMicSetup));
         _viewModel.NotificationRequested += ShowNotification;
         _viewModel.HelpWindowRequested += () => Views.HelpWindow.ShowFor(this, _viewModel);
+        // «Начать запись?»: a card in the corner of the screen when a call app takes the microphone.
+        _viewModel.CallPromptRequested += prompt => Dispatcher.BeginInvoke(new Action(() => Views.CallPromptWindow.ShowPrompt(prompt)));
+        _viewModel.CallPromptCloseRequested += () => Dispatcher.BeginInvoke(new Action(Views.CallPromptWindow.CloseCurrent));
         InitializeLibraryUi();
 
         _indicatorWindow.HideRequested += HideAssistOverlay;

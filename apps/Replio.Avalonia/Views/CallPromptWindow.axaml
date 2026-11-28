@@ -1,0 +1,101 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Replio.Avalonia.Views.CallPromptWindow"
+        FontFamily="{StaticResource EchoFont}"
+        FontSize="14"
+        Title="Replio"
+        Icon="avares://Replio/Assets/replio-icon.png"
+        Width="392"
+        SizeToContent="Height"
+        SystemDecorations="None"
+        TransparencyLevelHint="Transparent"
+        Background="Transparent"
+        CanResize="False"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        RequestedThemeVariant="Dark">
+    <!--
+        «Начать запись?» (MainViewModel.CallOffer.cs): a card in the corner of the screen over the call, in the night
+        palette like the other windows that float over apps. It never takes the focus from the call.
+    -->
+    <Window.Styles>
+        <Style Selector="Button.prompt">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="#2A313C" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Foreground" Value="#E9EEF5" />
+            <Setter Property="CornerRadius" Value="17" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.prompt:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#262D37" />
+            <Setter Property="BorderBrush" Value="#5EF0C1" />
+            <Setter Property="Foreground" Value="#E9EEF5" />
+        </Style>
+        <Style Selector="Button.close">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Foreground" Value="#9AA5B5" />
+            <Setter Property="CornerRadius" Value="13" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.close:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#262D37" />
+            <Setter Property="Foreground" Value="#E9EEF5" />
+        </Style>
+    </Window.Styles>
+    <Border Margin="12"
+            Padding="20,16,16,16"
+            CornerRadius="18"
+            Background="#171B22"
+            BorderBrush="#2A313C"
+            BorderThickness="1"
+            BoxShadow="0 4 24 0 #66000000">
+        <StackPanel>
+            <Grid ColumnDefinitions="Auto,*,Auto">
+                <Ellipse Width="10" Height="10" VerticalAlignment="Center" Fill="#5EF0C1" />
+                <TextBlock Name="TitleText"
+                           Grid.Column="1"
+                           Margin="10,0,8,0"
+                           FontSize="16"
+                           FontWeight="ExtraBold"
+                           TextWrapping="Wrap"
+                           Foreground="#E9EEF5" />
+                <Button Name="CloseButton"
+                        Grid.Column="2"
+                        Classes="close"
+                        Width="26"
+                        Height="26"
+                        Padding="0"
+                        VerticalAlignment="Top"
+                        FontSize="15"
+                        Content="×" />
+            </Grid>
+            <TextBlock Name="MessageText"
+                       Margin="20,6,0,0"
+                       FontSize="13.5"
+                       LineHeight="20"
+                       TextWrapping="Wrap"
+                       Foreground="#9AA5B5" />
+            <StackPanel Margin="0,14,0,0" HorizontalAlignment="Right" Orientation="Horizontal">
+                <Button Name="SecondaryButton"
+                        Classes="prompt"
+                        Height="34"
+                        MinWidth="100"
+                        Padding="14,0" />
+                <Button Name="PrimaryButton"
+                        Classes="accent"
+                        Height="34"
+                        MinWidth="110"
+                        Margin="8,0,0,0"
+                        Padding="16,0"
+                        FontSize="14" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>

@@ -2593,6 +2593,14 @@
                                     <CheckBox Margin="0,14,0,0" IsChecked="{Binding OfferDictaphoneRecordings, Mode=TwoWay}" Content="{Binding L[AutoImportOfferDrive]}" />
                                 </StackPanel>
                             </Border>
+                            <!-- «Начать запись?» (MainViewModel.CallOffer.cs): a card in the corner when a call app takes the microphone. -->
+                            <Border Classes="settingsCard" IsVisible="{Binding IsCallOfferSupported}">
+                                <StackPanel>
+                                    <TextBlock Classes="settingsCardTitle" Text="{Binding L[CallOfferSettingsTitle]}" />
+                                    <CheckBox Margin="0,4,0,0" IsChecked="{Binding OfferCallRecording, Mode=TwoWay}" Content="{Binding L[CallOfferSettingsLabel]}" />
+                                    <TextBlock Margin="0,6,0,0" Classes="settingsHint" Text="{Binding L[CallOfferSettingsHint]}" />
+                                </StackPanel>
+                            </Border>
                             <!-- «Звук встреч» (MainViewModel.Audio.cs): kept for the player, on this device only. -->
                             <Border Classes="settingsCard">
                                 <StackPanel>

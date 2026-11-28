@@ -336,6 +336,7 @@ public partial class MainViewModel : ObservableObject
         InitializeAddons();
         InitializeRecordingImport();
         InitializeAutoImport();
+        InitializeCallOffer();
         RefreshSessionList();
         _ = ResumeInterruptedImportsAsync();
         CleanupVisualContextInBackground();
@@ -2000,6 +2001,7 @@ public partial class MainViewModel : ObservableObject
         }
 
         IsCapturing = running;
+        OnCaptureStateChangedForCalls(running);
         RefreshMeetingAudio();
         OnPrompterRecordingChanged(running);
         CaptureStatusText = running ? L["CaptureStatusCapturing"] : L["CaptureStatusIdle"];

@@ -1377,4 +1377,16 @@
   <data name="HistorySuggestion2" xml:space="preserve"><value>What was decided in the last month?</value></data>
   <data name="HistorySuggestion3" xml:space="preserve"><value>When was the budget last discussed?</value></data>
   <data name="HistorySuggestion4" xml:space="preserve"><value>Who agreed to what last week?</value></data>
+  <data name="CallOfferTitle" xml:space="preserve"><value>A call started in {0}</value></data>
+  <data name="CallAppBrowser" xml:space="preserve"><value>the browser</value></data>
+  <data name="CallOfferText" xml:space="preserve"><value>Record it in Replio? You get the transcript, the summary and the tasks.</value></data>
+  <data name="CallOfferRecord" xml:space="preserve"><value>Record</value></data>
+  <data name="CallOfferLater" xml:space="preserve"><value>Not now</value></data>
+  <data name="CallEndedTitle" xml:space="preserve"><value>The call in {0} ended</value></data>
+  <data name="CallEndedText" xml:space="preserve"><value>Stop recording? The summary will be ready in a minute.</value></data>
+  <data name="CallEndedStop" xml:space="preserve"><value>Stop</value></data>
+  <data name="CallEndedContinue" xml:space="preserve"><value>Keep recording</value></data>
+  <data name="CallOfferSettingsTitle" xml:space="preserve"><value>Calls</value></data>
+  <data name="CallOfferSettingsLabel" xml:space="preserve"><value>Offer to record when a call starts</value></data>
+  <data name="CallOfferSettingsHint" xml:space="preserve"><value>When Zoom, Телемост, Teams, Telegram or a call in the browser takes the microphone, «Record?» appears in the corner of the screen. Replio records nothing without your answer. When the call ends, it offers to stop the recording.</value></data>
 </root>

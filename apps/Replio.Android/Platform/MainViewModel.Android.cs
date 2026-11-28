@@ -51,6 +51,9 @@ public partial class MainViewModel
 
     private partial IVoiceSeparator? CreateVoiceSeparator() => Replio.Android.Platform.PhoneVoiceSeparator.IsSupported ? new Replio.Android.Platform.PhoneVoiceSeparator() : null;
 
+    /// <summary>«Начать запись?» is for computers; on the phone the call button over the call does this.</summary>
+    private partial Func<IReadOnlyList<string>>? CreateCallProbe() => null;
+
     /// <summary>
     /// «Папка данных» on the phone: a folder in the phone's own storage (a cloud sync app such as FolderSync keeps it
     /// equal to the computer's cloud folder). The data is copied there like on the computer, a folder not named

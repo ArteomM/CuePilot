@@ -169,6 +169,9 @@ public partial class MainWindow : Window
         _viewModel.ChoiceRequested += (title, message, first, second) =>
             Dispatcher.UIThread.Invoke(() => EchoDialog.Choose(IsVisible ? this : null, title, message, first, second));
         _viewModel.NotificationRequested += ShowNotification;
+        // «Начать запись?»: a card in the corner of the screen when a call app takes the microphone.
+        _viewModel.CallPromptRequested += prompt => Dispatcher.UIThread.Post(() => CallPromptWindow.ShowPrompt(prompt));
+        _viewModel.CallPromptCloseRequested += () => Dispatcher.UIThread.Post(CallPromptWindow.CloseCurrent);
         _viewModel.HelpWindowRequested += () => Dispatcher.UIThread.Post(() => Dialogs.HelpWindow.ShowFor(this, _viewModel));
 
         _indicatorWindow.HideRequested += HideAssistOverlay;

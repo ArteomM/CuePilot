@@ -3671,6 +3671,14 @@
                                         <CheckBox Margin="0,14,0,0" Style="{StaticResource ModernCheckBoxStyle}" IsChecked="{Binding OfferDictaphoneRecordings, Mode=TwoWay}" Content="{Binding L[AutoImportOfferDrive]}" />
                                     </StackPanel>
                                 </Border>
+                                <!-- «Начать запись?» (MainViewModel.CallOffer.cs): a card in the corner when a call app takes the microphone. -->
+                                <Border Style="{StaticResource SettingsCardStyle}" Visibility="{Binding IsCallOfferSupported, Converter={StaticResource BoolToVisibility}}">
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource SettingsCardTitleStyle}" Text="{Binding L[CallOfferSettingsTitle]}" />
+                                        <CheckBox Margin="0,4,0,0" Style="{StaticResource ModernCheckBoxStyle}" IsChecked="{Binding OfferCallRecording, Mode=TwoWay}" Content="{Binding L[CallOfferSettingsLabel]}" />
+                                        <TextBlock Margin="0,6,0,0" Style="{StaticResource SettingsHintStyle}" Text="{Binding L[CallOfferSettingsHint]}" />
+                                    </StackPanel>
+                                </Border>
                                 <!-- «Звук встреч» (MainViewModel.Audio.cs): kept for the player, on this device only. -->
                                 <Border Style="{StaticResource SettingsCardStyle}">
                                     <StackPanel>

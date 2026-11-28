@@ -155,6 +155,9 @@ public class AppSettings
     /// <summary>Asks whether to transcribe the recordings of a dictaphone or flash drive when it is connected.</summary>
     public bool OfferDictaphoneRecordings { get; set; } = true;
 
+    /// <summary>«Начать запись?» when Zoom, Телемост, Teams, Telegram or a browser call takes the microphone (computer only).</summary>
+    public bool OfferCallRecording { get; set; } = true;
+
     /// <summary>«Звук встреч»: «30d» (the default), «always» or «never» (MeetingAudioFiles).</summary>
     public string MeetingAudioKeep { get; set; } = "30d";
 
