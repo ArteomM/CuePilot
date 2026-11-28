@@ -35,6 +35,9 @@
     <Resource Include="replio-icon.png" />
     <Resource Include="replio-favicon.ico" />
     <Resource Include="Assets\Fonts\*.ttf" />
+    <!-- «Сохранить ▾» → PDF embeds the app's font (SessionExport.cs). -->
+    <EmbeddedResource Include="Assets\Fonts\Manrope-Regular.ttf" LogicalName="Replio.Fonts.Manrope-Regular.ttf" />
+    <EmbeddedResource Include="Assets\Fonts\Manrope-Bold.ttf" LogicalName="Replio.Fonts.Manrope-Bold.ttf" />
     <!-- Mini screenshots of the help window: <page>-dark.png and <page>-light.png, taken on demo data. -->
     <Resource Include="Assets\Help\*.png" />
     <Content Include="Assets\Fonts\OFL.txt">

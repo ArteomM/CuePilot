@@ -574,7 +574,7 @@ public partial class MainView : UserControl
         AssistEmptyText.Text = MobileText.Get(live ? "HintsEmptyLive" : "HintsEmpty");
         SummaryPanel.IsVisible = tab == "Summary";
         TranscriptPanel.IsVisible = tab == "Transcript";
-        CopyTranscriptButton.IsVisible = !live;
+        TranscriptButtons.IsVisible = !live;
         EmailPanel.IsVisible = tab == "Email";
         AskBar.IsVisible = tab == "Assist";
         TabAssist.IsChecked = tab == "Assist";
@@ -900,6 +900,7 @@ public partial class MainView : UserControl
             actions.Add((_viewModel.L["SummaryVariantDelete"], () => Execute(_viewModel.DeleteSummaryVariantCommand), true));
         }
 
+        actions.Add((_viewModel.L["ExportSaveToFile"], () => ShowExportFormats(MainViewModel.ExportSummary), false));
         actions.Add((MobileText.Get("RedoSummary"), () => ConfirmRedo(MobileText.Get("RedoSummary"), MobileText.Get("RedoSummaryAsk"), _viewModel.RegenerateSummaryCommand), false));
         ShowActions(MobileText.Get("More"), actions);
     }
@@ -913,8 +914,21 @@ public partial class MainView : UserControl
             return;
         }
 
-        ShowActions(MobileText.Get("More"), [(MobileText.Get("RedoEmail"), () => ConfirmRedo(MobileText.Get("RedoEmail"), MobileText.Get("RedoEmailAsk"), _viewModel.FollowUpEmailCommand), false)]);
+        ShowActions(MobileText.Get("More"),
+        [
+            (_viewModel.L["ExportSaveToFile"], () => ShowExportFormats(MainViewModel.ExportEmail), false),
+            (MobileText.Get("RedoEmail"), () => ConfirmRedo(MobileText.Get("RedoEmail"), MobileText.Get("RedoEmailAsk"), _viewModel.FollowUpEmailCommand), false)
+        ]);
     }
+
+    /// <summary>«⋯» of the text of a meeting: saving it as a file.</summary>
+    private void TranscriptMore_OnClick(object? sender, RoutedEventArgs e) =>
+        ShowActions(MobileText.Get("More"), [(_viewModel.L["ExportSaveToFile"], () => ShowExportFormats(MainViewModel.ExportTranscript), false)]);
+
+    /// <summary>«Сохранить в файл»: Word, PDF, Markdown or text; the place is chosen in the system's own picker.</summary>
+    private void ShowExportFormats(string what) =>
+        ShowActions(_viewModel.L["ExportMenuTitle"],
+            _viewModel.ExportFormats.Select(f => (f.Title, (Action)(() => _ = _viewModel.ExportAsync(what, f.Format)), false)));
 
     private void ConfirmRedo(string title, string text, System.Windows.Input.ICommand command) =>
         ShowDialog(title, text,

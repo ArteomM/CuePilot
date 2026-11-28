@@ -26,6 +26,25 @@ public partial class MainWindow
         menu.Open(MoreSummariesButton);
     }
 
+    /// <summary>«Сохранить ▾» on «Итоги», «Транскрипт» and «Письмо»: the formats (MainViewModel.Export.cs); the tab is in Tag.</summary>
+    private void ExportButton_OnClick(object? sender, global::Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (sender is not global::Avalonia.Controls.Button button || button.Tag is not string what)
+        {
+            return;
+        }
+
+        var menu = new global::Avalonia.Controls.ContextMenu { Placement = global::Avalonia.Controls.PlacementMode.Bottom };
+        menu.Items.Add(new global::Avalonia.Controls.MenuItem { Header = _viewModel.L["ExportMenuTitle"], IsEnabled = false, FontWeight = global::Avalonia.Media.FontWeight.SemiBold });
+        foreach (ReplioDesktop.ViewModels.ExportFormatOption option in _viewModel.ExportFormats)
+        {
+            menu.Items.Add(CreateMenuItem(option.Title, () => _ = _viewModel.ExportAsync(what, option.Format)));
+        }
+
+        button.ContextMenu = menu;
+        menu.Open(button);
+    }
+
     private void InitializeRecordingDropUi()
     {
         MoreSummariesButton.Click += (_, _) => ShowMoreSummariesMenu();

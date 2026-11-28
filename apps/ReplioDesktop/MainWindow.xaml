@@ -2859,6 +2859,10 @@
                                                 <Run Text="{Binding L[MoreSummaries], Mode=OneWay}" /><Run Text=" ▾" />
                                             </TextBlock>
                                         </Button>
+                                        <!-- «Сохранить ▾»: Word, PDF, Markdown or text (MainViewModel.Export.cs). -->
+                                        <Button Height="34" Margin="0,0,8,0" Padding="14,0" FontSize="14" Tag="summary" ToolTip="{Binding L[TipExportSave]}" Click="ExportButton_OnClick">
+                                            <TextBlock><Run Text="{Binding L[ExportSave], Mode=OneWay}" /><Run Text=" ▾" /></TextBlock>
+                                        </Button>
                                         <Button Height="34" Padding="16,0" FontSize="14" Style="{StaticResource EchoAccentButtonStyle}" Command="{Binding CopySummaryCommand}" ToolTip="{Binding L[TipCopySummary]}" Content="{Binding L[CopySummary]}" />
                                     </StackPanel>
                                 </Grid>
@@ -2889,7 +2893,12 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Foreground="{Binding PrimaryTextBrush}" FontSize="26" FontWeight="ExtraBold" Text="{Binding L[TabTranscript]}" />
-                                    <Button Grid.Column="1" Height="34" Padding="16,0" FontSize="14" VerticalAlignment="Center" Style="{StaticResource EchoAccentButtonStyle}" Command="{Binding CopyTranscriptCommand}" ToolTip="{Binding L[TipCopyTranscript]}" Content="{Binding L[CopyTranscript]}" />
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button Height="34" Margin="0,0,8,0" Padding="14,0" FontSize="14" Tag="transcript" ToolTip="{Binding L[TipExportSave]}" Click="ExportButton_OnClick">
+                                            <TextBlock><Run Text="{Binding L[ExportSave], Mode=OneWay}" /><Run Text=" ▾" /></TextBlock>
+                                        </Button>
+                                        <Button Height="34" Padding="16,0" FontSize="14" Style="{StaticResource EchoAccentButtonStyle}" Command="{Binding CopyTranscriptCommand}" ToolTip="{Binding L[TipCopyTranscript]}" Content="{Binding L[CopyTranscript]}" />
+                                    </StackPanel>
                                 </Grid>
                                 <ListBox Grid.Row="1"
                                          Margin="0,18,0,0"
@@ -2995,6 +3004,9 @@
                                     <TextBlock Foreground="{Binding PrimaryTextBrush}" FontSize="26" FontWeight="ExtraBold" Text="{Binding L[FollowUpEmailTitle]}" />
                                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                         <Button Height="34" Padding="14,0" Command="{Binding FollowUpEmailCommand}" ToolTip="{Binding L[TipFollowUpEmailAgain]}" Content="{Binding L[FollowUpEmailAgain]}" />
+                                        <Button Height="34" Margin="8,0,0,0" Padding="14,0" FontSize="14" Tag="email" ToolTip="{Binding L[TipExportSave]}" Click="ExportButton_OnClick">
+                                            <TextBlock><Run Text="{Binding L[ExportSave], Mode=OneWay}" /><Run Text=" ▾" /></TextBlock>
+                                        </Button>
                                         <Button Height="34" Margin="8,0,0,0" Padding="16,0" FontSize="14" Style="{StaticResource EchoAccentButtonStyle}" Command="{Binding CopyFollowUpEmailCommand}" ToolTip="{Binding L[TipCopyEmail]}" Content="{Binding L[CopyEmail]}" />
                                     </StackPanel>
                                 </Grid>

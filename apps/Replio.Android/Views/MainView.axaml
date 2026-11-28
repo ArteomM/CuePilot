@@ -1160,7 +1160,15 @@
                         </Grid>
 
                         <Grid x:Name="TranscriptPanel" RowDefinitions="Auto,*" IsVisible="False">
-                            <Button x:Name="CopyTranscriptButton" Classes="secondary" HorizontalAlignment="Right" Padding="16,0" Command="{Binding CopyTranscriptCommand}" Content="{Binding L[CopyText]}" />
+                            <StackPanel x:Name="TranscriptButtons" Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button Classes="secondary" Padding="16,0" Command="{Binding CopyTranscriptCommand}" Content="{Binding L[CopyText]}" />
+                                <Button Classes="ghost icon"
+                                        Margin="3,0,0,0"
+                                        AutomationProperties.Name="{Binding [More], Source={x:Static platform:MobileText.Instance}}"
+                                        Click="TranscriptMore_OnClick">
+                                    <TextBlock FontSize="22" FontWeight="Bold" Text="⋯" />
+                                </Button>
+                            </StackPanel>
                             <ListBox x:Name="TranscriptList"
                                      Grid.Row="1"
                                      Margin="0,8,0,0"

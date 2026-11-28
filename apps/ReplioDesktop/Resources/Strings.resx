@@ -1288,4 +1288,19 @@
   <data name="SummaryVariantReady" xml:space="preserve"><value>Summary «{0}» is ready</value></data>
   <data name="SummaryVariantFailed" xml:space="preserve"><value>Could not write the summary «{0}». Try again in a minute.</value></data>
   <data name="SummaryVariantDelete" xml:space="preserve"><value>Delete this summary</value></data>
+  <data name="ExportSave" xml:space="preserve"><value>Save</value></data>
+  <data name="TipExportSave" xml:space="preserve"><value>Save as a Word, PDF, Markdown or text file</value></data>
+  <data name="ExportMenuTitle" xml:space="preserve"><value>Save as</value></data>
+  <data name="ExportSaveToFile" xml:space="preserve"><value>Save to a file</value></data>
+  <data name="ExportFormatDocx" xml:space="preserve"><value>Word (.docx)</value></data>
+  <data name="ExportFormatPdf" xml:space="preserve"><value>PDF (.pdf)</value></data>
+  <data name="ExportFormatMarkdown" xml:space="preserve"><value>Markdown (.md)</value></data>
+  <data name="ExportFormatText" xml:space="preserve"><value>Plain text (.txt)</value></data>
+  <data name="ExportSaved" xml:space="preserve"><value>Saved: {0}</value></data>
+  <data name="ExportFailed" xml:space="preserve"><value>Could not save the file: {0}</value></data>
+  <data name="ExportEmpty" xml:space="preserve"><value>Nothing to save yet</value></data>
+  <data name="ExportKindSummary" xml:space="preserve"><value>Summary</value></data>
+  <data name="ExportKindTranscript" xml:space="preserve"><value>Transcript</value></data>
+  <data name="ExportKindEmail" xml:space="preserve"><value>Follow-up email</value></data>
+  <data name="ExportSaveTitle" xml:space="preserve"><value>Save to</value></data>
 </root>

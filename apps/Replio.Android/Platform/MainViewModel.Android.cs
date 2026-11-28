@@ -137,6 +137,39 @@ public partial class MainViewModel
     /// copied into the app with the same layout, and that copy is parsed like a folder on the computer. The copy
     /// runs off the UI thread, since a big folder on a memory card can take a while.
     /// </summary>
+    /// <summary>The phone's «Сохранить как» (the system's document picker: Downloads, Drive…).</summary>
+    private async partial Task<string?> SaveFileAsync(string title, string suggestedName, string filterName, string extension, string mimeType, byte[] content)
+    {
+        if (MainTopLevel?.StorageProvider is not { } storage)
+        {
+            return null;
+        }
+
+        IStorageFile? file = await storage.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = title,
+            SuggestedFileName = suggestedName,
+            DefaultExtension = extension,
+            ShowOverwritePrompt = true,
+            FileTypeChoices = [new FilePickerFileType(filterName) { Patterns = ["*." + extension], MimeTypes = [mimeType] }]
+        });
+        if (file == null)
+        {
+            return null;
+        }
+
+        await using (System.IO.Stream stream = await file.OpenWriteAsync())
+        {
+            await stream.WriteAsync(content);
+            if (stream.CanSeek)
+            {
+                stream.SetLength(content.Length);
+            }
+        }
+
+        return file.Name;
+    }
+
     private async partial Task<IReadOnlyList<string>> PickFoldersAsync(string title, bool multiple)
     {
         if (MainTopLevel?.StorageProvider is not { CanPickFolder: true } storage)

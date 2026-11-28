@@ -41,6 +41,26 @@ public partial class MainViewModel
         return Task.FromResult(files);
     }
 
+    private partial Task<string?> SaveFileAsync(string title, string suggestedName, string filterName, string extension, string mimeType, byte[] content)
+    {
+        var dialog = new SaveFileDialog
+        {
+            Title = title,
+            FileName = suggestedName,
+            DefaultExt = "." + extension,
+            AddExtension = true,
+            OverwritePrompt = true,
+            Filter = filterName + "|*." + extension
+        };
+        if (dialog.ShowDialog() != true)
+        {
+            return Task.FromResult<string?>(null);
+        }
+
+        System.IO.File.WriteAllBytes(dialog.FileName, content);
+        return Task.FromResult<string?>(System.IO.Path.GetFileName(dialog.FileName));
+    }
+
     private partial Task<IReadOnlyList<string>> PickFoldersAsync(string title, bool multiple)
     {
         var dialog = new OpenFolderDialog { Title = title, Multiselect = multiple };

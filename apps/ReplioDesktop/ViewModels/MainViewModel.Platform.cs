@@ -21,6 +21,9 @@ public partial class MainViewModel
 
     private partial Task<IReadOnlyList<string>> PickFoldersAsync(string title, bool multiple);
 
+    /// <summary>Asks where to save and writes the bytes there; returns the file's name, or null when the dialog is cancelled.</summary>
+    private partial Task<string?> SaveFileAsync(string title, string suggestedName, string filterName, string extension, string mimeType, byte[] content);
+
     /// <summary>Recolors the app-wide palette resources (keys and colors in ThemePalette).</summary>
     private partial void ApplyPlatformPalette(bool dark);
 

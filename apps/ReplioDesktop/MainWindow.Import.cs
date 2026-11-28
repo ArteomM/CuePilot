@@ -27,6 +27,28 @@ public partial class MainWindow
         menu.IsOpen = true;
     }
 
+    /// <summary>«Сохранить ▾» on «Итоги», «Транскрипт» and «Письмо»: the formats (MainViewModel.Export.cs); the tab is in Tag.</summary>
+    private void ExportButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not System.Windows.Controls.Button button || button.Tag is not string what)
+        {
+            return;
+        }
+
+        var menu = new System.Windows.Controls.ContextMenu
+        {
+            PlacementTarget = button,
+            Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom
+        };
+        menu.Items.Add(new System.Windows.Controls.MenuItem { Header = _viewModel.L["ExportMenuTitle"], IsEnabled = false, FontWeight = FontWeights.SemiBold });
+        foreach (ViewModels.ExportFormatOption option in _viewModel.ExportFormats)
+        {
+            menu.Items.Add(CreateMenuItem(option.Title, () => _ = _viewModel.ExportAsync(what, option.Format)));
+        }
+
+        menu.IsOpen = true;
+    }
+
     private static string[] DroppedRecordings(IDataObject data)
     {
         if (!data.GetDataPresent(DataFormats.FileDrop) || data.GetData(DataFormats.FileDrop) is not string[] paths)

@@ -1288,4 +1288,19 @@
   <data name="SummaryVariantReady" xml:space="preserve"><value>Итоги «{0}» готовы</value></data>
   <data name="SummaryVariantFailed" xml:space="preserve"><value>Не получилось составить итоги «{0}». Попробуйте через минуту.</value></data>
   <data name="SummaryVariantDelete" xml:space="preserve"><value>Удалить эти итоги</value></data>
+  <data name="ExportSave" xml:space="preserve"><value>Сохранить</value></data>
+  <data name="TipExportSave" xml:space="preserve"><value>Сохранить в файл Word, PDF, Markdown или текстовый</value></data>
+  <data name="ExportMenuTitle" xml:space="preserve"><value>Сохранить как</value></data>
+  <data name="ExportSaveToFile" xml:space="preserve"><value>Сохранить в файл</value></data>
+  <data name="ExportFormatDocx" xml:space="preserve"><value>Word (.docx)</value></data>
+  <data name="ExportFormatPdf" xml:space="preserve"><value>PDF (.pdf)</value></data>
+  <data name="ExportFormatMarkdown" xml:space="preserve"><value>Markdown (.md)</value></data>
+  <data name="ExportFormatText" xml:space="preserve"><value>Текст (.txt)</value></data>
+  <data name="ExportSaved" xml:space="preserve"><value>Сохранено: {0}</value></data>
+  <data name="ExportFailed" xml:space="preserve"><value>Не получилось сохранить файл: {0}</value></data>
+  <data name="ExportEmpty" xml:space="preserve"><value>Здесь пока нечего сохранять</value></data>
+  <data name="ExportKindSummary" xml:space="preserve"><value>Итоги</value></data>
+  <data name="ExportKindTranscript" xml:space="preserve"><value>Расшифровка</value></data>
+  <data name="ExportKindEmail" xml:space="preserve"><value>Письмо по итогам</value></data>
+  <data name="ExportSaveTitle" xml:space="preserve"><value>Куда сохранить</value></data>
 </root>

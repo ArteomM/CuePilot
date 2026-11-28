@@ -42,6 +42,39 @@ public partial class MainViewModel
         return files.Select(f => f.TryGetLocalPath()).OfType<string>().ToList();
     }
 
+    private async partial Task<string?> SaveFileAsync(string title, string suggestedName, string filterName, string extension, string mimeType, byte[] content)
+    {
+        if (MainTopLevel?.StorageProvider is not { } storage)
+        {
+            return null;
+        }
+
+        IStorageFile? file = await storage.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = title,
+            SuggestedFileName = suggestedName,
+            DefaultExtension = extension,
+            ShowOverwritePrompt = true,
+            FileTypeChoices = [new FilePickerFileType(filterName) { Patterns = ["*." + extension], MimeTypes = [mimeType] }]
+        });
+        if (file == null)
+        {
+            return null;
+        }
+
+        await using (System.IO.Stream stream = await file.OpenWriteAsync())
+        {
+            await stream.WriteAsync(content);
+            if (stream.CanSeek)
+            {
+                // Writing over a longer file leaves no tail of the old one.
+                stream.SetLength(content.Length);
+            }
+        }
+
+        return file.Name;
+    }
+
     private async partial Task<IReadOnlyList<string>> PickFoldersAsync(string title, bool multiple)
     {
         if (MainTopLevel?.StorageProvider is not { } storage)

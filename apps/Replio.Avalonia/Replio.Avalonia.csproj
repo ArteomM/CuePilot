@@ -48,6 +48,9 @@
     <EmbeddedResource Include="..\ReplioDesktop\Resources\Strings.resx" ManifestResourceName="ReplioDesktop.Resources.Strings" Link="Shared\Resources\Strings.resx" />
     <EmbeddedResource Include="..\ReplioDesktop\Resources\Strings.ru.resx" ManifestResourceName="ReplioDesktop.Resources.Strings.ru" Link="Shared\Resources\Strings.ru.resx" />
     <AvaloniaResource Include="..\ReplioDesktop\Assets\Fonts\*.ttf" Link="Assets\Fonts\%(Filename)%(Extension)" />
+    <!-- «Сохранить ▾» → PDF embeds the app's font (SessionExport.cs). -->
+    <EmbeddedResource Include="..\ReplioDesktop\Assets\Fonts\Manrope-Regular.ttf" LogicalName="Replio.Fonts.Manrope-Regular.ttf" Link="Shared\Fonts\Manrope-Regular.ttf" />
+    <EmbeddedResource Include="..\ReplioDesktop\Assets\Fonts\Manrope-Bold.ttf" LogicalName="Replio.Fonts.Manrope-Bold.ttf" Link="Shared\Fonts\Manrope-Bold.ttf" />
     <AvaloniaResource Include="..\ReplioDesktop\replio-icon.png" Link="Assets\replio-icon.png" />
     <!-- Mini screenshots of the help window, shared with the Windows app. -->
     <AvaloniaResource Include="..\ReplioDesktop\Assets\Help\*.png" Link="Assets\Help\%(Filename)%(Extension)" />
