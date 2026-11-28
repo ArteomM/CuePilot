@@ -353,6 +353,10 @@ public class SessionSummary : ObservableObject
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<SessionVoice>? Voices { get; set; }
 
+    /// <summary>«Задачи»: the tasks of the summary ticked as done (MeetingTasks.KeyOf); null while none are.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? DoneTasks { get; set; }
+
     /// <summary>Which kept track the voices were found in: «system» (the other side of a call), «mic» or «file».</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? VoicesTrack { get; set; }

@@ -226,6 +226,30 @@ public sealed class SessionLifecycleService : IDisposable
         return true;
     }
 
+    /// <summary>«Задачи»: a task of the meeting's summary ticked or unticked.</summary>
+    public void SetTaskDone(string sessionId, string key, bool done)
+    {
+        Mutate(sessionId, session =>
+        {
+            if (done)
+            {
+                session.DoneTasks ??= [];
+                if (!session.DoneTasks.Contains(key))
+                {
+                    session.DoneTasks.Add(key);
+                }
+            }
+            else if (session.DoneTasks != null)
+            {
+                session.DoneTasks.Remove(key);
+                if (session.DoneTasks.Count == 0)
+                {
+                    session.DoneTasks = null;
+                }
+            }
+        });
+    }
+
     /// <summary>The search found nobody or failed: remembered, so it is not started again by itself.</summary>
     public void SetNoVoices(string sessionId)
     {

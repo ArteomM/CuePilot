@@ -85,18 +85,34 @@ public partial class MainViewModel
         }
     }
 
-    public bool IsTopicTabSessions { get => TopicTab == TopicTabSessions; set { if (value) TopicTab = TopicTabSessions; } }
-    public bool IsTopicTabSummary { get => TopicTab == TopicTabSummary; set { if (value) TopicTab = TopicTabSummary; } }
-    public bool IsTopicTabKnowledge { get => TopicTab == TopicTabKnowledge; set { if (value) TopicTab = TopicTabKnowledge; } }
-    public bool IsTopicTabQuestions { get => TopicTab == TopicTabQuestions; set { if (value) TopicTab = TopicTabQuestions; } }
-    public bool IsTopicTabGraph { get => TopicTab == TopicTabGraph; set { if (value) TopicTab = TopicTabGraph; } }
+    public bool IsTopicTabSessions { get => ShownTopicTab == TopicTabSessions; set { if (value) TopicTab = TopicTabSessions; } }
+    public bool IsTopicTabSummary { get => ShownTopicTab == TopicTabSummary; set { if (value) TopicTab = TopicTabSummary; } }
+    public bool IsTopicTabKnowledge { get => ShownTopicTab == TopicTabKnowledge; set { if (value) TopicTab = TopicTabKnowledge; } }
+    public bool IsTopicTabQuestions { get => ShownTopicTab == TopicTabQuestions; set { if (value) TopicTab = TopicTabQuestions; } }
+    public bool IsTopicTabGraph { get => ShownTopicTab == TopicTabGraph; set { if (value) TopicTab = TopicTabGraph; } }
 
-    /// <summary>«Все сессии» and «Без темы» only have the session list.</summary>
-    public bool ShowSessionsPanel => !IsTopicSelected || TopicTab == TopicTabSessions;
-    public bool ShowSummaryPanel => IsTopicSelected && TopicTab == TopicTabSummary;
-    public bool ShowKnowledgePanel => IsTopicSelected && TopicTab == TopicTabKnowledge;
-    public bool ShowQuestionsPanel => IsTopicSelected && TopicTab == TopicTabQuestions;
-    public bool ShowGraphPanel => IsTopicSelected && TopicTab == TopicTabGraph;
+    /// <summary>
+    /// The page shown on the right: the chosen tab when the selected list has it, else the meetings. A group has every
+    /// tab; «Все встречи» and «Без группы» have «Встречи» and «Задачи».
+    /// </summary>
+    public string ShownTopicTab => IsTabAvailable(TopicTab) ? TopicTab : TopicTabSessions;
+
+    /// <summary>The tabs of a group only («Сводка», «База знаний», «Граф», «Как помогать»).</summary>
+    public bool HasGroupTabs => IsTopicSelected;
+
+    public bool HasQuestionsTab => IsTabAvailable(TopicTabQuestions);
+
+    private bool IsTabAvailable(string tab) => tab switch
+    {
+        TopicTabSessions or TopicTabTasks => true,
+        _ => IsTopicSelected
+    };
+
+    public bool ShowSessionsPanel => ShownTopicTab == TopicTabSessions;
+    public bool ShowSummaryPanel => ShownTopicTab == TopicTabSummary;
+    public bool ShowKnowledgePanel => ShownTopicTab == TopicTabKnowledge;
+    public bool ShowQuestionsPanel => ShownTopicTab == TopicTabQuestions;
+    public bool ShowGraphPanel => ShownTopicTab == TopicTabGraph;
 
     public int KnowledgeSourcesCount => SelectedTopic?.Sources.Count ?? 0;
     public int TopicQuestionsCount => SelectedTopic?.Questions.Count ?? 0;
@@ -444,6 +460,11 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(IsTopicTabQuestions));
         OnPropertyChanged(nameof(IsTopicTabGraph));
         OnPropertyChanged(nameof(IsTopicTabMeetings));
+        OnPropertyChanged(nameof(IsTopicTabTasks));
+        OnPropertyChanged(nameof(ShownTopicTab));
+        OnPropertyChanged(nameof(HasGroupTabs));
+        OnPropertyChanged(nameof(HasQuestionsTab));
+        OnPropertyChanged(nameof(ShowTasksPanel));
         OnPropertyChanged(nameof(ShowSessionsPanel));
         OnPropertyChanged(nameof(ShowMeetingsPanel));
         OnPropertyChanged(nameof(ShowSummaryPanel));
@@ -455,6 +476,8 @@ public partial class MainViewModel
             OnPropertyChanged(nameof(GraphStatusText));
             OnPropertyChanged(nameof(IsGraphStale));
         }
+
+        RefreshTasks();
     }
 
     /// <summary>Selected topic changed, or its sessions or sources did.</summary>

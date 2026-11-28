@@ -1339,4 +1339,15 @@
   <data name="FindVoicesHint" xml:space="preserve"><value>Voices are told apart on this device, the sound is not sent anywhere. The first time Replio downloads the voice model (28 MB).</value></data>
   <data name="ImportBadgeVoices" xml:space="preserve"><value>Voices…</value></data>
   <data name="ImportRecordingVoicesNote" xml:space="preserve"><value>The transcript is ready. Replio is finding who speaks (on this device); the summary comes next.</value></data>
+  <data name="TopicTabTasks" xml:space="preserve"><value>Tasks</value></data>
+  <data name="TipTopicTabTasks" xml:space="preserve"><value>What was asked and promised in the meetings: who does what and by when</value></data>
+  <data name="TasksSummary" xml:space="preserve"><value>Open: {0}</value></data>
+  <data name="TasksSummaryWithDone" xml:space="preserve"><value>Open: {0} · done: {1}</value></data>
+  <data name="TasksEmptyHint" xml:space="preserve"><value>Tasks and promises from meeting summaries will appear here: who does what and by when.</value></data>
+  <data name="TasksAllDoneHint" xml:space="preserve"><value>All tasks are done. Turn on «Show done» to see them.</value></data>
+  <data name="TaskDue" xml:space="preserve"><value>due: {0}</value></data>
+  <data name="ShowDoneTasks" xml:space="preserve"><value>Show done</value></data>
+  <data name="TipTaskDone" xml:space="preserve"><value>Mark as done</value></data>
+  <data name="TipOpenTaskMeeting" xml:space="preserve"><value>Open the meeting</value></data>
+  <data name="TipCopyTasks" xml:space="preserve"><value>Copy the open tasks as a list</value></data>
 </root>

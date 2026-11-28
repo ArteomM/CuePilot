@@ -195,6 +195,27 @@
         <Style Selector="TextBlock.topicName.special">
             <Setter Property="Foreground" Value="{DynamicResource EchoSoftTextBrush}" />
         </Style>
+        <!-- «Задачи»: the meeting above its tasks opens it; a done task is struck out. -->
+        <Style Selector="Button.taskMeeting">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Foreground" Value="{DynamicResource EchoMutedBrush}" />
+        </Style>
+        <Style Selector="Button.taskMeeting:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource EchoAccentTextBrush}" />
+            <Setter Property="TextBlock.TextDecorations" Value="Underline" />
+        </Style>
+        <Style Selector="TextBlock.taskText">
+            <Setter Property="Foreground" Value="{DynamicResource EchoTextBrush}" />
+        </Style>
+        <Style Selector="TextBlock.taskText.done">
+            <Setter Property="Foreground" Value="{DynamicResource EchoMutedBrush}" />
+            <Setter Property="TextDecorations" Value="Strikethrough" />
+        </Style>
         <Style Selector="TextBlock.renamable">
             <Setter Property="Cursor" Value="IBeam" />
         </Style>
@@ -763,12 +784,11 @@
                             </StackPanel>
                         </Grid>
 
-                        <!-- Tabs of a topic: sessions, summary, knowledge base, questions, graph. -->
+                        <!-- Tabs: «Встречи» and «Задачи» everywhere, the rest in a group (summary, knowledge base, questions, graph). -->
                         <Border Grid.Row="1"
                                 Margin="0,12,0,0"
                                 BorderBrush="{DynamicResource EchoBorderBrush}"
-                                BorderThickness="0,0,0,1"
-                                IsVisible="{Binding IsTopicSelected}">
+                                BorderThickness="0,0,0,1">
                             <!-- Tabs wrap to a second line in a narrow window instead of going under the button. -->
                             <Grid ColumnDefinitions="*,Auto">
                             <!-- One «Актуализировать тему» for the whole topic: materials, summary and graph. -->
@@ -779,7 +799,8 @@
                                     FontSize="14"
                                     VerticalAlignment="Center"
                                     Command="{Binding ActualizeTopicCommand}"
-                                    ToolTip.Tip="{Binding L[TipTopicActualize]}">
+                                    ToolTip.Tip="{Binding L[TipTopicActualize]}"
+                                    IsVisible="{Binding HasGroupTabs}">
                                 <StackPanel Orientation="Horizontal">
                                     <controls:EchoThinkingDots Margin="0,0,8,0" VerticalAlignment="Center" IsVisible="{Binding IsTopicActualizing}" />
                                     <TextBlock VerticalAlignment="Center" Text="{Binding ActualizeTopicButtonText}" />
@@ -800,7 +821,16 @@
                                         </Border>
                                     </StackPanel>
                                 </RadioButton>
-                                <RadioButton GroupName="TopicTab" Classes="topicTab" IsChecked="{Binding IsTopicTabSummary, Mode=TwoWay}" ToolTip.Tip="{Binding L[TipTopicTabSummary]}">
+                                <RadioButton GroupName="TopicTab" Classes="topicTab" IsChecked="{Binding IsTopicTabTasks, Mode=TwoWay}" ToolTip.Tip="{Binding L[TipTopicTabTasks]}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding L[TopicTabTasks]}" />
+                                        <Border Classes="tabCount">
+                                            <TextBlock FontSize="12" HorizontalAlignment="Center" Text="{Binding OpenTasksCount}" />
+                                        </Border>
+                                    </StackPanel>
+                                </RadioButton>
+                                <RadioButton GroupName="TopicTab" Classes="topicTab" IsChecked="{Binding IsTopicTabSummary, Mode=TwoWay}" ToolTip.Tip="{Binding L[TipTopicTabSummary]}"
+                                             IsVisible="{Binding HasGroupTabs}">
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="{Binding L[TopicTabSummary]}" />
                                         <Ellipse Width="7"
@@ -811,7 +841,8 @@
                                                  IsVisible="{Binding IsTopicKnowledgeStale}" />
                                     </StackPanel>
                                 </RadioButton>
-                                <RadioButton GroupName="TopicTab" Classes="topicTab" IsChecked="{Binding IsTopicTabKnowledge, Mode=TwoWay}" ToolTip.Tip="{Binding L[TipTopicTabKnowledge]}">
+                                <RadioButton GroupName="TopicTab" Classes="topicTab" IsChecked="{Binding IsTopicTabKnowledge, Mode=TwoWay}" ToolTip.Tip="{Binding L[TipTopicTabKnowledge]}"
+                                             IsVisible="{Binding HasGroupTabs}">
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="{Binding L[TopicTabKnowledge]}" />
                                         <Border Classes="tabCount">
@@ -819,7 +850,8 @@
                                         </Border>
                                     </StackPanel>
                                 </RadioButton>
-                                <RadioButton GroupName="TopicTab" Classes="topicTab" IsChecked="{Binding IsTopicTabQuestions, Mode=TwoWay}" ToolTip.Tip="{Binding L[TipTopicTabQuestions]}">
+                                <RadioButton GroupName="TopicTab" Classes="topicTab" IsChecked="{Binding IsTopicTabQuestions, Mode=TwoWay}" ToolTip.Tip="{Binding L[TipTopicTabQuestions]}"
+                                             IsVisible="{Binding HasQuestionsTab}">
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="{Binding L[TopicTabQuestions]}" />
                                         <Border Classes="tabCount">
@@ -827,7 +859,8 @@
                                         </Border>
                                     </StackPanel>
                                 </RadioButton>
-                                <RadioButton GroupName="TopicTab" Classes="topicTab" IsChecked="{Binding IsTopicTabGraph, Mode=TwoWay}" ToolTip.Tip="{Binding L[TipTopicTabGraph]}">
+                                <RadioButton GroupName="TopicTab" Classes="topicTab" IsChecked="{Binding IsTopicTabGraph, Mode=TwoWay}" ToolTip.Tip="{Binding L[TipTopicTabGraph]}"
+                                             IsVisible="{Binding HasGroupTabs}">
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="{Binding L[TopicTabGraph]}" />
                                         <Ellipse Width="7"
@@ -838,7 +871,8 @@
                                                  IsVisible="{Binding IsGraphStale}" />
                                     </StackPanel>
                                 </RadioButton>
-                                <RadioButton GroupName="TopicTab" Classes="topicTab" IsChecked="{Binding IsTopicTabMeetings, Mode=TwoWay}" ToolTip.Tip="{Binding L[TipTopicTabMeetings]}">
+                                <RadioButton GroupName="TopicTab" Classes="topicTab" IsChecked="{Binding IsTopicTabMeetings, Mode=TwoWay}" ToolTip.Tip="{Binding L[TipTopicTabMeetings]}"
+                                             IsVisible="{Binding HasGroupTabs}">
                                     <TextBlock Text="{Binding L[TopicTabMeetings]}" />
                                 </RadioButton>
                             </WrapPanel>
@@ -1034,6 +1068,95 @@
                                 </ListBox.DataTemplates>
                             </ListBox>
                         </Grid>
+
+                        <!-- «Задачи»: what was asked and promised in the meetings of the list, newest meeting first (MainViewModel.Tasks.cs). -->
+                        <Border Grid.Row="2"
+                                Margin="0,16,0,0"
+                                Padding="24,16,16,14"
+                                CornerRadius="16"
+                                Background="{DynamicResource EchoSurfaceBrush}"
+                                BorderBrush="{DynamicResource EchoBorderBrush}"
+                                BorderThickness="1"
+                                IsVisible="{Binding ShowTasksPanel}">
+                            <Grid RowDefinitions="Auto,*">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock FontSize="18"
+                                                   FontWeight="ExtraBold"
+                                                   Foreground="{DynamicResource EchoTextBrush}"
+                                                   Text="{Binding L[TopicTabTasks]}" />
+                                        <TextBlock Margin="0,3,0,0" FontSize="13" Foreground="{DynamicResource EchoMutedBrush}" Text="{Binding TasksSummary}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <CheckBox Margin="0,0,16,0"
+                                                  VerticalAlignment="Center"
+                                                  IsChecked="{Binding ShowDoneTasks, Mode=TwoWay}"
+                                                  Content="{Binding L[ShowDoneTasks]}" />
+                                        <Button Height="34"
+                                                Padding="14,0"
+                                                Command="{Binding CopyTasksCommand}"
+                                                ToolTip.Tip="{Binding L[TipCopyTasks]}"
+                                                Content="{Binding L[CopyText]}" />
+                                    </StackPanel>
+                                </Grid>
+                                <Border Grid.Row="1" Margin="0,12,0,0" BorderBrush="{DynamicResource EchoBorderBrush}" BorderThickness="0,1,0,0">
+                                    <Panel>
+                                        <ScrollViewer Margin="0,4,0,0"
+                                                      HorizontalScrollBarVisibility="Disabled"
+                                                      VerticalScrollBarVisibility="Auto"
+                                                      IsVisible="{Binding HasTaskItems}">
+                                            <ItemsControl ItemsSource="{Binding TaskItems}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <StackPanel>
+                                                            <!-- The meeting, above its first task; a click opens it. -->
+                                                            <Button Classes="taskMeeting"
+                                                                    Margin="0,14,0,4"
+                                                                    Command="{Binding $parent[Window].DataContext.OpenTaskMeetingCommand}"
+                                                                    CommandParameter="{Binding}"
+                                                                    ToolTip.Tip="{Binding $parent[Window].DataContext.L[TipOpenTaskMeeting]}"
+                                                                    IsVisible="{Binding ShowMeeting}">
+                                                                <TextBlock FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Text="{Binding MeetingLine}" />
+                                                            </Button>
+                                                            <Grid Margin="0,6,0,6" ColumnDefinitions="Auto,*">
+                                                                <CheckBox Margin="0,2,12,0"
+                                                                          VerticalAlignment="Top"
+                                                                          IsChecked="{Binding IsDone, Mode=TwoWay}"
+                                                                          ToolTip.Tip="{Binding $parent[Window].DataContext.L[TipTaskDone]}" />
+                                                                <StackPanel Grid.Column="1">
+                                                                    <TextBlock Classes="taskText"
+                                                                               Classes.done="{Binding IsDone}"
+                                                                               FontSize="15"
+                                                                               LineHeight="21"
+                                                                               TextWrapping="Wrap"
+                                                                               Text="{Binding Text}" />
+                                                                    <TextBlock Margin="0,2,0,0"
+                                                                               FontSize="13"
+                                                                               Foreground="{DynamicResource EchoAccentTextBrush}"
+                                                                               Text="{Binding Details}"
+                                                                               IsVisible="{Binding HasDetails}" />
+                                                                </StackPanel>
+                                                            </Grid>
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </ScrollViewer>
+                                        <TextBlock MaxWidth="480"
+                                                   Margin="0,40,0,0"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Top"
+                                                   TextAlignment="Center"
+                                                   TextWrapping="Wrap"
+                                                   FontSize="14"
+                                                   LineHeight="21"
+                                                   Foreground="{DynamicResource EchoMutedBrush}"
+                                                   Text="{Binding TasksEmptyHint}"
+                                                   IsVisible="{Binding !HasTaskItems}" />
+                                    </Panel>
+                                </Border>
+                            </Grid>
+                        </Border>
 
                         <!-- «Сводка»: what the topic knows, gathered by the model from its sessions and parsed materials. -->
                         <Border Grid.Row="2"

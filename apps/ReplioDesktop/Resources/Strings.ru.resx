@@ -1339,4 +1339,15 @@
   <data name="FindVoicesHint" xml:space="preserve"><value>Голоса различаются прямо на этом устройстве, звук никуда не отправляется. В первый раз Replio скачает модель голосов (28 МБ).</value></data>
   <data name="ImportBadgeVoices" xml:space="preserve"><value>Голоса…</value></data>
   <data name="ImportRecordingVoicesNote" xml:space="preserve"><value>Расшифровка готова. Replio различает голоса (на этом устройстве), потом будут итоги.</value></data>
+  <data name="TopicTabTasks" xml:space="preserve"><value>Задачи</value></data>
+  <data name="TipTopicTabTasks" xml:space="preserve"><value>Что поручили и пообещали на встречах: кто, что и к какому сроку</value></data>
+  <data name="TasksSummary" xml:space="preserve"><value>Открыто: {0}</value></data>
+  <data name="TasksSummaryWithDone" xml:space="preserve"><value>Открыто: {0} · выполнено: {1}</value></data>
+  <data name="TasksEmptyHint" xml:space="preserve"><value>Здесь появятся задачи и обещания из итогов встреч: кто, что и к какому сроку.</value></data>
+  <data name="TasksAllDoneHint" xml:space="preserve"><value>Все задачи выполнены. Включите «Показывать выполненные», чтобы увидеть их.</value></data>
+  <data name="TaskDue" xml:space="preserve"><value>срок: {0}</value></data>
+  <data name="ShowDoneTasks" xml:space="preserve"><value>Показывать выполненные</value></data>
+  <data name="TipTaskDone" xml:space="preserve"><value>Отметить выполненной</value></data>
+  <data name="TipOpenTaskMeeting" xml:space="preserve"><value>Открыть встречу</value></data>
+  <data name="TipCopyTasks" xml:space="preserve"><value>Скопировать открытые задачи списком</value></data>
 </root>

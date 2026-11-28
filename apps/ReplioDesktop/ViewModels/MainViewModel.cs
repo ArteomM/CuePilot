@@ -328,6 +328,7 @@ public partial class MainViewModel : ObservableObject
         InitializeSummaryVariants();
         InitializeMeetingAudio();
         InitializeVoices();
+        InitializeTasks();
         InitializeSettingsLayout();
         InitializePrompter();
         InitializeAddons();
@@ -1163,6 +1164,11 @@ public partial class MainViewModel : ObservableObject
             if (value == "Settings")
             {
                 RefreshAccountIfStale();
+            }
+            else if (value == "Home")
+            {
+                // A summary made or redone on the meeting's page may have new tasks.
+                RefreshTasks();
             }
             // «Назад» only makes sense away from the home screen.
             _goHomeCommand?.RaiseCanExecuteChanged();

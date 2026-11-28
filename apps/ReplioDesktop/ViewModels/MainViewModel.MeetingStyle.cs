@@ -18,9 +18,9 @@ public partial class MainViewModel
 
     public MeetingStyleEditor DefaultMeetingStyle { get; private set; } = null!;
 
-    public bool IsTopicTabMeetings { get => TopicTab == TopicTabMeetings; set { if (value) TopicTab = TopicTabMeetings; } }
+    public bool IsTopicTabMeetings { get => ShownTopicTab == TopicTabMeetings; set { if (value) TopicTab = TopicTabMeetings; } }
 
-    public bool ShowMeetingsPanel => IsTopicSelected && TopicTab == TopicTabMeetings;
+    public bool ShowMeetingsPanel => ShownTopicTab == TopicTabMeetings;
 
     private UiTimer? _topicGlossarySaveTimer;
     private bool _topicGlossaryPending;

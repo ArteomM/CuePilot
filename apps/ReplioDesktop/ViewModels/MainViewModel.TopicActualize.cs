@@ -102,6 +102,7 @@ public partial class MainViewModel
             }
 
             _ = AutoTitleSessionAsync(session.Id, result.Text);
+            RefreshTasks();
             AppendLog($"[topics] Summary of «{session.Title}» redone in the topic's format.");
             return true;
         }
