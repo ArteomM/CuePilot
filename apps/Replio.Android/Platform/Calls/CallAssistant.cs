@@ -887,6 +887,22 @@ public sealed class CallAssistant
         }, 450);
     }
 
+    /// <summary>«Отметить важное»: the moment goes into the summary's «Отмечено важным» block (MainViewModel.Marks.cs).</summary>
+    public void MarkImportant()
+    {
+        if (_viewModel == null || !_viewModel.IsCapturing)
+        {
+            Toast(CallText.Get("HintNotStarted"));
+            return;
+        }
+
+        int number = _viewModel.MarkImportant();
+        if (number > 0)
+        {
+            Toast(string.Format(CallText.Get("MarkDone"), number));
+        }
+    }
+
     private void OnSnapshotStage(SnapshotStage stage, int number) => OnMain(() =>
     {
         if (stage == SnapshotStage.Saved)

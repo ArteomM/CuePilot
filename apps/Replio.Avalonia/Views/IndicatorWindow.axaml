@@ -89,14 +89,24 @@
                     Classes="indicator"
                     Content="■" />
 
-            <Button Grid.Column="3"
-                    Width="42"
-                    Height="34"
-                    Name="CaptureButton"
-                    Classes="indicator"
-                    Padding="0"
-                    HorizontalContentAlignment="Center"
-                    Content="📷" />
+            <!-- ⭐ «Важно»: the moment goes into the summary's «Отмечено важным» block (MainViewModel.Marks.cs); 📷 a screenshot. -->
+            <StackPanel Grid.Column="3" Orientation="Horizontal">
+                <Button Width="42"
+                        Height="34"
+                        Margin="0,0,6,0"
+                        Name="MarkButton"
+                        Classes="indicator"
+                        Padding="0"
+                        HorizontalContentAlignment="Center"
+                        Content="⭐" />
+                <Button Width="42"
+                        Height="34"
+                        Name="CaptureButton"
+                        Classes="indicator"
+                        Padding="0"
+                        HorizontalContentAlignment="Center"
+                        Content="📷" />
+            </StackPanel>
 
             <!-- Quick choice of the microphone, also during a recording. -->
             <Button Grid.Column="4"

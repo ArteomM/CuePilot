@@ -669,6 +669,18 @@ internal sealed class OverlayController
             var stopParams = CallUi.Fill(CallUi.Dp(context, 48));
             stopParams.TopMargin = CallUi.Dp(context, 12);
             body.AddView(stop, stopParams);
+            // «Отметить важное»: one tap, the menu stays out of the way (MainViewModel.Marks.cs).
+            TextView mark = CallUi.Button(context, CallText.Get("MenuMark"), CallUi.Surface, CallUi.Mint, 16, CallUi.Border);
+            mark.Click += (_, _) =>
+            {
+                mark.PerformHapticFeedback(FeedbackConstants.VirtualKey);
+                HideMenu();
+                _assistant.MarkImportant();
+            };
+            CallUi.Pressable(mark, 16);
+            var markParams = CallUi.Fill(CallUi.Dp(context, 48));
+            markParams.TopMargin = CallUi.Dp(context, 8);
+            body.AddView(mark, markParams);
             var tilesParams = CallUi.Fill();
             tilesParams.TopMargin = CallUi.Dp(context, 10);
             body.AddView(BuildTiles(context), tilesParams);

@@ -839,7 +839,7 @@
   <data name="HelpTopicRecordTitle" xml:space="preserve"><value>Запись встречи</value></data>
   <data name="HelpTopicRecordBody" xml:space="preserve"><value>- Нажмите **Начать запись** на главном экране или {START}.&#x0a;- Записываются звук собеседников и ваш микрофон.&#x0a;- Поверх окон появится небольшая панель. При демонстрации экрана собеседники её не видят.&#x0a;- Остановить запись: та же кнопка или {START}. Итоги и название встречи Replio подготовит сам.</value></data>
   <data name="HelpTopicHintsTitle" xml:space="preserve"><value>Подсказки во время звонка</value></data>
-  <data name="HelpTopicHintsBody" xml:space="preserve"><value>- Окно подсказок открывается и прячется сочетанием {OVERLAY}.&#x0a;- **Что сказать**, **Что спросить**, **Уточняющие вопросы**, **Кратко**: ответ по последним репликам.&#x0a;- Свой вопрос: напишите его и нажмите Enter или {ASK}.&#x0a;- Снимок экрана для Replio: кнопка 📷 или {SNAPSHOT}.</value></data>
+  <data name="HelpTopicHintsBody" xml:space="preserve"><value>- Окно подсказок открывается и прячется сочетанием {OVERLAY}.&#x0a;- **Что сказать**, **Что спросить**, **Уточняющие вопросы**, **Кратко**: ответ по последним репликам.&#x0a;- Свой вопрос: напишите его и нажмите Enter или {ASK}.&#x0a;- Снимок экрана для Replio: кнопка 📷 или {SNAPSHOT}.&#x0a;- Важный момент: кнопка ⭐ или {MARK}, в итогах он попадёт в блок «Отмечено важным».</value></data>
   <data name="HelpTopicAfterTitle" xml:space="preserve"><value>После встречи</value></data>
   <data name="HelpTopicAfterBody" xml:space="preserve"><value>- Откройте встречу в списке на главном экране.&#x0a;- Вкладки: **Итоги**, **Транскрипт**, **Снимки**, **Письмо** и **Статистика**.&#x0a;- На каждой вкладке есть **Копировать**.&#x0a;- Встречу можно переименовать, перенести в группу или удалить.</value></data>
   <data name="HelpTopicTopicsTitle" xml:space="preserve"><value>Группы и база знаний</value></data>
@@ -1253,4 +1253,11 @@
   <data name="InterlocutorLabel" xml:space="preserve"><value>Собеседник</value></data>
   <data name="InterlocutorPlaceholder" xml:space="preserve"><value>Имя, если собеседник один</value></data>
   <data name="TipInterlocutor" xml:space="preserve"><value>В звонке с одним человеком: фразы собеседника в расшифровке, итоги и подсказки получат это имя вместо «Собеседник». Итоги, составленные раньше, обновятся кнопкой «Обновить итоги».</value></data>
+  <data name="HotkeyMark" xml:space="preserve"><value>Важный момент</value></data>
+  <data name="TipHotkeyMark" xml:space="preserve"><value>Отметить важный момент во время записи, из любого окна. В итогах он попадёт в блок «Отмечено важным»</value></data>
+  <data name="MarkNotRecording" xml:space="preserve"><value>Отметить важное можно во время записи</value></data>
+  <data name="MarkSavedNotice" xml:space="preserve"><value>⭐ Момент {0} отмечен</value></data>
+  <data name="MarkLineText" xml:space="preserve"><value>Важный момент {0}</value></data>
+  <data name="IndicatorMarkHint" xml:space="preserve"><value>Отметить важный момент: то, что сейчас обсуждают, попадёт в итоги отдельным блоком</value></data>
+  <data name="TrayMark" xml:space="preserve"><value>Отметить важное</value></data>
 </root>

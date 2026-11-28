@@ -14,12 +14,13 @@ public static class HotkeyIds
     public const int ScrollUp = 1009;
     public const int ScrollDown = 1010;
     public const int Snapshot = 1011;
+    public const int Mark = 1012;
 
     /// <summary>
     /// Only these are taken system-wide. Clear, move and the tab keys act while a Replio window has focus: taken
     /// globally they broke Ctrl+R, Alt+arrows and Ctrl+Shift+Up/Down (⌥←/→ on Mac) in every other program.
     /// </summary>
-    public static bool IsGlobal(int id) => id is ToggleOverlay or ToggleCapture or Ask or Snapshot;
+    public static bool IsGlobal(int id) => id is ToggleOverlay or ToggleCapture or Ask or Snapshot or Mark;
 
     /// <summary>Keys that also edit text (Ctrl+Shift+Up/Down selects lines): inside a text field they stay with the field.</summary>
     public static bool IsTextEditing(int id) => id is ScrollUp or ScrollDown;

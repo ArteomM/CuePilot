@@ -14,7 +14,9 @@ public sealed record SpeechLanguageOption(string Code, string Title)
 /// </summary>
 public partial class MainViewModel
 {
-    private static readonly string[] SpeechLanguageCodes = ["auto", "ru", "en", "uk", "kk", "be", "uz", "de", "fr", "es", "it", "tr", "zh"];
+    // The site's «15 языков» (28.11.2026) and two more that both speech models recognize less accurately (be, uz).
+    private static readonly string[] SpeechLanguageCodes =
+        ["auto", "ru", "en", "uk", "kk", "be", "uz", "de", "fr", "es", "it", "pt", "pl", "tr", "zh", "ja", "ko", "ar"];
 
     private IReadOnlyList<SpeechLanguageOption> _speechLanguageOptions = [];
 
@@ -101,7 +103,12 @@ public partial class MainViewModel
         "es" => "Español",
         "it" => "Italiano",
         "tr" => "Türkçe",
+        "pt" => "Português",
+        "pl" => "Polski",
         "zh" => "中文",
+        "ja" => "日本語",
+        "ko" => "한국어",
+        "ar" => "العربية",
         _ => code
     };
 }

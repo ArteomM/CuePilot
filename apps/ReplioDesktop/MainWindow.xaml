@@ -3863,6 +3863,14 @@
                                             <TextBlock Foreground="{DynamicResource EchoSoftTextBrush}" VerticalAlignment="Center" Text="{Binding L[HotkeySnapshot]}" />
                                             <TextBox Grid.Column="1" Text="{Binding SnapshotHotkeyText, UpdateSourceTrigger=PropertyChanged}" />
                                         </Grid>
+                                        <Grid ToolTip="{Binding L[TipHotkeyMark]}" Background="Transparent" Margin="0,8,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="260" />
+                                                <ColumnDefinition Width="230" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Foreground="{DynamicResource EchoSoftTextBrush}" VerticalAlignment="Center" Text="{Binding L[HotkeyMark]}" />
+                                            <TextBox Grid.Column="1" Text="{Binding MarkHotkeyText, UpdateSourceTrigger=PropertyChanged}" />
+                                        </Grid>
                                         <!-- «Суфлёр (удерживать)»: one key held, not a combination (the hook sees press and release). -->
                                         <Grid ToolTip="{Binding L[TipHotkeyPrompter]}" Background="Transparent" Margin="0,8,0,0"
                                               Visibility="{Binding IsPrompterAvailable, Converter={StaticResource BoolToVisibility}}">

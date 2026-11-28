@@ -1028,19 +1028,32 @@
                                            Text="00:00" />
                                 <controls:EchoListeningBars VerticalAlignment="Center" IsActive="{Binding IsCapturing}" />
                             </StackPanel>
-                            <Button x:Name="StopButton"
-                                    Grid.Column="1"
-                                    Classes="dangerSoft"
-                                    MinHeight="48"
-                                    Padding="18,0"
-                                    CornerRadius="24"
-                                    VerticalAlignment="Center"
-                                    Click="StopRecording_OnClick">
-                                <StackPanel Orientation="Horizontal">
-                                    <Border Width="13" Height="13" CornerRadius="3" VerticalAlignment="Center" Background="{DynamicResource EchoDangerTextBrush}" />
-                                    <TextBlock x:Name="StopButtonText" Margin="9,0,0,0" VerticalAlignment="Center" FontSize="16" FontWeight="Bold" Text="{Binding [StopShort], Source={x:Static platform:MobileText.Instance}}" />
-                                </StackPanel>
-                            </Button>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <!-- ⭐ «Важно»: the moment goes into the summary's «Отмечено важным» block (MainViewModel.Marks.cs). -->
+                                <Button x:Name="MarkButton"
+                                        Width="48"
+                                        Height="48"
+                                        Margin="0,0,8,0"
+                                        Padding="0"
+                                        CornerRadius="24"
+                                        HorizontalContentAlignment="Center"
+                                        VerticalContentAlignment="Center"
+                                        FontSize="20"
+                                        Content="⭐"
+                                        Click="MarkButton_OnClick" />
+                                <Button x:Name="StopButton"
+                                        Classes="dangerSoft"
+                                        MinHeight="48"
+                                        Padding="18,0"
+                                        CornerRadius="24"
+                                        VerticalAlignment="Center"
+                                        Click="StopRecording_OnClick">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Border Width="13" Height="13" CornerRadius="3" VerticalAlignment="Center" Background="{DynamicResource EchoDangerTextBrush}" />
+                                        <TextBlock x:Name="StopButtonText" Margin="9,0,0,0" VerticalAlignment="Center" FontSize="16" FontWeight="Bold" Text="{Binding [StopShort], Source={x:Static platform:MobileText.Instance}}" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
                             <TextBlock x:Name="LiveStatusText"
                                        Grid.Row="1"
                                        Grid.ColumnSpan="2"

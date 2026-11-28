@@ -83,6 +83,7 @@ public partial class MainViewModel
         AddHotkey(map, errors, HotkeyIds.ScrollUp, "ScrollUp", ScrollUpHotkeyText);
         AddHotkey(map, errors, HotkeyIds.ScrollDown, "ScrollDown", ScrollDownHotkeyText);
         AddHotkey(map, errors, HotkeyIds.Snapshot, "Snapshot", SnapshotHotkeyText);
+        AddHotkey(map, errors, HotkeyIds.Mark, "Mark", MarkHotkeyText);
 
         var duplicates = map
             .GroupBy(kvp => $"{kvp.Value.Modifiers}:{kvp.Value.VirtualKey}")

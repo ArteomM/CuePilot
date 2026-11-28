@@ -85,6 +85,7 @@ public partial class MainViewModel
         AddHotkey(map, errors, HotkeyIds.ScrollUp, "ScrollUp", ScrollUpHotkeyText);
         AddHotkey(map, errors, HotkeyIds.ScrollDown, "ScrollDown", ScrollDownHotkeyText);
         AddHotkey(map, errors, HotkeyIds.Snapshot, "Snapshot", SnapshotHotkeyText);
+        AddHotkey(map, errors, HotkeyIds.Mark, "Mark", MarkHotkeyText);
 
         if (map.GroupBy(kvp => $"{kvp.Value.Modifiers}:{kvp.Value.KeyCode}").Any(g => g.Count() > 1))
         {

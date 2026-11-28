@@ -12,14 +12,20 @@ public partial class ConversationAssistService
     public const string SummaryActionItemsHeading = "## Задачи";
     public const string SummaryHighlightsHeading = "## Ключевые моменты";
     public const string SummaryParticipantsHeading = "## Участники";
+    /// <summary>The block of moments marked «Важно» during the meeting (MainViewModel.Marks.cs); first in the summary.</summary>
+    public const string SummaryMarksHeading = "## Отмечено важным";
 
     private static readonly (string English, string Russian)[] LegacySummaryHeadings =
     [
         ("## Action Items", SummaryActionItemsHeading),
         ("## Conversation Highlights", SummaryHighlightsHeading),
         ("## Participant Notes", SummaryParticipantsHeading),
-        (SessionScreenshots.SummaryHeadingEnglish, SessionScreenshots.SummaryHeading)
+        (SessionScreenshots.SummaryHeadingEnglish, SessionScreenshots.SummaryHeading),
+        ("## Marked as important", SummaryMarksHeading)
     ];
+
+    // «[важно 2]» the model may leave in the text: the block already names the moment by its time.
+    private static readonly Regex MarkMarker = new(@"[ \t]*\[(?:важно|important)\s*\d{1,3}\]", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private readonly OpenAiAssistClient _openAiClient;
     private static readonly HttpClient WebHttpClient = new()
@@ -181,6 +187,7 @@ public partial class ConversationAssistService
         AppSettings settings = options.Settings;
 
         string transcriptContext = BuildSummaryTranscriptContext(session);
+        List<SessionTranscriptItem> marks = session.Transcript.Where(line => line.IsMark).ToList();
         string visualContext = BuildVisualContext(session, settings, out List<AssistImageInput> images);
         string systemPrompt = ReportSystemPrompt(
             options,
@@ -202,6 +209,7 @@ public partial class ConversationAssistService
             "2. Determine the main topics of the conversation. For each topic, select the most informative 1-2 sentences that capture the essence of the discussion.\n\n" +
             "3. Detect any turning points or notable shifts in the conversation (e.g., change of subject, clarification, decision).\n\n" +
             "4. Produce the final summary in exactly the following Markdown structure (keep the headings exactly as written):\n\n" +
+            MarksFormat(marks) +
             SummaryActionItemsHeading + "\n" +
             "- ...\n\n" +
             SummaryHighlightsHeading + "\n" +
@@ -225,6 +233,7 @@ public partial class ConversationAssistService
                   "When a bullet is about what was on the screen then, end that bullet with the same marker, e.g. \"[снимок 2]\". " +
                   "Use only markers that appear in the transcript; do not add a separate screenshots section.\n"
                 : string.Empty) +
+            MarksRules(marks) +
             $"- Mode note: {smartHint}\n\n" +
             $"Visual context:\n{visualContext}\n\n" +
             "Transcript:\n" +
@@ -232,7 +241,13 @@ public partial class ConversationAssistService
             "Generate only the formatted summary; do not add any explanations or pre-amble.";
 
         LlmResponse response = await CompleteAsync(options, AssistModelTier.Analysis, systemPrompt, fullPrompt, images, cancellationToken);
-        return AssistResult.From(response, SessionScreenshots.ApplyToSummary(EnsureSummaryStructure(response.Text), session.Screenshots));
+        string text = EnsureSummaryStructure(response.Text);
+        if (marks.Count > 0)
+        {
+            text = MarkMarker.Replace(text, string.Empty);
+        }
+
+        return AssistResult.From(response, SessionScreenshots.ApplyToSummary(text, session.Screenshots));
     }
 
     public async Task<AssistResult> BuildFollowUpEmailAsync(
@@ -326,6 +341,30 @@ public partial class ConversationAssistService
 
     private static string MeetingTypeLine(AssistOptions options) =>
         string.IsNullOrWhiteSpace(options.MeetingType) ? string.Empty : $"Meeting type: {options.MeetingType.Trim()}\n";
+
+    /// <summary>The «Отмечено важным» block opens the summary when the user marked moments during the meeting.</summary>
+    private static string MarksFormat(IReadOnlyList<SessionTranscriptItem> marks) =>
+        marks.Count == 0
+            ? string.Empty
+            : SummaryMarksHeading + "\n" +
+              "- <HH:mm> — <what was being said or decided at that moment>\n" +
+              "- ...\n\n";
+
+    private static string MarksRules(IReadOnlyList<SessionTranscriptItem> marks)
+    {
+        if (marks.Count == 0)
+        {
+            return string.Empty;
+        }
+
+        string times = string.Join(", ", marks.Select(m => $"[важно {m.Mark}] at {m.Timestamp:HH:mm}"));
+        return "- Transcript lines like \"[важно 1] ...\" are moments the user marked as important while they happened: " + times + ". " +
+               "Speech is recognized with a delay, so the marked words are the ones said in about 40 seconds before the marker line " +
+               "(they may appear just after it in the transcript) and right after it. " +
+               "Under \"" + SummaryMarksHeading + "\" write exactly one bullet per marker, in order: its time, a dash, and what was being said, " +
+               "decided or promised at that moment, with names, numbers and dates as in the transcript (<= 35 words). " +
+               "Do not put the markers themselves into the summary.\n";
+    }
 
     /// <summary>The topic's «Формат итогов»: extra sections after the usual ones.</summary>
     private static string SummaryFormatBlock(AssistOptions options) =>

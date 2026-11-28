@@ -175,6 +175,7 @@ public partial class MainViewModel
             .Replace("{OVERLAY}", Key(ToggleOverlayHotkeyText))
             .Replace("{ASK}", Key(AskHotkeyText))
             .Replace("{SNAPSHOT}", Key(SnapshotHotkeyText))
+            .Replace("{MARK}", Key(MarkHotkeyText))
             .Replace("{PASTE}", OperatingSystem.IsMacOS() ? "**⌘V**" : "**Ctrl+V**")
             .Replace("{HOTKEYS}", HotkeyTable())
             .Replace("{MCP_CLAUDE}", McpClaudeCommand())
@@ -194,6 +195,7 @@ public partial class MainViewModel
             (L["HotkeyShowHide"], ToggleOverlayHotkeyText),
             (L["HotkeyAsk"], AskHotkeyText),
             (L["HotkeySnapshot"], SnapshotHotkeyText),
+            (L["HotkeyMark"], MarkHotkeyText),
             (L["HotkeyClearChat"], ClearChatHotkeyText),
             (L["HotkeyMove"], string.Join(" ", new[] { MoveLeftHotkeyText, MoveRightHotkeyText, MoveUpHotkeyText, MoveDownHotkeyText }.Where(k => !string.IsNullOrWhiteSpace(k)))),
             (L["HotkeyScroll"], string.Join(" ", new[] { ScrollUpHotkeyText, ScrollDownHotkeyText }.Where(k => !string.IsNullOrWhiteSpace(k))))

@@ -137,6 +137,7 @@ public partial class MainWindow : Window
             }
         });
         _viewModel.SnapshotStageChanged += (stage, number) => Dispatcher.Invoke(() => _indicatorWindow.SetSnapshotStage(stage, number));
+        _viewModel.MarkAdded += number => Dispatcher.Invoke(() => _indicatorWindow.ShowMarkAdded(number));
         void ShowLimitOnIndicator() => _indicatorWindow.SetLimit(_viewModel.IsLimitLow, _viewModel.LimitLeftPercent, _viewModel.LimitBarColorOnDark, _viewModel.LimitBarTooltip);
         _viewModel.LimitChanged += () => Dispatcher.Invoke(ShowLimitOnIndicator);
         ShowLimitOnIndicator();
@@ -205,6 +206,7 @@ public partial class MainWindow : Window
         };
         // Not through the command: with screenshots off it cannot run and the button would stay silent.
         _indicatorWindow.SnapshotRequested += _viewModel.TakeSnapshot;
+        _indicatorWindow.MarkRequested += () => _viewModel.MarkImportant();
         _indicatorWindow.OverlayShown = () => _assistOverlayWindow.IsVisible;
         _indicatorWindow.OpenMainRequested += OpenMainHome;
         // Where the user leaves the bar is kept for the next launch (read and written off the UI thread).
@@ -889,6 +891,8 @@ public partial class MainWindow : Window
         }));
         _traySnapshotItem = (Forms.ToolStripMenuItem)menu.Items.Add(_viewModel.L["TraySnapshot"], null, (_, _) => Dispatcher.Invoke(_viewModel.TakeSnapshot));
         _traySnapshotItem.Enabled = false;
+        _trayMarkItem = (Forms.ToolStripMenuItem)menu.Items.Add(_viewModel.L["TrayMark"], null, (_, _) => Dispatcher.Invoke(() => _viewModel.MarkImportant()));
+        _trayMarkItem.Enabled = false;
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add(_viewModel.L["TrayExit"], null, (_, _) => Dispatcher.Invoke(QuitFromTrayMenu));
 
@@ -962,6 +966,7 @@ public partial class MainWindow : Window
     private Forms.ToolStripMenuItem? _trayOpenItem;
     private Forms.ToolStripMenuItem? _trayCaptureItem;
     private Forms.ToolStripMenuItem? _traySnapshotItem;
+    private Forms.ToolStripMenuItem? _trayMarkItem;
     private System.Drawing.Icon? _trayIdleIcon;
     private System.Drawing.Icon? _trayRecordingIcon;
     private bool _trayBlinkOn;
@@ -999,6 +1004,11 @@ public partial class MainWindow : Window
         if (_traySnapshotItem != null)
         {
             _traySnapshotItem.Enabled = isActive;
+        }
+
+        if (_trayMarkItem != null)
+        {
+            _trayMarkItem.Enabled = isActive;
         }
 
         // NotifyIcon.Text is limited to 127 characters.

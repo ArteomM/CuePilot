@@ -100,6 +100,7 @@ public partial class MainViewModel : ObservableObject
     private string _scrollUpHotkeyText = string.Empty;
     private string _scrollDownHotkeyText = string.Empty;
     private string _snapshotHotkeyText = string.Empty;
+    private string _markHotkeyText = string.Empty;
     private bool _isAssistBusy;
     private bool _isWhatsNewOpen;
     private static readonly string[] ApiPresetItems =
@@ -209,6 +210,7 @@ public partial class MainViewModel : ObservableObject
         _scrollUpHotkeyText = _settings.ScrollUpHotkey;
         _scrollDownHotkeyText = _settings.ScrollDownHotkey;
         _snapshotHotkeyText = string.IsNullOrWhiteSpace(_settings.SnapshotHotkey) ? new AppSettings().SnapshotHotkey : _settings.SnapshotHotkey;
+        _markHotkeyText = string.IsNullOrWhiteSpace(_settings.MarkHotkey) ? new AppSettings().MarkHotkey : _settings.MarkHotkey;
         if (string.Equals(_toggleCaptureHotkeyText, _snapshotHotkeyText, StringComparison.OrdinalIgnoreCase))
         {
             _toggleCaptureHotkeyText = "Ctrl+Shift+/";
@@ -322,6 +324,7 @@ public partial class MainViewModel : ObservableObject
         OpenAiAssistClient.ReplioRefused += ex => OnReplioRefusal(ex);
         InitializeLibrary();
         InitializeScreenshots();
+        InitializeMarks();
         InitializeSettingsLayout();
         InitializePrompter();
         InitializeAddons();
@@ -650,6 +653,17 @@ public partial class MainViewModel : ObservableObject
         {
             if (_snapshotHotkeyText == value) return;
             _snapshotHotkeyText = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public string MarkHotkeyText
+    {
+        get => _markHotkeyText;
+        set
+        {
+            if (_markHotkeyText == value) return;
+            _markHotkeyText = value;
             OnPropertyChanged();
         }
     }
@@ -1528,6 +1542,9 @@ public partial class MainViewModel : ObservableObject
                 break;
             case HotkeyIds.Snapshot:
                 CaptureSnapshotNow();
+                break;
+            case HotkeyIds.Mark:
+                MarkImportant();
                 break;
         }
     }

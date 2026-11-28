@@ -59,6 +59,8 @@ public static class CallText
         ["MenuNotRecording"] = ("Подсказки, пересказ и снимки появятся, когда идёт запись", "Hints, recaps and screenshots work while recording"),
         ["MenuPlaybackShort"] = ("Звук приложений", "App sound"),
         ["MenuSnapshotShort"] = ("Снимок", "Screenshot"),
+        ["MenuMark"] = ("⭐  Отметить важное", "⭐  Mark as important"),
+        ["MarkDone"] = ("Отмечено: момент {0} попадёт в итоги", "Marked: moment {0} goes into the summary"),
         ["HearBothShort"] = ("Слышу вас и собеседника", "I hear you and the other side"),
         ["HearMeShort"] = ("Слышу только вас: включите громкую связь", "I hear only you: turn on the speakerphone"),
         ["HintWaitFirst"] = ("Записываю разговор. Подсказка появится после первых фраз", "Recording the call. The hint comes after the first phrases"),

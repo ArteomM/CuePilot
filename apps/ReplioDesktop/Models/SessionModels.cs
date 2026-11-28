@@ -34,6 +34,17 @@ public class SessionTranscriptItem
     [JsonIgnore]
     public bool IsScreenshot => !string.IsNullOrEmpty(ScreenshotPath);
 
+    /// <summary>Number of a «Важно» mark: the user flagged the moment during the meeting (MainViewModel.Marks.cs); null for speech.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Mark { get; set; }
+
+    [JsonIgnore]
+    public bool IsMark => Mark != null;
+
+    /// <summary>A line Replio added (a screenshot or a «Важно» mark), not words someone said.</summary>
+    [JsonIgnore]
+    public bool IsMarker => IsScreenshot || IsMark;
+
     /// <summary>Language of <see cref="Text"/> («en», «ru»…) when the prompter knows it; null in other lines and older sessions.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Language { get; set; }

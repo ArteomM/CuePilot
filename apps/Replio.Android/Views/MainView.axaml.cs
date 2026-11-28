@@ -466,6 +466,16 @@ public partial class MainView : UserControl
     }
 
     /// <summary>«Стоп» asks first: a recording stopped by a stray tap cannot be continued.</summary>
+    /// <summary>⭐ next to «Стоп»: marks the moment for the summary.</summary>
+    private void MarkButton_OnClick(object? sender, RoutedEventArgs e)
+    {
+        int number = _viewModel.MarkImportant();
+        if (number > 0)
+        {
+            CallAssistant.Toast(string.Format(MobileText.Get("MarkDone"), number));
+        }
+    }
+
     private void StopRecording_OnClick(object? sender, RoutedEventArgs e)
     {
         if (_stopping)

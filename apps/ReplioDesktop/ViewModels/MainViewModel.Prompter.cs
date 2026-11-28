@@ -660,7 +660,7 @@ public partial class MainViewModel
         }
 
         IEnumerable<string> recent = session.Transcript
-            .Where(line => !line.IsScreenshot && !string.IsNullOrWhiteSpace(line.Text))
+            .Where(line => !line.IsMarker && !string.IsNullOrWhiteSpace(line.Text))
             .TakeLast(lines)
             .Select(line => (string.IsNullOrWhiteSpace(line.SpeakerName) ? line.Source.ToString() : line.SpeakerName.Trim()) + ": " +
                 (line.IsPrompter && line.HasTranslation ? line.Translation : line.Text));

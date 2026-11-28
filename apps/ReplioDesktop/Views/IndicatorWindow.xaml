@@ -317,14 +317,24 @@
                     Content="■"
                     Click="StopButton_OnClick" />
 
-            <Button Grid.Column="3"
-                    Width="42"
-                    Height="34"
-                    Name="CaptureButton"
-                    Style="{StaticResource IndicatorButtonStyle}"
-                    Padding="0"
-                    Content="📷"
-                    Click="CaptureButton_OnClick" />
+            <!-- ⭐ «Важно»: the moment goes into the summary's «Отмечено важным» block (MainViewModel.Marks.cs); 📷 a screenshot. -->
+            <StackPanel Grid.Column="3" Orientation="Horizontal">
+                <Button Width="42"
+                        Height="34"
+                        Margin="0,0,6,0"
+                        Name="MarkButton"
+                        Style="{StaticResource IndicatorButtonStyle}"
+                        Padding="0"
+                        Content="⭐"
+                        Click="MarkButton_OnClick" />
+                <Button Width="42"
+                        Height="34"
+                        Name="CaptureButton"
+                        Style="{StaticResource IndicatorButtonStyle}"
+                        Padding="0"
+                        Content="📷"
+                        Click="CaptureButton_OnClick" />
+            </StackPanel>
 
             <!-- Quick choice of the microphone and of the output device, also during a recording. -->
             <Button Grid.Column="4"

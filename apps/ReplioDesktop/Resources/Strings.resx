@@ -839,7 +839,7 @@
   <data name="HelpTopicRecordTitle" xml:space="preserve"><value>Recording a meeting</value></data>
   <data name="HelpTopicRecordBody" xml:space="preserve"><value>- Press **Start recording** on the home screen or {START}.&#x0a;- Replio records the other side and your microphone.&#x0a;- A small panel appears over other windows. It is hidden from screen sharing.&#x0a;- To stop: the same button or {START}. Replio prepares the summary and the title itself.</value></data>
   <data name="HelpTopicHintsTitle" xml:space="preserve"><value>Hints during a call</value></data>
-  <data name="HelpTopicHintsBody" xml:space="preserve"><value>- Show or hide the hints window with {OVERLAY}.&#x0a;- **What to say**, **What to ask**, **Follow-up questions**, **Recap**: an answer from the latest lines.&#x0a;- Your own question: type it and press Enter or {ASK}.&#x0a;- A screenshot for Replio: the 📷 button or {SNAPSHOT}.</value></data>
+  <data name="HelpTopicHintsBody" xml:space="preserve"><value>- Show or hide the hints window with {OVERLAY}.&#x0a;- **What to say**, **What to ask**, **Follow-up questions**, **Recap**: an answer from the latest lines.&#x0a;- Your own question: type it and press Enter or {ASK}.&#x0a;- A screenshot for Replio: the 📷 button or {SNAPSHOT}.&#x0a;- An important moment: the ⭐ button or {MARK}; the summary lists it under «Marked as important».</value></data>
   <data name="HelpTopicAfterTitle" xml:space="preserve"><value>After the meeting</value></data>
   <data name="HelpTopicAfterBody" xml:space="preserve"><value>- Open the meeting in the list on the home screen.&#x0a;- Tabs: **Summary**, **Transcript**, **Screenshots**, **Email** and **Usage**.&#x0a;- Every tab has **Copy**.&#x0a;- A meeting can be renamed, moved to a group or deleted.</value></data>
   <data name="HelpTopicTopicsTitle" xml:space="preserve"><value>Groups and knowledge base</value></data>
@@ -1253,4 +1253,11 @@
   <data name="InterlocutorLabel" xml:space="preserve"><value>Other side</value></data>
   <data name="InterlocutorPlaceholder" xml:space="preserve"><value>Name, if it is one person</value></data>
   <data name="TipInterlocutor" xml:space="preserve"><value>In a call with one person: their lines in the transcript, the summary and the hints get this name instead of «Other». An earlier summary is updated with «Rewrite summary».</value></data>
+  <data name="HotkeyMark" xml:space="preserve"><value>Important moment</value></data>
+  <data name="TipHotkeyMark" xml:space="preserve"><value>Mark an important moment during a recording, from any window. The summary lists it under «Marked as important»</value></data>
+  <data name="MarkNotRecording" xml:space="preserve"><value>You can mark a moment while recording</value></data>
+  <data name="MarkSavedNotice" xml:space="preserve"><value>⭐ Moment {0} marked</value></data>
+  <data name="MarkLineText" xml:space="preserve"><value>Important moment {0}</value></data>
+  <data name="IndicatorMarkHint" xml:space="preserve"><value>Mark an important moment: what is being discussed now goes into the summary as a separate block</value></data>
+  <data name="TrayMark" xml:space="preserve"><value>Mark as important</value></data>
 </root>

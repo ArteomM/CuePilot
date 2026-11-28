@@ -42,6 +42,8 @@ public class AppSettings
     public string ScrollUpHotkey { get; set; } = "Ctrl+Shift+Up";
     public string ScrollDownHotkey { get; set; } = "Ctrl+Shift+Down";
     public string SnapshotHotkey { get; set; } = "Ctrl+Shift+F";
+    /// <summary>«Важно» (28.11.2026): marks the moment of the meeting for the summary. B as in bookmark; not taken by Teams or Zoom.</summary>
+    public string MarkHotkey { get; set; } = "Ctrl+Shift+B";
     /// <summary>The one-time offer to move off Ctrl+Enter / Ctrl+Shift+S was shown (or was not needed).</summary>
     public bool HotkeyUpgradeOffered { get; set; }
     public bool SmartModeEnabled { get; set; }

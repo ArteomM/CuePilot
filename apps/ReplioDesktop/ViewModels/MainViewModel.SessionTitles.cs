@@ -16,7 +16,7 @@ public partial class MainViewModel
 
     /// <summary>Words that have a letter or a digit, over all transcript lines.</summary>
     private static int TranscriptWordCount(SessionSummary? session) =>
-        session?.Transcript.Sum(line => string.IsNullOrWhiteSpace(line.Text)
+        session?.Transcript.Sum(line => line.IsMarker || string.IsNullOrWhiteSpace(line.Text)
             ? 0
             : line.Text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Count(word => word.Any(char.IsLetterOrDigit))) ?? 0;
 

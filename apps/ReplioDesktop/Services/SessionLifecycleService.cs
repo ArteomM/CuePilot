@@ -245,7 +245,7 @@ public sealed class SessionLifecycleService : IDisposable
             }
 
             session.Transcript.Add(item);
-            session.Usage.TranscriptItemsCount = session.Transcript.Count(line => !line.IsScreenshot);
+            session.Usage.TranscriptItemsCount = session.Transcript.Count(line => !line.IsMarker);
             session.Usage.SessionDurationMinutes = Math.Max(0.1, (DateTime.Now - session.StartedAt).TotalMinutes);
             MarkDirty(sessionId);
             return item;
@@ -356,6 +356,29 @@ public sealed class SessionLifecycleService : IDisposable
             shot.Number = session.Screenshots.Count == 0 ? 1 : session.Screenshots.Max(s => s.Number) + 1;
             session.Screenshots.Add(shot);
             SessionTranscriptItem line = buildLine(shot);
+            session.Transcript.Add(line);
+            MarkDirty(sessionId);
+            return line;
+        }
+    }
+
+    /// <summary>
+    /// A «Важно» mark: numbered after the session's earlier marks and added to the transcript where the meeting is now.
+    /// Null when the session is gone.
+    /// </summary>
+    public SessionTranscriptItem? AddMark(string sessionId, Func<int, SessionTranscriptItem> buildLine)
+    {
+        lock (_sync)
+        {
+            SessionSummary? session = Find(sessionId);
+            if (session == null)
+            {
+                return null;
+            }
+
+            int number = session.Transcript.Where(l => l.Mark != null).Select(l => l.Mark!.Value).DefaultIfEmpty(0).Max() + 1;
+            SessionTranscriptItem line = buildLine(number);
+            line.Mark = number;
             session.Transcript.Add(line);
             MarkDirty(sessionId);
             return line;

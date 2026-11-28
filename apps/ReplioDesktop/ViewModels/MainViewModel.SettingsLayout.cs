@@ -30,7 +30,7 @@ public partial class MainViewModel
     [
         nameof(ToggleOverlayHotkeyText), nameof(ToggleCaptureHotkeyText), nameof(AskHotkeyText), nameof(ClearChatHotkeyText),
         nameof(MoveLeftHotkeyText), nameof(MoveRightHotkeyText), nameof(MoveUpHotkeyText), nameof(MoveDownHotkeyText),
-        nameof(ScrollUpHotkeyText), nameof(ScrollDownHotkeyText), nameof(SnapshotHotkeyText), nameof(SmartModeEnabled),
+        nameof(ScrollUpHotkeyText), nameof(ScrollDownHotkeyText), nameof(SnapshotHotkeyText), nameof(MarkHotkeyText), nameof(SmartModeEnabled),
         nameof(SelectedApiPreset), nameof(ApiProvider), nameof(ApiKeyHeaderName), nameof(ApiKeyPrefix), nameof(ChatCompletionsPath),
         nameof(OpenAiApiKey), nameof(OpenAiModel), nameof(AnalysisModel), nameof(OpenAiBaseUrl), nameof(UseApiStt),
         nameof(SelectedSttPreset), nameof(SttApiBaseUrl), nameof(SttApiModel), nameof(SttApiKey), nameof(SttGlossary),
@@ -309,6 +309,7 @@ public partial class MainViewModel
             _settings.ScrollUpHotkey = ScrollUpHotkeyText;
             _settings.ScrollDownHotkey = ScrollDownHotkeyText;
             _settings.SnapshotHotkey = SnapshotHotkeyText;
+            _settings.MarkHotkey = MarkHotkeyText;
             hotkeysChanged = manual || before != HotkeySignature();
         }
 
@@ -360,7 +361,7 @@ public partial class MainViewModel
     private string HotkeySignature() => string.Join("|",
         _settings.ToggleOverlayHotkey, _settings.ToggleCaptureHotkey, _settings.AskHotkey, _settings.ClearChatHotkey,
         _settings.MoveLeftHotkey, _settings.MoveRightHotkey, _settings.MoveUpHotkey, _settings.MoveDownHotkey,
-        _settings.ScrollUpHotkey, _settings.ScrollDownHotkey, _settings.SnapshotHotkey);
+        _settings.ScrollUpHotkey, _settings.ScrollDownHotkey, _settings.SnapshotHotkey, _settings.MarkHotkey);
 
     /// <summary>«Вернуть стандартные»: the hotkeys a fresh install has.</summary>
     private void ResetHotkeys()
@@ -377,6 +378,7 @@ public partial class MainViewModel
         ScrollUpHotkeyText = defaults.ScrollUpHotkey;
         ScrollDownHotkeyText = defaults.ScrollDownHotkey;
         SnapshotHotkeyText = defaults.SnapshotHotkey;
+        MarkHotkeyText = defaults.MarkHotkey;
         SelectedPrompterKey = PrompterKeyOptions.FirstOrDefault(o => o.Code == defaults.PrompterKey);
         SaveSettingsCore(manual: false);
     }

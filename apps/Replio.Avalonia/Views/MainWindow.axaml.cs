@@ -121,6 +121,7 @@ public partial class MainWindow : Window
             }
         });
         _viewModel.SnapshotStageChanged += (stage, number) => OnUi(() => _indicatorWindow.SetSnapshotStage(stage, number));
+        _viewModel.MarkAdded += number => OnUi(() => _indicatorWindow.ShowMarkAdded(number));
         void ShowLimitOnIndicator() => _indicatorWindow.SetLimit(_viewModel.IsLimitLow, _viewModel.LimitLeftPercent, _viewModel.LimitBarColorOnDark, _viewModel.LimitBarTooltip);
         _viewModel.LimitChanged += () => OnUi(ShowLimitOnIndicator);
         ShowLimitOnIndicator();
@@ -180,6 +181,7 @@ public partial class MainWindow : Window
         _indicatorWindow.ToggleCaptureRequested += () => Execute(_viewModel.ToggleCaptureCommand);
         // Not through the command: with screenshots off it cannot run and the button would stay silent.
         _indicatorWindow.SnapshotRequested += _viewModel.TakeSnapshot;
+        _indicatorWindow.MarkRequested += () => _viewModel.MarkImportant();
         _indicatorWindow.OverlayShown = () => _assistOverlayWindow.IsVisible;
         _indicatorWindow.OpenMainRequested += OpenMainHome;
         // Where the user leaves the bar is kept for the next launch (read and written off the UI thread).
@@ -692,11 +694,14 @@ public partial class MainWindow : Window
         _trayCaptureItem.Click += (_, _) => OnUi(() => Execute(_viewModel.ToggleCaptureCommand));
         _traySnapshotItem = new NativeMenuItem(_viewModel.L["TraySnapshot"]) { IsEnabled = false };
         _traySnapshotItem.Click += (_, _) => OnUi(_viewModel.TakeSnapshot);
+        _trayMarkItem = new NativeMenuItem(_viewModel.L["TrayMark"]) { IsEnabled = false };
+        _trayMarkItem.Click += (_, _) => OnUi(() => _viewModel.MarkImportant());
         var exit = new NativeMenuItem(_viewModel.L["TrayExit"]);
         exit.Click += (_, _) => OnUi(ExitFromTray);
         menu.Items.Add(_trayOpenItem);
         menu.Items.Add(_trayCaptureItem);
         menu.Items.Add(_traySnapshotItem);
+        menu.Items.Add(_trayMarkItem);
         menu.Items.Add(new NativeMenuItemSeparator());
         menu.Items.Add(exit);
 
@@ -730,6 +735,7 @@ public partial class MainWindow : Window
     private NativeMenuItem? _trayOpenItem;
     private NativeMenuItem? _trayCaptureItem;
     private NativeMenuItem? _traySnapshotItem;
+    private NativeMenuItem? _trayMarkItem;
     private WindowIcon? _trayIdleIcon;
     private WindowIcon? _trayRecordingIcon;
     private bool _trayBlinkOn;
@@ -757,6 +763,11 @@ public partial class MainWindow : Window
         if (_traySnapshotItem != null)
         {
             _traySnapshotItem.IsEnabled = isActive;
+        }
+
+        if (_trayMarkItem != null)
+        {
+            _trayMarkItem.IsEnabled = isActive;
         }
 
         _trayIcon.ToolTipText = isActive ? _viewModel.L["TrayTooltipRecording"] : "Replio";

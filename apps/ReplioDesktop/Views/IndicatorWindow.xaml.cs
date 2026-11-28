@@ -18,6 +18,7 @@ public partial class IndicatorWindow : Window
     private bool _captureRunning;
     private readonly DispatcherTimer _snapshotResetTimer = new() { Interval = TimeSpan.FromSeconds(2.5) };
     private readonly DispatcherTimer _noticeTimer = new() { Interval = TimeSpan.FromSeconds(3.5) };
+    private readonly DispatcherTimer _markResetTimer = new() { Interval = TimeSpan.FromSeconds(1.6) };
 
     private static readonly Brush SavedBackground = Frozen("#14302A");
     private static readonly Brush SavedBorder = Frozen("#245446");
@@ -38,6 +39,8 @@ public partial class IndicatorWindow : Window
     public event Action? WhatToSayRequested;
     public event Action? ToggleCaptureRequested;
     public event Action? SnapshotRequested;
+    /// <summary>⭐ «Важно»: mark the moment for the summary.</summary>
+    public event Action? MarkRequested;
     public event Action? OpenMainRequested;
 
     public IndicatorWindow(LocalizationService localizer)
@@ -54,6 +57,14 @@ public partial class IndicatorWindow : Window
             }
         };
         _snapshotResetTimer.Tick += (_, _) => ResetSnapshotButton();
+        _markResetTimer.Tick += (_, _) =>
+        {
+            _markResetTimer.Stop();
+            MarkButton.Content = "⭐";
+            MarkButton.ClearValue(BackgroundProperty);
+            MarkButton.ClearValue(BorderBrushProperty);
+            MarkButton.ClearValue(ForegroundProperty);
+        };
         _noticeTimer.Tick += (_, _) =>
         {
             _noticeTimer.Stop();
@@ -322,6 +333,7 @@ public partial class IndicatorWindow : Window
         HomeButton.ToolTip = _localizer["IndicatorHomeHint"] + (_speechOnComputer ? Environment.NewLine + _localizer["IndicatorSpeechOnComputer"] : string.Empty);
         DevicesButton.ToolTip = _devicesTip ?? _localizer["TipIndicatorDevices"];
         CaptureButton.ToolTip = _localizer["IndicatorSnapshotHint"];
+        MarkButton.ToolTip = _localizer["IndicatorMarkHint"];
         StopButton.ToolTip = _captureRunning ? _localizer["IndicatorStopHint"] : _localizer["IndicatorStartHint"];
     }
 
@@ -359,6 +371,27 @@ public partial class IndicatorWindow : Window
     private void CaptureButton_OnClick(object sender, RoutedEventArgs e)
     {
         SnapshotRequested?.Invoke();
+    }
+
+    private void MarkButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        MarkRequested?.Invoke();
+    }
+
+    /// <summary>The ⭐ answers a mark (by the button or the key) with «✓ N» for a moment.</summary>
+    public void ShowMarkAdded(int number)
+    {
+        if (number <= 0)
+        {
+            return;
+        }
+
+        _markResetTimer.Stop();
+        MarkButton.Content = "✓ " + number;
+        MarkButton.Background = SavedBackground;
+        MarkButton.BorderBrush = SavedBorder;
+        MarkButton.Foreground = SavedText;
+        _markResetTimer.Start();
     }
 
     private void Paint(string content, Brush background, Brush border, Brush text)

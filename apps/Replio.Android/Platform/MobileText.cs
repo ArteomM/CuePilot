@@ -151,6 +151,7 @@ public sealed class MobileText : System.ComponentModel.INotifyPropertyChanged
         ["BannerTitle"] = ("Настройте Replio для звонков", "Set Replio up for calls"),
         ["BannerText"] = ("Осталось шагов: {0}. Это займёт минуту", "{0} steps left, it takes a minute"),
         ["StopShort"] = ("Стоп", "Stop"),
+        ["MarkDone"] = ("Отмечено: момент {0} попадёт в итоги", "Marked: moment {0} goes into the summary"),
         ["StopTitle"] = ("Остановить запись?", "Stop recording?"),
         ["StopText"] = ("Replio допишет последние фразы и подготовит итоги.", "Replio finishes the last phrases and prepares the summary."),
         ["StopContinue"] = ("Продолжить", "Keep going"),

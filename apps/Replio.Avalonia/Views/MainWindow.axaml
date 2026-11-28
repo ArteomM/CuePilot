@@ -2740,6 +2740,10 @@
                                         <TextBlock Foreground="{DynamicResource EchoSoftTextBrush}" VerticalAlignment="Center" Text="{Binding L[HotkeySnapshot]}" />
                                         <TextBox Grid.Column="1" Text="{Binding SnapshotHotkeyText}" />
                                     </Grid>
+                                    <Grid ToolTip.Tip="{Binding L[TipHotkeyMark]}" Background="Transparent" Margin="0,8,0,0" ColumnDefinitions="260,230">
+                                        <TextBlock Foreground="{DynamicResource EchoSoftTextBrush}" VerticalAlignment="Center" Text="{Binding L[HotkeyMark]}" />
+                                        <TextBox Grid.Column="1" Text="{Binding MarkHotkeyText}" />
+                                    </Grid>
                                     <Grid ToolTip.Tip="{Binding L[TipHotkeyClearChat]}" Background="Transparent" Margin="0,8,0,0" ColumnDefinitions="260,230">
                                         <TextBlock Foreground="{DynamicResource EchoSoftTextBrush}" VerticalAlignment="Center" Text="{Binding L[HotkeyClearChat]}" />
                                         <TextBox Grid.Column="1" Text="{Binding ClearChatHotkeyText}" />
