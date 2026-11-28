@@ -385,6 +385,30 @@ public sealed class SessionLifecycleService : IDisposable
         }
     }
 
+    /// <summary>«Ещё итоги»: keeps a summary by a template; one made before by the same template is replaced.</summary>
+    public void SetSummaryVariant(string sessionId, SessionSummaryVariant variant)
+    {
+        Mutate(sessionId, session =>
+        {
+            List<SessionSummaryVariant> list = session.ExtraSummaries ?? [];
+            list.RemoveAll(v => v.Preset == variant.Preset);
+            list.Add(variant);
+            session.ExtraSummaries = list;
+        });
+    }
+
+    public void RemoveSummaryVariant(string sessionId, string preset)
+    {
+        Mutate(sessionId, session =>
+        {
+            session.ExtraSummaries?.RemoveAll(v => v.Preset == preset);
+            if (session.ExtraSummaries is { Count: 0 })
+            {
+                session.ExtraSummaries = null;
+            }
+        });
+    }
+
     public void UpdateSummary(string sessionId, string summaryText)
     {
         Mutate(sessionId, session =>

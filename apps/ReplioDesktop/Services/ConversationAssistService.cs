@@ -250,6 +250,60 @@ public partial class ConversationAssistService
         return AssistResult.From(response, SessionScreenshots.ApplyToSummary(text, session.Screenshots));
     }
 
+    /// <summary>
+    /// «Ещё итоги»: the meeting summarised by a template (MeetingPresets): the template's sections and the tasks, nothing
+    /// else, so a lecture is not squeezed into the sections of a sale. The main summary is not touched.
+    /// </summary>
+    public async Task<AssistResult> BuildTemplateSummaryAsync(
+        SessionSummary session,
+        AssistOptions options,
+        string templateName,
+        string templateSections,
+        CancellationToken cancellationToken = default)
+    {
+        string transcriptContext = BuildSummaryTranscriptContext(session);
+        List<SessionTranscriptItem> marks = session.Transcript.Where(line => line.IsMark).ToList();
+        string visualContext = BuildVisualContext(session, options.Settings, out List<AssistImageInput> images);
+        // The template, not the group's meeting type, says what kind of meeting this is.
+        string systemPrompt =
+            "You are an AI tasked with writing a structured summary of a meeting by a given template, based on its raw transcript. " +
+            "Use Russian language. Be factual, neutral, terse. Preserve terminology and proper nouns exactly as in transcript. " +
+            $"Output only the formatted summary.\nMeeting type: {templateName}.";
+        string fullPrompt =
+            $"Template: {templateName}\n" +
+            "The transcript is provided below in the format \"SPEAKER_NAME: text\". " +
+            "Write the summary in Markdown with these sections, in this order. Make each section a \"## \" heading in Russian " +
+            "named as in the template, with short bullets (<= 30 words each) filled only from the transcript; write \"*Нет данных*\" " +
+            "under a section the meeting said nothing about:\n" +
+            MarksFormat(marks) +
+            templateSections.Trim() + "\n" +
+            SummaryActionItemsHeading.TrimStart('#', ' ') + ": what needs to be done, who is responsible and by when, as \"- <description> **(Ответственный: <Name>, Срок: <date>)**\" " +
+            "(omit the parts that were not mentioned; \"*Нет явных действий*\" when there are none).\n\n" +
+            "Requirements:\n" +
+            "- Write in Russian.\n" +
+            "- Preserve speaker names exactly as given in transcript.\n" +
+            "- Do not add sections that are not listed above.\n" +
+            MarksRules(marks) +
+            (session.Screenshots.Count > 0
+                ? "- Transcript lines that start with a marker like [снимок 2] are screenshots the user took at that moment. " +
+                  "When a bullet is about what was on the screen then, end that bullet with the same marker, e.g. \"[снимок 2]\". " +
+                  "Use only markers that appear in the transcript; do not add a separate screenshots section.\n"
+                : string.Empty) +
+            $"\nVisual context:\n{visualContext}\n\n" +
+            "Transcript:\n" +
+            transcriptContext + "\n\n" +
+            "Generate only the formatted summary; do not add any explanations or pre-amble.";
+
+        LlmResponse response = await CompleteAsync(options, AssistModelTier.Analysis, systemPrompt, fullPrompt, images, cancellationToken);
+        string text = LocalizeSummaryHeadings((response.Text ?? string.Empty).Trim());
+        if (marks.Count > 0)
+        {
+            text = MarkMarker.Replace(text, string.Empty);
+        }
+
+        return AssistResult.From(response, SessionScreenshots.ApplyToSummary(text, session.Screenshots));
+    }
+
     public async Task<AssistResult> BuildFollowUpEmailAsync(
         SessionSummary session,
         AssistOptions options,

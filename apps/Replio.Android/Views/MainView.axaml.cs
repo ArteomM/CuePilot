@@ -870,14 +870,39 @@ public partial class MainView : UserControl
     }
 
     private void ShareSummary_OnClick(object? sender, RoutedEventArgs e) =>
-        PhonePlatform.ShareText(_viewModel.CurrentSessionTitle, _viewModel.CurrentSessionSummary);
+        PhonePlatform.ShareText(_viewModel.CurrentSessionTitle, _viewModel.DisplayedSummary);
 
     private void ShareEmail_OnClick(object? sender, RoutedEventArgs e) =>
         PhonePlatform.ShareText(_viewModel.CurrentSessionTitle, _viewModel.CurrentFollowUpEmail);
 
-    /// <summary>«⋯» of the summary: redoing it replaces the current text and uses the plan, so it asks first.</summary>
-    private void SummaryMore_OnClick(object? sender, RoutedEventArgs e) =>
-        ShowActions(MobileText.Get("More"), [(MobileText.Get("RedoSummary"), () => ConfirmRedo(MobileText.Get("RedoSummary"), MobileText.Get("RedoSummaryAsk"), _viewModel.RegenerateSummaryCommand), false)]);
+    /// <summary>
+    /// «⋯» of the summary: «Ещё итоги» by a template, the choice between the summaries, deleting one made by a template,
+    /// and redoing the main one (it replaces the text and uses the plan, so it asks first).
+    /// </summary>
+    private void SummaryMore_OnClick(object? sender, RoutedEventArgs e)
+    {
+        var actions = new List<(string, Action, bool)>();
+        if (_viewModel.CanMakeSummaryVariant)
+        {
+            actions.Add((_viewModel.L["MoreSummaries"], () => ShowActions(_viewModel.L["MoreSummariesTitle"],
+                _viewModel.SummaryTemplates.Select(t => (t.Title, (Action)(() => _ = _viewModel.MakeSummaryVariantAsync(t.Id)), false))), false));
+        }
+
+        if (_viewModel.HasSummaryVariants)
+        {
+            actions.Add((_viewModel.L["TipSummaryVariant"], () => ShowActions(_viewModel.L["SummaryVariantLabel"],
+                _viewModel.SummaryVariants.Select(v => ((v == _viewModel.SelectedSummaryVariant ? "✓ " : string.Empty) + v.Title,
+                    (Action)(() => _viewModel.SelectedSummaryVariant = v), false))), false));
+        }
+
+        if (_viewModel.IsSummaryVariantSelected)
+        {
+            actions.Add((_viewModel.L["SummaryVariantDelete"], () => Execute(_viewModel.DeleteSummaryVariantCommand), true));
+        }
+
+        actions.Add((MobileText.Get("RedoSummary"), () => ConfirmRedo(MobileText.Get("RedoSummary"), MobileText.Get("RedoSummaryAsk"), _viewModel.RegenerateSummaryCommand), false));
+        ShowActions(MobileText.Get("More"), actions);
+    }
 
     /// <summary>«⋯» of the email: the first draft is written at once, a new one replaces the old after a question.</summary>
     private void EmailMore_OnClick(object? sender, RoutedEventArgs e)

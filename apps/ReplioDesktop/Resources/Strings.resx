@@ -1260,4 +1260,32 @@
   <data name="MarkLineText" xml:space="preserve"><value>Important moment {0}</value></data>
   <data name="IndicatorMarkHint" xml:space="preserve"><value>Mark an important moment: what is being discussed now goes into the summary as a separate block</value></data>
   <data name="TrayMark" xml:space="preserve"><value>Mark as important</value></data>
+  <data name="MeetingPresetName_oneonone" xml:space="preserve"><value>One-on-one</value></data>
+  <data name="MeetingPresetGuidance_oneonone" xml:space="preserve"><value>This is a one-on-one with a team member, and I lead it. Help me ask open questions about work, workload and mood, avoid interrupting and agree on concrete steps. Point out warning signs: fatigue, dissatisfaction, plans to leave.</value></data>
+  <data name="MeetingPresetFormat_oneonone" xml:space="preserve"><value>Wellbeing and workload: how the person feels and what is hard.&#x0a;Wins and difficulties: what went well and where help is needed.&#x0a;Growth: goals, learning, wishes.&#x0a;Agreed: what the person does and what I do.</value></data>
+  <data name="MeetingPresetName_lecture" xml:space="preserve"><value>Lecture or webinar</value></data>
+  <data name="MeetingPresetGuidance_lecture" xml:space="preserve"><value>This is a lecture, webinar or lesson, and I am listening. Help me understand difficult parts in plain words, suggest a question to ask the speaker and point out what is worth writing down.</value></data>
+  <data name="MeetingPresetFormat_lecture" xml:space="preserve"><value>Main ideas: what the lecture is about, in a few points.&#x0a;Terms: new concepts and what they mean.&#x0a;Examples and figures: what was given as evidence.&#x0a;What to study next: books, links, topics, assignments.</value></data>
+  <data name="MeetingPresetName_custdev" xml:space="preserve"><value>Customer interview</value></data>
+  <data name="MeetingPresetGuidance_custdev" xml:space="preserve"><value>This is an interview with a customer or user, and I ask the questions. Help me ask about past experience rather than plans and not lead the answers. Suggest follow-ups: how often, how much it costs, how they solve it today.</value></data>
+  <data name="MeetingPresetFormat_custdev" xml:space="preserve"><value>Who: role, company, context.&#x0a;Jobs and pains: what they try to do and what gets in the way, in their words.&#x0a;Current solution: what they use and how much time and money it takes.&#x0a;Quotes: the client's most telling phrases.&#x0a;Takeaways: what it means for the product.</value></data>
+  <data name="MeetingPresetName_brainstorm" xml:space="preserve"><value>Brainstorm</value></data>
+  <data name="MeetingPresetGuidance_brainstorm" xml:space="preserve"><value>This is a brainstorm. Help keep every idea, suggest options of my own and unexpected angles, ask questions that develop an idea. Do not criticise ideas while they are being collected.</value></data>
+  <data name="MeetingPresetFormat_brainstorm" xml:space="preserve"><value>Ideas: every idea suggested and who suggested it.&#x0a;Best ideas: what the group chose and why.&#x0a;To check: assumptions, data, experiments.</value></data>
+  <data name="MeetingPresetName_kickoff" xml:space="preserve"><value>Project kickoff</value></data>
+  <data name="MeetingPresetGuidance_kickoff" xml:space="preserve"><value>This is a project kickoff. Help agree on the goal, timeline, budget, roles and how we will communicate. Point out anything left without an owner or a deadline and suggest clarifying it.</value></data>
+  <data name="MeetingPresetFormat_kickoff" xml:space="preserve"><value>Goal and outcome: what should be delivered and how we will know it worked.&#x0a;Timeline: milestones and key dates.&#x0a;Roles: who is responsible for what on each side.&#x0a;Risks and assumptions: what could get in the way.&#x0a;How we work: channels, meeting cadence, reports.</value></data>
+  <data name="MeetingPresetName_retro" xml:space="preserve"><value>Retrospective</value></data>
+  <data name="MeetingPresetGuidance_retro" xml:space="preserve"><value>This is a team retrospective. Help go over what worked and what did not, without blaming anyone, and agree on concrete improvements with owners.</value></data>
+  <data name="MeetingPresetFormat_retro" xml:space="preserve"><value>What worked: what to keep.&#x0a;What did not: problems and their causes.&#x0a;Improvements: what we change, who owns it and by when.</value></data>
+  <data name="MoreSummaries" xml:space="preserve"><value>More summaries</value></data>
+  <data name="TipMoreSummaries" xml:space="preserve"><value>Another summary of this meeting by a template: sales, interview, lecture and others. The summaries made before stay</value></data>
+  <data name="MoreSummariesTitle" xml:space="preserve"><value>Summary by template</value></data>
+  <data name="SummaryVariantMain" xml:space="preserve"><value>Main summary</value></data>
+  <data name="SummaryVariantLabel" xml:space="preserve"><value>Summary:</value></data>
+  <data name="TipSummaryVariant" xml:space="preserve"><value>Which summary to show: the main one or one made by a template</value></data>
+  <data name="SummaryVariantBusy" xml:space="preserve"><value>Writing the summary «{0}»…</value></data>
+  <data name="SummaryVariantReady" xml:space="preserve"><value>Summary «{0}» is ready</value></data>
+  <data name="SummaryVariantFailed" xml:space="preserve"><value>Could not write the summary «{0}». Try again in a minute.</value></data>
+  <data name="SummaryVariantDelete" xml:space="preserve"><value>Delete this summary</value></data>
 </root>

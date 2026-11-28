@@ -1150,7 +1150,12 @@
                                 </Button>
                             </Grid>
                             <Border Grid.Row="1" Margin="0,10,0,12" VerticalAlignment="Top" Classes="card">
-                                <controls:MarkdownView Markdown="{Binding CurrentSessionSummary}" />
+                                <StackPanel>
+                                    <!-- Which summary is shown when there are several («Ещё итоги» in «⋯»). -->
+                                    <TextBlock Margin="0,0,0,8" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource EchoMutedBrush}"
+                                               IsVisible="{Binding HasSummaryVariants}" Text="{Binding SelectedSummaryVariant.Title}" />
+                                    <controls:MarkdownView Markdown="{Binding DisplayedSummary}" />
+                                </StackPanel>
                             </Border>
                         </Grid>
 

@@ -12,8 +12,23 @@ namespace Replio.Avalonia.Views;
 /// </summary>
 public partial class MainWindow
 {
+    /// <summary>«Ещё итоги ▾»: the templates; a pick writes that summary in the background (MainViewModel.SummaryVariants.cs).</summary>
+    private void ShowMoreSummariesMenu()
+    {
+        var menu = new global::Avalonia.Controls.ContextMenu { Placement = global::Avalonia.Controls.PlacementMode.Bottom };
+        menu.Items.Add(new global::Avalonia.Controls.MenuItem { Header = _viewModel.L["MoreSummariesTitle"], IsEnabled = false, FontWeight = global::Avalonia.Media.FontWeight.SemiBold });
+        foreach (ReplioDesktop.ViewModels.SummaryTemplateOption template in _viewModel.SummaryTemplates)
+        {
+            menu.Items.Add(CreateMenuItem(template.Title, () => _ = _viewModel.MakeSummaryVariantAsync(template.Id)));
+        }
+
+        MoreSummariesButton.ContextMenu = menu;
+        menu.Open(MoreSummariesButton);
+    }
+
     private void InitializeRecordingDropUi()
     {
+        MoreSummariesButton.Click += (_, _) => ShowMoreSummariesMenu();
         DragDrop.SetAllowDrop(this, true);
         // Tunnel first: the overlay is shown again below only where nothing inside took the drag.
         AddHandler(DragDrop.DragEnterEvent, Window_OnPreviewDragOver, RoutingStrategies.Tunnel);

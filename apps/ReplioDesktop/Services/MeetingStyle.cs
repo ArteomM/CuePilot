@@ -18,7 +18,12 @@ public static class MeetingPresets
 
     public const string General = "general";
 
-    public static readonly string[] Builtin = [General, "sales", "interview", "negotiation", "standup", "consulting"];
+    /// <summary>Ready variants, also the templates of «Ещё итоги» (12 since 28.11.2026: the plan's «шаблоны итогов»).</summary>
+    public static readonly string[] Builtin =
+    [
+        General, "sales", "interview", "negotiation", "standup", "consulting",
+        "oneonone", "lecture", "custdev", "brainstorm", "kickoff", "retro"
+    ];
 
     public static string NameKey(string id) => "MeetingPresetName_" + id;
 

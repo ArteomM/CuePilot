@@ -1260,4 +1260,32 @@
   <data name="MarkLineText" xml:space="preserve"><value>Важный момент {0}</value></data>
   <data name="IndicatorMarkHint" xml:space="preserve"><value>Отметить важный момент: то, что сейчас обсуждают, попадёт в итоги отдельным блоком</value></data>
   <data name="TrayMark" xml:space="preserve"><value>Отметить важное</value></data>
+  <data name="MeetingPresetName_oneonone" xml:space="preserve"><value>Один на один</value></data>
+  <data name="MeetingPresetGuidance_oneonone" xml:space="preserve"><value>Это встреча один на один с сотрудником, веду её я. Помогай задавать открытые вопросы о делах, нагрузке и настроении, не перебивать и договариваться о конкретных шагах. Замечай тревожные сигналы: усталость, недовольство, планы уйти.</value></data>
+  <data name="MeetingPresetFormat_oneonone" xml:space="preserve"><value>Самочувствие и нагрузка: как сотрудник себя чувствует и что даётся тяжело.&#x0a;Успехи и трудности: что получилось и где нужна помощь.&#x0a;Развитие: цели, обучение, пожелания.&#x0a;Договорились: что делает сотрудник и что делаю я.</value></data>
+  <data name="MeetingPresetName_lecture" xml:space="preserve"><value>Лекция или вебинар</value></data>
+  <data name="MeetingPresetGuidance_lecture" xml:space="preserve"><value>Это лекция, вебинар или урок, я слушаю. Помогай понять сложные места простыми словами, подсказывай, какой вопрос задать лектору, и отмечай, что стоит записать.</value></data>
+  <data name="MeetingPresetFormat_lecture" xml:space="preserve"><value>Главные мысли: о чём лекция, в нескольких пунктах.&#x0a;Термины: новые понятия и что они значат.&#x0a;Примеры и цифры: что приводили в подтверждение.&#x0a;Что изучить дальше: книги, ссылки, темы, задания.</value></data>
+  <data name="MeetingPresetName_custdev" xml:space="preserve"><value>Интервью с клиентом</value></data>
+  <data name="MeetingPresetGuidance_custdev" xml:space="preserve"><value>Это интервью с клиентом или пользователем, вопросы задаю я. Помогай спрашивать о прошлом опыте, а не о планах, и не подсказывать ответы. Подсказывай уточнения: как часто, сколько стоит, чем решают сейчас.</value></data>
+  <data name="MeetingPresetFormat_custdev" xml:space="preserve"><value>Кто это: роль, компания, контекст.&#x0a;Задачи и боли: что клиент пытается сделать и что мешает, его словами.&#x0a;Как решает сейчас: чем пользуется, сколько тратит времени и денег.&#x0a;Цитаты: самые точные фразы клиента.&#x0a;Выводы: что это значит для продукта.</value></data>
+  <data name="MeetingPresetName_brainstorm" xml:space="preserve"><value>Мозговой штурм</value></data>
+  <data name="MeetingPresetGuidance_brainstorm" xml:space="preserve"><value>Это мозговой штурм. Помогай не терять идеи, предлагай свои варианты и неожиданные углы, задавай вопросы, которые развивают идею. Не критикуй идеи, пока их собирают.</value></data>
+  <data name="MeetingPresetFormat_brainstorm" xml:space="preserve"><value>Идеи: все предложенные идеи и кто их предложил.&#x0a;Лучшие идеи: что выбрали и почему.&#x0a;Что проверить: допущения, данные, эксперименты.</value></data>
+  <data name="MeetingPresetName_kickoff" xml:space="preserve"><value>Старт проекта</value></data>
+  <data name="MeetingPresetGuidance_kickoff" xml:space="preserve"><value>Это старт проекта. Помогай договориться о цели, сроках, бюджете, ролях и о том, как будем общаться. Замечай, что осталось без ответственного или без срока, и подсказывай уточнить.</value></data>
+  <data name="MeetingPresetFormat_kickoff" xml:space="preserve"><value>Цель и результат: что должно получиться и как поймём, что получилось.&#x0a;Сроки: этапы и ключевые даты.&#x0a;Роли: кто за что отвечает с каждой стороны.&#x0a;Риски и допущения: что может помешать.&#x0a;Как работаем: каналы связи, частота встреч, отчёты.</value></data>
+  <data name="MeetingPresetName_retro" xml:space="preserve"><value>Ретроспектива</value></data>
+  <data name="MeetingPresetGuidance_retro" xml:space="preserve"><value>Это ретроспектива команды. Помогай разобрать, что получилось и что нет, без поиска виноватых, и договориться о конкретных улучшениях с ответственными.</value></data>
+  <data name="MeetingPresetFormat_retro" xml:space="preserve"><value>Что получилось: что стоит сохранить.&#x0a;Что не получилось: проблемы и их причины.&#x0a;Улучшения: что меняем, кто отвечает и к какому сроку.</value></data>
+  <data name="MoreSummaries" xml:space="preserve"><value>Ещё итоги</value></data>
+  <data name="TipMoreSummaries" xml:space="preserve"><value>Ещё одни итоги этой встречи по шаблону: продажа, собеседование, лекция и другие. Прежние итоги остаются</value></data>
+  <data name="MoreSummariesTitle" xml:space="preserve"><value>Итоги по шаблону</value></data>
+  <data name="SummaryVariantMain" xml:space="preserve"><value>Основные итоги</value></data>
+  <data name="SummaryVariantLabel" xml:space="preserve"><value>Итоги:</value></data>
+  <data name="TipSummaryVariant" xml:space="preserve"><value>Какие итоги показать: основные или составленные по шаблону</value></data>
+  <data name="SummaryVariantBusy" xml:space="preserve"><value>Пишу итоги «{0}»…</value></data>
+  <data name="SummaryVariantReady" xml:space="preserve"><value>Итоги «{0}» готовы</value></data>
+  <data name="SummaryVariantFailed" xml:space="preserve"><value>Не получилось составить итоги «{0}». Попробуйте через минуту.</value></data>
+  <data name="SummaryVariantDelete" xml:space="preserve"><value>Удалить эти итоги</value></data>
 </root>

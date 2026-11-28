@@ -325,6 +325,7 @@ public partial class MainViewModel : ObservableObject
         InitializeLibrary();
         InitializeScreenshots();
         InitializeMarks();
+        InitializeSummaryVariants();
         InitializeSettingsLayout();
         InitializePrompter();
         InitializeAddons();
@@ -1213,6 +1214,7 @@ public partial class MainViewModel : ObservableObject
                 ? []
                 : new ObservableCollection<SessionTranscriptItem>(value.Transcript);
             RefreshSelectedSessionScreenshots(value);
+            RefreshSummaryVariants(value);
             OnPropertyChanged();
             OnFollowUpEmailChanged();
             OnSessionHintsChanged();
@@ -1270,6 +1272,9 @@ public partial class MainViewModel : ObservableObject
         {
             _currentSessionSummary = value;
             OnPropertyChanged();
+            OnPropertyChanged(nameof(DisplayedSummary));
+            // The summary changes when a meeting ends or its file is done: «Ещё итоги» may become possible.
+            OnPropertyChanged(nameof(CanMakeSummaryVariant));
         }
     }
 
@@ -2619,7 +2624,7 @@ public partial class MainViewModel : ObservableObject
 
     private void CopySummaryToClipboard()
     {
-        CopyToClipboard(CurrentSessionSummary ?? string.Empty);
+        CopyToClipboard(DisplayedSummary);
         AppendLog("[assist] Summary copied to clipboard.");
     }
 

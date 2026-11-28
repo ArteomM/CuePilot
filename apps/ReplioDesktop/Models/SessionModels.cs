@@ -71,6 +71,20 @@ public class SessionTranscriptItem
     public bool IsPrompter => Prompter == true;
 }
 
+/// <summary>A summary of a meeting made by a template of «Ещё итоги» (MeetingPresets.Builtin).</summary>
+public class SessionSummaryVariant
+{
+    /// <summary>The template's id: «sales», «lecture»…</summary>
+    public string Preset { get; set; } = string.Empty;
+
+    /// <summary>The template's name when the summary was made («Продажа»).</summary>
+    public string Title { get; set; } = string.Empty;
+
+    public string Text { get; set; } = string.Empty;
+
+    public DateTime CreatedAt { get; set; }
+}
+
 public class SessionUsage
 {
     public int TranscriptItemsCount { get; set; }
@@ -281,6 +295,13 @@ public class SessionSummary : ObservableObject
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? InterlocutorName { get; set; }
+
+    /// <summary>
+    /// «Ещё итоги»: summaries of this meeting by other templates (MainViewModel.SummaryVariants.cs). <see cref="SummaryText"/>
+    /// stays the main one. Null in older sessions and when there are none.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<SessionSummaryVariant>? ExtraSummaries { get; set; }
 
     /// <summary>
     /// «Расшифровать запись»: the audio or video file this meeting was made from (MainViewModel.Import.cs);

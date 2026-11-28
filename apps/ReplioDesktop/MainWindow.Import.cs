@@ -10,6 +10,23 @@ namespace ReplioDesktop;
 /// </summary>
 public partial class MainWindow
 {
+    /// <summary>«Ещё итоги ▾»: the templates; a pick writes that summary in the background (MainViewModel.SummaryVariants.cs).</summary>
+    private void MoreSummariesButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        var menu = new System.Windows.Controls.ContextMenu
+        {
+            PlacementTarget = MoreSummariesButton,
+            Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom
+        };
+        menu.Items.Add(new System.Windows.Controls.MenuItem { Header = _viewModel.L["MoreSummariesTitle"], IsEnabled = false, FontWeight = FontWeights.SemiBold });
+        foreach (ViewModels.SummaryTemplateOption template in _viewModel.SummaryTemplates)
+        {
+            menu.Items.Add(CreateMenuItem(template.Title, () => _ = _viewModel.MakeSummaryVariantAsync(template.Id)));
+        }
+
+        menu.IsOpen = true;
+    }
+
     private static string[] DroppedRecordings(IDataObject data)
     {
         if (!data.GetDataPresent(DataFormats.FileDrop) || data.GetData(DataFormats.FileDrop) is not string[] paths)

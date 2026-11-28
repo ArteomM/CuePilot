@@ -1880,16 +1880,33 @@
                             BorderBrush="{Binding BorderBrush}"
                             Foreground="{Binding PrimaryTextBrush}">
                     <TabItem Tag="Summary" Header="{Binding L[TabSummary]}" ToolTip.Tip="{Binding L[TipTabSummary]}">
-                        <Grid Margin="10" RowDefinitions="Auto,*">
+                        <Grid Margin="10" RowDefinitions="Auto,Auto,*">
                             <Grid ColumnDefinitions="*,Auto">
                                 <TextBlock Foreground="{Binding PrimaryTextBrush}" FontSize="26" FontWeight="ExtraBold" Text="{Binding L[SummaryDiscussionTitle]}" />
-                                <Button Grid.Column="1" Classes="accent" Height="34" Padding="16,0" FontSize="14" VerticalAlignment="Center" Command="{Binding CopySummaryCommand}" ToolTip.Tip="{Binding L[TipCopySummary]}" Content="{Binding L[CopySummary]}" />
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <!-- «Ещё итоги»: the meeting summarised by a template, the main summary stays (MainViewModel.SummaryVariants.cs). -->
+                                    <Button x:Name="MoreSummariesButton" Height="34" Margin="0,0,8,0" Padding="14,0" FontSize="14"
+                                            IsVisible="{Binding CanMakeSummaryVariant}" ToolTip.Tip="{Binding L[TipMoreSummaries]}">
+                                        <TextBlock>
+                                            <Run Text="{Binding L[MoreSummaries]}" /><Run Text=" ▾" />
+                                        </TextBlock>
+                                    </Button>
+                                    <Button Classes="accent" Height="34" Padding="16,0" FontSize="14" Command="{Binding CopySummaryCommand}" ToolTip.Tip="{Binding L[TipCopySummary]}" Content="{Binding L[CopySummary]}" />
+                                </StackPanel>
                             </Grid>
-                            <controls:MarkdownView Grid.Row="1"
+                            <StackPanel Grid.Row="1" Margin="0,12,0,0" Orientation="Horizontal" IsVisible="{Binding HasSummaryVariants}">
+                                <TextBlock VerticalAlignment="Center" FontSize="14" Foreground="{DynamicResource EchoMutedBrush}" Text="{Binding L[SummaryVariantLabel]}" />
+                                <ComboBox MinWidth="220" Margin="10,0,0,0" ToolTip.Tip="{Binding L[TipSummaryVariant]}"
+                                          ItemsSource="{Binding SummaryVariants}" SelectedItem="{Binding SelectedSummaryVariant, Mode=TwoWay}" />
+                                <Button Height="32" Margin="8,0,0,0" Padding="12,0" FontSize="13"
+                                        IsVisible="{Binding IsSummaryVariantSelected}"
+                                        Command="{Binding DeleteSummaryVariantCommand}" Content="{Binding L[SummaryVariantDelete]}" />
+                            </StackPanel>
+                            <controls:MarkdownView Grid.Row="2"
                                                    Margin="0,18,0,0"
                                                    FontSize="16"
                                                    VerticalScrollBarVisibility="Auto"
-                                                   Markdown="{Binding CurrentSessionSummary, Mode=OneWay}" />
+                                                   Markdown="{Binding DisplayedSummary, Mode=OneWay}" />
                         </Grid>
                     </TabItem>
                     <TabItem Tag="Transcript" Header="{Binding L[TabTranscript]}" ToolTip.Tip="{Binding L[TipTabTranscript]}">
