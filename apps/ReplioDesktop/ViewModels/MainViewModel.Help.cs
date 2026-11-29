@@ -47,6 +47,8 @@ public partial class MainViewModel
         ("Search", "search"),
         ("Hotkeys", string.Empty),
         ("Data", "settings-data"),
+        ("Phone", string.Empty),
+        ("Integrations", string.Empty),
         ("Agents", string.Empty),
         ("Trouble", string.Empty)
     ];

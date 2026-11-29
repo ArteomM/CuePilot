@@ -51,7 +51,7 @@ public partial class MainViewModel
     /// (the phone's call recordings, files shared to Replio). The meetings go to the group chosen now, like a
     /// recording started now would. Opens the first one unless a recording is running. Returns how many were added.
     /// </summary>
-    public int ImportRecordingsAsMeetings(IReadOnlyList<string> paths, bool open = true)
+    public int ImportRecordingsAsMeetings(IReadOnlyList<string> paths, bool open = true, Func<string, SessionTopic?>? topicFor = null)
     {
         List<string> files = paths
             .Where(p => !string.IsNullOrWhiteSpace(p) && MediaTranscriptionService.IsMedia(p) && File.Exists(p))
@@ -67,12 +67,13 @@ public partial class MainViewModel
             return 0;
         }
 
-        SessionTopic? topic = SelectedTopic;
-        MeetingStyle style = ResolveMeetingStyle(topic);
-        string topicName = topic?.Name ?? string.Empty;
         SessionSummary? first = null;
         foreach (string path in files)
         {
+            // The group chosen now, or the one the caller finds for the file (the folder it lies in).
+            SessionTopic? topic = topicFor != null ? topicFor(path) : SelectedTopic;
+            MeetingStyle style = ResolveMeetingStyle(topic);
+            string topicName = topic?.Name ?? string.Empty;
             string core = RecordingName(path);
             SessionSummary session = _sessionLifecycleService.StartImported(
                 path,

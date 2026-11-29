@@ -1,4 +1,5 @@
-using System.IO;
+﻿using System.IO;
+using ReplioDesktop.Models;
 using ReplioDesktop.Services;
 
 namespace ReplioDesktop.ViewModels;
@@ -15,6 +16,7 @@ public partial class MainViewModel
 
     public RelayCommand ChooseRecordingsFolderCommand { get; private set; } = null!;
     public RelayCommand StopWatchingRecordingsFolderCommand { get; private set; } = null!;
+    public RelayCommand CreateGroupFoldersCommand { get; private set; } = null!;
 
     /// <summary>Settings show the card only where it works (the computer).</summary>
     public bool IsAutoImportSupported => RecordingWatcher.IsSupported;
@@ -49,6 +51,7 @@ public partial class MainViewModel
     {
         ChooseRecordingsFolderCommand = new RelayCommand(async () => await ChooseRecordingsFolderAsync());
         StopWatchingRecordingsFolderCommand = new RelayCommand(StopWatchingRecordingsFolder, () => HasRecordingsWatchFolder);
+        CreateGroupFoldersCommand = new RelayCommand(CreateGroupFolders, () => HasRecordingsWatchFolder);
         if (!RecordingWatcher.IsSupported)
         {
             return;
@@ -96,15 +99,94 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(HasRecordingsWatchFolder));
         OnPropertyChanged(nameof(RecordingsWatchFolderText));
         StopWatchingRecordingsFolderCommand.RaiseCanExecuteChanged();
+        CreateGroupFoldersCommand.RaiseCanExecuteChanged();
     }
 
     /// <summary>New files in the watched folder: meetings at once, without taking the screen.</summary>
     private void OnFolderRecordingsFound(IReadOnlyList<string> files)
     {
-        int added = ImportRecordingsAsMeetings(files, open: false);
+        // A file in a group's folder («Записи/Альфа-Банк/…») goes to that group; elsewhere, to no group: it does not
+        // depend on which group happens to be open.
+        int added = ImportRecordingsAsMeetings(files, open: false, topicFor: TopicOfWatchedFile);
         if (added > 0)
         {
             ShowFeedback(added == 1 ? L["AutoImportFolderOne"] : string.Format(L["AutoImportFolderMany"], added));
+        }
+    }
+
+    /// <summary>The group whose folder (by name) holds the file inside the watched folder; null when none.</summary>
+    private SessionTopic? TopicOfWatchedFile(string path)
+    {
+        string root = RecordingsWatchFolder;
+        if (root.Length == 0)
+        {
+            return null;
+        }
+
+        try
+        {
+            string relative = Path.GetRelativePath(root, Path.GetDirectoryName(path) ?? string.Empty);
+            if (relative == "." || relative.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(relative))
+            {
+                return null;
+            }
+
+            // The nearest folder with a group's name: «Альфа-Банк/2026-12» still belongs to «Альфа-Банк».
+            foreach (string folder in relative.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Reverse())
+            {
+                if (_topics.FirstOrDefault(t => string.Equals(GroupFolderName(t.Name), folder, StringComparison.CurrentCultureIgnoreCase)) is { } topic)
+                {
+                    return topic;
+                }
+            }
+        }
+        catch (ArgumentException)
+        {
+        }
+
+        return null;
+    }
+
+    /// <summary>The group's name as a folder name: characters a folder cannot have become «_».</summary>
+    private static string GroupFolderName(string name)
+    {
+        char[] bad = [.. Path.GetInvalidFileNameChars(), '<', '>', ':', '"', '/', '\\', '|', '?', '*'];
+        string folder = new string(name.Trim().Select(c => bad.Contains(c) || char.IsControl(c) ? '_' : c).ToArray()).Trim().TrimEnd('.');
+        return folder.Length == 0 ? "_" : folder;
+    }
+
+    /// <summary>
+    /// «Папки групп»: a folder for every group inside the watched folder; a recording put there (from a phone, a
+    /// dictaphone's sync, an iPhone shortcut) goes to that group. Folders that exist are left as they are.
+    /// </summary>
+    private void CreateGroupFolders()
+    {
+        string root = RecordingsWatchFolder;
+        if (root.Length == 0)
+        {
+            return;
+        }
+
+        int made = 0;
+        try
+        {
+            foreach (SessionTopic topic in _topics)
+            {
+                string folder = Path.Combine(root, GroupFolderName(topic.Name));
+                if (!Directory.Exists(folder))
+                {
+                    Directory.CreateDirectory(folder);
+                    made++;
+                }
+            }
+
+            ShowFeedback(made == 0 ? L["AutoImportGroupFoldersExist"] : string.Format(L["AutoImportGroupFoldersMade"], made));
+            AppendLog($"[autoimport] Group folders made: {made}.");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            AppendLog("[autoimport] Group folders not made: " + ex.Message);
+            NotificationRequested?.Invoke(L["ErrorTitle"], L["AutoImportGroupFoldersFailed"], true);
         }
     }
 

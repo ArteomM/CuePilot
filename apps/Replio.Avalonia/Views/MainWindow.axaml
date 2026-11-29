@@ -2641,9 +2641,13 @@
                                     <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{DynamicResource EchoSoftTextBrush}" Text="{Binding RecordingsWatchFolderText}" />
                                     <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
                                         <Button Height="34" Padding="14,0" Command="{Binding ChooseRecordingsFolderCommand}" Content="{Binding L[AutoImportChoose]}" />
+                                        <Button Height="34" Margin="8,0,0,0" Padding="14,0" Command="{Binding CreateGroupFoldersCommand}"
+                                                IsVisible="{Binding HasRecordingsWatchFolder}" Content="{Binding L[AutoImportGroupFolders]}" />
                                         <Button Height="34" Margin="8,0,0,0" Padding="14,0" Command="{Binding StopWatchingRecordingsFolderCommand}"
                                                 IsVisible="{Binding HasRecordingsWatchFolder}" Content="{Binding L[AutoImportStop]}" />
                                     </StackPanel>
+                                    <TextBlock Margin="0,6,0,0" Classes="settingsHint" Text="{Binding L[AutoImportGroupFoldersHint]}"
+                                               IsVisible="{Binding HasRecordingsWatchFolder}" />
                                     <CheckBox Margin="0,14,0,0" IsChecked="{Binding OfferDictaphoneRecordings, Mode=TwoWay}" Content="{Binding L[AutoImportOfferDrive]}" />
                                 </StackPanel>
                             </Border>
