@@ -52,6 +52,12 @@ public partial class MainWindow
             AddTelegramItems(menu, what);
         }
 
+        if (what == ViewModels.MainViewModel.ExportSummary && _viewModel.CrmDealTitleFor(_viewModel.SelectedSession) is { } deal && _viewModel.SelectedSession is { } session)
+        {
+            menu.Items.Add(new System.Windows.Controls.Separator());
+            menu.Items.Add(CreateMenuItem(string.Format(_viewModel.L["CrmSendTo"], deal), () => _ = _viewModel.SendMeetingToCrmAsync(session.Id, quiet: false)));
+        }
+
         menu.IsOpen = true;
     }
 

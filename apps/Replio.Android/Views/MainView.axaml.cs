@@ -902,6 +902,11 @@ public partial class MainView : UserControl
 
         actions.Add((_viewModel.L["ExportSaveToFile"], () => ShowExportFormats(MainViewModel.ExportSummary), false));
         actions.AddRange(TelegramActions(MainViewModel.ExportSummary));
+        if (_viewModel.CrmDealTitleFor(_viewModel.SelectedSession) is { } deal && _viewModel.SelectedSession is { } crmSession)
+        {
+            actions.Add((string.Format(_viewModel.L["CrmSendTo"], deal), () => _ = _viewModel.SendMeetingToCrmAsync(crmSession.Id, quiet: false), false));
+        }
+
         actions.Add((MobileText.Get("RedoSummary"), () => ConfirmRedo(MobileText.Get("RedoSummary"), MobileText.Get("RedoSummaryAsk"), _viewModel.RegenerateSummaryCommand), false));
         ShowActions(MobileText.Get("More"), actions);
     }

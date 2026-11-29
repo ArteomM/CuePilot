@@ -508,6 +508,7 @@ public partial class MainViewModel
             _knowledgeItemsTopicId = SelectedTopic?.Id;
             LoadTopicMeetingStyle();
             OnTopicTelegramChanged();
+            OnTopicCrmChanged();
             RebuildKnowledgeItems();
             LoadGraph();
         }

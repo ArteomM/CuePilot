@@ -530,6 +530,15 @@ public sealed class SessionLifecycleService : IDisposable
         Mutate(sessionId, session => session.CalendarEvent = meeting);
     }
 
+    public void AddCrmTaskKeys(string sessionId, IEnumerable<string> keys)
+    {
+        Mutate(sessionId, session =>
+        {
+            session.CrmTaskKeys ??= [];
+            session.CrmTaskKeys.AddRange(keys.Where(k => !session.CrmTaskKeys.Contains(k)));
+        });
+    }
+
     public void SetTopic(string sessionId, string topicId)
     {
         Mutate(sessionId, session => session.TopicId = topicId ?? string.Empty);

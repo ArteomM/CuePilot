@@ -195,6 +195,9 @@ public static class SessionExport
         return text.ToString().TrimEnd() + Environment.NewLine;
     }
 
+    /// <summary>The document as plain text (headings in capitals, bullets «•»), as the «.txt» file has it.</summary>
+    public static string ToPlainText(ExportDocument document) => BuildText(document);
+
     private static string BuildText(ExportDocument document)
     {
         var text = new StringBuilder();

@@ -2736,6 +2736,40 @@
                                                 <ComboBox Margin="0,6,0,0" MinWidth="260" MaxWidth="420" HorizontalAlignment="Left" DisplayMemberPath="Title"
                                                           ItemsSource="{Binding TopicTelegramTargets}" SelectedItem="{Binding SelectedTopicTelegram, Mode=TwoWay}" />
                                             </StackPanel>
+                                            <!-- «Сделка в CRM»: this group's meetings go to the deal's card (MainViewModel.Crm.cs). -->
+                                            <StackPanel Visibility="{Binding ShowTopicCrm, Converter={StaticResource BoolToVisibility}}">
+                                                <TextBlock Margin="0,16,0,0" FontWeight="SemiBold" Foreground="{DynamicResource EchoTextBrush}" Text="{Binding L[CrmTopicLabel]}" />
+                                                <TextBlock Margin="0,2,0,0" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource EchoMutedBrush}" Text="{Binding L[CrmTopicHint]}" />
+                                                <StackPanel Visibility="{Binding HasTopicCrmDeal, Converter={StaticResource BoolToVisibility}}">
+                                                    <Border Margin="0,6,0,0" Padding="12,6" CornerRadius="8" Background="{DynamicResource EchoSurfaceAltBrush}" BorderBrush="{DynamicResource EchoBorderBrush}" BorderThickness="1">
+                                                        <DockPanel>
+                                                            <Button DockPanel.Dock="Right" Height="30" Margin="8,0,0,0" Padding="12,0" Command="{Binding UnbindCrmDealCommand}" Content="{Binding L[CrmUnbind]}" />
+                                                            <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource EchoTextBrush}" Text="{Binding TopicCrmDealTitle}" />
+                                                        </DockPanel>
+                                                    </Border>
+                                                    <CheckBox Margin="0,8,0,0" Style="{StaticResource ModernCheckBoxStyle}" IsChecked="{Binding TopicCrmAuto, Mode=TwoWay}" Content="{Binding L[CrmAutoLabel]}" />
+                                                </StackPanel>
+                                                <StackPanel Visibility="{Binding ShowTopicCrmSearch, Converter={StaticResource BoolToVisibility}}">
+                                                    <DockPanel Margin="0,6,0,0" MaxWidth="520" HorizontalAlignment="Left">
+                                                        <Button DockPanel.Dock="Right" Height="34" Margin="8,0,0,0" Padding="14,0" IsDefault="False" Command="{Binding SearchCrmDealsCommand}" Content="{Binding L[CrmSearch]}" />
+                                                        <TextBox Height="34" MinWidth="260" VerticalContentAlignment="Center" ToolTip="{Binding L[CrmSearchPlaceholder]}"
+                                                                 Text="{Binding CrmDealSearch, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                                    </DockPanel>
+                                                    <TextBlock Margin="0,6,0,0" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource EchoMutedBrush}" Text="{Binding CrmSearchStatus}"
+                                                               Visibility="{Binding HasCrmSearchStatus, Converter={StaticResource BoolToVisibility}}" />
+                                                    <ItemsControl Margin="0,4,0,0" MaxWidth="520" HorizontalAlignment="Left" ItemsSource="{Binding CrmDealResults}"
+                                                                  Visibility="{Binding HasCrmDealResults, Converter={StaticResource BoolToVisibility}}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <Button Margin="0,4,0,0" Height="32" Padding="12,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" CommandParameter="{Binding}"
+                                                                        Command="{Binding DataContext.BindCrmDealCommand, RelativeSource={RelativeSource AncestorType=Window}}">
+                                                                    <TextBlock TextTrimming="CharacterEllipsis" Text="{Binding Title}" />
+                                                                </Button>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </StackPanel>
+                                            </StackPanel>
                                         </StackPanel>
                                     </StackPanel>
                                 </ScrollViewer>
@@ -4440,6 +4474,41 @@
                                                        Visibility="{Binding HasCalendarNextText, Converter={StaticResource BoolToVisibility}}" />
                                             <CheckBox Margin="0,8,0,0" Style="{StaticResource ModernCheckBoxStyle}" IsChecked="{Binding CalendarRemind, Mode=TwoWay}" Content="{Binding L[CalendarRemindLabel]}" />
                                         </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                                <!-- «CRM»: Битрикс24 (incoming webhook) or amoCRM (long-lived token); a group's deal gets its meetings (MainViewModel.Crm.cs). -->
+                                <Border Style="{StaticResource SettingsCardStyle}">
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource SettingsCardTitleStyle}" Text="{Binding L[CrmTitle]}" />
+                                        <TextBlock Margin="0,-4,0,0" Style="{StaticResource SettingsHintStyle}" Text="{Binding L[CrmHint]}" />
+                                        <TextBlock Margin="0,10,0,0" TextWrapping="Wrap" Foreground="{DynamicResource EchoTextBrush}" Text="{Binding L[CrmSignIn]}"
+                                                   Visibility="{Binding IsCrmSignInNeeded, Converter={StaticResource BoolToVisibility}}" />
+                                        <StackPanel Margin="0,10,0,0" Visibility="{Binding IsCrmLocked, Converter={StaticResource BoolToVisibility}}">
+                                            <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource EchoTextBrush}" Text="{Binding L[CrmLocked]}" />
+                                            <Button Height="34" Margin="0,8,0,0" Padding="14,0" HorizontalAlignment="Left" Command="{Binding OpenUpgradeCommand}" Content="{Binding L[AccountUpgrade]}" />
+                                        </StackPanel>
+                                        <StackPanel Visibility="{Binding ShowCrmConnect, Converter={StaticResource BoolToVisibility}}">
+                                            <StackPanel Margin="0,10,0,0" Orientation="Horizontal">
+                                                <RadioButton GroupName="CrmKind" Style="{StaticResource SegmentStyle}" IsChecked="{Binding IsCrmBitrixChoice, Mode=TwoWay}" Content="Битрикс24" />
+                                                <RadioButton GroupName="CrmKind" Style="{StaticResource SegmentStyle}" IsChecked="{Binding IsCrmAmoChoice, Mode=TwoWay}" Content="amoCRM" />
+                                            </StackPanel>
+                                            <TextBlock Margin="0,10,0,4" FontWeight="SemiBold" Foreground="{DynamicResource EchoTextBrush}" Text="{Binding CrmAddressLabel}" />
+                                            <TextBox Height="34" VerticalContentAlignment="Center" ToolTip="{Binding CrmAddressPlaceholder}"
+                                                     Text="{Binding CrmAddressInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                            <StackPanel Visibility="{Binding IsCrmAmoChoice, Converter={StaticResource BoolToVisibility}}">
+                                                <TextBlock Margin="0,10,0,4" FontWeight="SemiBold" Foreground="{DynamicResource EchoTextBrush}" Text="{Binding L[CrmToken]}" />
+                                                <TextBox Height="34" VerticalContentAlignment="Center" Text="{Binding CrmTokenInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                            </StackPanel>
+                                            <TextBlock Margin="0,8,0,0" Style="{StaticResource SettingsHintStyle}" Text="{Binding CrmHowTo}" />
+                                            <Button Height="34" Margin="0,10,0,0" Padding="14,0" HorizontalAlignment="Left" Style="{StaticResource EchoAccentButtonStyle}"
+                                                    Command="{Binding ConnectCrmCommand}" Content="{Binding L[CrmConnect]}" />
+                                        </StackPanel>
+                                        <DockPanel Margin="0,10,0,0" Visibility="{Binding IsCrmReady, Converter={StaticResource BoolToVisibility}}">
+                                            <Button DockPanel.Dock="Right" Height="30" Margin="8,0,0,0" Padding="12,0" Command="{Binding DisconnectCrmCommand}" Content="{Binding L[CrmDisconnect]}" />
+                                            <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource EchoTextBrush}" Text="{Binding CrmConnectedText}" />
+                                        </DockPanel>
+                                        <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{DynamicResource EchoDangerTextBrush}" Text="{Binding CrmStatus}"
+                                                   Visibility="{Binding HasCrmStatus, Converter={StaticResource BoolToVisibility}}" />
                                     </StackPanel>
                                 </Border>
                             </StackPanel>

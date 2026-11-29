@@ -181,6 +181,19 @@ public class AppSettings
     /// <summary>A card five minutes before a calendar meeting with other people or a call link.</summary>
     public bool CalendarRemind { get; set; } = true;
 
+    /// <summary>
+    /// Settings → Интеграции → «CRM»: «bitrix24», «amocrm» or empty; the address (the Битрикс24 webhook, the amoCRM
+    /// site) and the amoCRM key. Kept only on this device; the app talks to the CRM itself (MainViewModel.Crm.cs).
+    /// </summary>
+    public string CrmKind { get; set; } = string.Empty;
+
+    public string CrmAddress { get; set; } = string.Empty;
+
+    public string CrmToken { get; set; } = string.Empty;
+
+    /// <summary>How the CRM named the account when it was connected («firm.bitrix24.ru», the amoCRM account).</summary>
+    public string CrmAccountName { get; set; } = string.Empty;
+
     /// <summary>«Звук встреч»: «30d» (the default), «always» or «never» (MeetingAudioFiles).</summary>
     public string MeetingAudioKeep { get; set; } = "30d";
 

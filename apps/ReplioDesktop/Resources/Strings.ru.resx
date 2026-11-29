@@ -1441,4 +1441,37 @@
   <data name="CalendarJoin" xml:space="preserve"><value>Подключиться</value></data>
   <data name="CalendarDismiss" xml:space="preserve"><value>Закрыть</value></data>
   <data name="CallOfferEventTitle" xml:space="preserve"><value>Начался звонок: {0}</value></data>
+  <data name="CrmTitle" xml:space="preserve"><value>CRM: Битрикс24 и amoCRM</value></data>
+  <data name="CrmHint" xml:space="preserve"><value>Итоги встреч попадают в историю сделки, а задачи из них становятся задачами сделки. Сделка выбирается для группы встреч в «Как помогать». Адрес и ключ хранятся только на этом устройстве.</value></data>
+  <data name="CrmLocked" xml:space="preserve"><value>Битрикс24 и amoCRM доступны в тарифах Про и Команда.</value></data>
+  <data name="CrmSignIn" xml:space="preserve"><value>Войдите в аккаунт Replio, чтобы подключить CRM.</value></data>
+  <data name="CrmBitrixAddress" xml:space="preserve"><value>Адрес вебхука</value></data>
+  <data name="CrmAmoAddress" xml:space="preserve"><value>Адрес amoCRM</value></data>
+  <data name="CrmToken" xml:space="preserve"><value>Долгосрочный токен</value></data>
+  <data name="CrmBitrixHowTo" xml:space="preserve"><value>Битрикс24: «Разработчикам» → «Другое» → «Входящий вебхук»; в правах отметьте «CRM», сохраните и скопируйте адрес вебхука.</value></data>
+  <data name="CrmAmoHowTo" xml:space="preserve"><value>amoCRM: «Настройки» → «Интеграции» → «Создать интеграцию» (внешняя); во вкладке «Ключи и доступы» создайте долгосрочный токен и скопируйте его. Адрес — как в браузере, например firma.amocrm.ru.</value></data>
+  <data name="CrmConnect" xml:space="preserve"><value>Подключить</value></data>
+  <data name="CrmDisconnect" xml:space="preserve"><value>Отключить</value></data>
+  <data name="CrmConnected" xml:space="preserve"><value>Подключено: {0} · {1}</value></data>
+  <data name="CrmConnectedFeedback" xml:space="preserve"><value>{0} подключён</value></data>
+  <data name="CrmBitrixBadAddress" xml:space="preserve"><value>Это не адрес вебхука Битрикс24. Он выглядит так: https://firma.bitrix24.ru/rest/1/…/</value></data>
+  <data name="CrmAmoBadAddress" xml:space="preserve"><value>Введите адрес amoCRM, например firma.amocrm.ru.</value></data>
+  <data name="CrmAmoNoToken" xml:space="preserve"><value>Вставьте долгосрочный токен интеграции amoCRM.</value></data>
+  <data name="CrmChecking" xml:space="preserve"><value>Проверяю…</value></data>
+  <data name="CrmTopicLabel" xml:space="preserve"><value>Сделка в CRM</value></data>
+  <data name="CrmTopicHint" xml:space="preserve"><value>Итоги встреч этой группы и задачи из них попадут в карточку сделки.</value></data>
+  <data name="CrmSearchPlaceholder" xml:space="preserve"><value>Название сделки</value></data>
+  <data name="CrmSearch" xml:space="preserve"><value>Найти</value></data>
+  <data name="CrmSearching" xml:space="preserve"><value>Ищу сделки…</value></data>
+  <data name="CrmNothingFound" xml:space="preserve"><value>Таких сделок нет. Попробуйте другое слово из названия.</value></data>
+  <data name="CrmUnbind" xml:space="preserve"><value>Отвязать</value></data>
+  <data name="CrmAutoLabel" xml:space="preserve"><value>Отправлять итоги и задачи после каждой встречи</value></data>
+  <data name="CrmSendTo" xml:space="preserve"><value>В CRM: {0}</value></data>
+  <data name="CrmNoDeal" xml:space="preserve"><value>Выберите сделку для группы этой встречи: группа → «Как помогать» → «Сделка в CRM».</value></data>
+  <data name="CrmNoteTitle" xml:space="preserve"><value>Итоги встречи</value></data>
+  <data name="CrmTaskDue" xml:space="preserve"><value>Срок</value></data>
+  <data name="CrmTaskFrom" xml:space="preserve"><value>Из встречи</value></data>
+  <data name="CrmSent" xml:space="preserve"><value>Отправлено в сделку «{0}»</value></data>
+  <data name="CrmSentWithTasks" xml:space="preserve"><value>Отправлено в сделку «{0}»: итоги и задачи ({1})</value></data>
+  <data name="CrmFailedTitle" xml:space="preserve"><value>Не отправлено в CRM</value></data>
 </root>

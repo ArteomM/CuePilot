@@ -333,6 +333,7 @@ public partial class MainViewModel : ObservableObject
         InitializeDayDigest();
         InitializeTelegram();
         InitializeCalendar();
+        InitializeCrm();
         InitializeSettingsLayout();
         InitializePrompter();
         InitializeAddons();

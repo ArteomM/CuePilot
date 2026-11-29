@@ -459,6 +459,7 @@ public partial class MainViewModel
         OnLimitChanged();
         OnAddonsChanged();
         OnTelegramAccountChanged();
+        OnCrmStateChanged();
     }
 
     private void SetReplioModel(ReplioModelOption? value, Action<string> store)

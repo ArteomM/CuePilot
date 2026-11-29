@@ -173,6 +173,9 @@ public sealed class ReplioAccountInfo
     /// <summary>The Replio server has its Telegram bot: summaries can go to the user's chats (Settings → Интеграции).</summary>
     public bool Telegram { get; init; }
 
+    /// <summary>Битрикс24 and amoCRM (Settings → Интеграции): the plans «Про», «Команда» and «Приватный».</summary>
+    public bool Crm { get; init; }
+
     public IReadOnlyList<ReplioModelOption> FastModels { get; init; } = [];
     public IReadOnlyList<ReplioModelOption> AnalysisModels { get; init; } = [];
     public IReadOnlyList<ReplioModelOption> SttModels { get; init; } = [];
@@ -277,6 +280,7 @@ public sealed class ReplioAccountInfo
             CustomProviders = Json.Bool(features, "custom_providers"),
             ModelChoice = Json.Bool(features, "model_choice"),
             Telegram = Json.Bool(features, "telegram"),
+            Crm = Json.Bool(features, "crm"),
             FastModels = Models(models, "fast"),
             AnalysisModels = Models(models, "analysis"),
             SttModels = Models(models, "stt"),

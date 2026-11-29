@@ -549,6 +549,7 @@ public partial class MainViewModel
         }
 
         await ShareMeetingAutomaticallyAsync(sessionId);
+        await SendMeetingToCrmAutomaticallyAsync(sessionId);
     }
 
     /// <summary>

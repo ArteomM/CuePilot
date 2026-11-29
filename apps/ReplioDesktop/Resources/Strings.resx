@@ -1441,4 +1441,37 @@
   <data name="CalendarJoin" xml:space="preserve"><value>Join</value></data>
   <data name="CalendarDismiss" xml:space="preserve"><value>Close</value></data>
   <data name="CallOfferEventTitle" xml:space="preserve"><value>The call has started: {0}</value></data>
+  <data name="CrmTitle" xml:space="preserve"><value>CRM: Bitrix24 and amoCRM</value></data>
+  <data name="CrmHint" xml:space="preserve"><value>Meeting summaries go to the deal's history and their tasks become the deal's tasks. The deal is chosen for a group of meetings in «How to help». The address and the key stay on this device.</value></data>
+  <data name="CrmLocked" xml:space="preserve"><value>Bitrix24 and amoCRM come with the Pro and Team plans.</value></data>
+  <data name="CrmSignIn" xml:space="preserve"><value>Sign in to your Replio account to connect a CRM.</value></data>
+  <data name="CrmBitrixAddress" xml:space="preserve"><value>Webhook address</value></data>
+  <data name="CrmAmoAddress" xml:space="preserve"><value>amoCRM address</value></data>
+  <data name="CrmToken" xml:space="preserve"><value>Long-lived token</value></data>
+  <data name="CrmBitrixHowTo" xml:space="preserve"><value>Bitrix24: «Developer resources» → «Other» → «Inbound webhook»; in the rights tick «CRM», save and copy the webhook address.</value></data>
+  <data name="CrmAmoHowTo" xml:space="preserve"><value>amoCRM: «Settings» → «Integrations» → «Create integration» (external); on its «Keys and scopes» tab make a long-lived token and copy it. The address is the one in the browser, like firma.amocrm.ru.</value></data>
+  <data name="CrmConnect" xml:space="preserve"><value>Connect</value></data>
+  <data name="CrmDisconnect" xml:space="preserve"><value>Disconnect</value></data>
+  <data name="CrmConnected" xml:space="preserve"><value>Connected: {0} · {1}</value></data>
+  <data name="CrmConnectedFeedback" xml:space="preserve"><value>{0} connected</value></data>
+  <data name="CrmBitrixBadAddress" xml:space="preserve"><value>This is not a Bitrix24 webhook address. It looks like https://firma.bitrix24.ru/rest/1/…/</value></data>
+  <data name="CrmAmoBadAddress" xml:space="preserve"><value>Enter the amoCRM address, like firma.amocrm.ru.</value></data>
+  <data name="CrmAmoNoToken" xml:space="preserve"><value>Paste the long-lived token of the amoCRM integration.</value></data>
+  <data name="CrmChecking" xml:space="preserve"><value>Checking…</value></data>
+  <data name="CrmTopicLabel" xml:space="preserve"><value>Deal in the CRM</value></data>
+  <data name="CrmTopicHint" xml:space="preserve"><value>This group's meeting summaries and their tasks go to the deal's card.</value></data>
+  <data name="CrmSearchPlaceholder" xml:space="preserve"><value>Deal name</value></data>
+  <data name="CrmSearch" xml:space="preserve"><value>Find</value></data>
+  <data name="CrmSearching" xml:space="preserve"><value>Looking for deals…</value></data>
+  <data name="CrmNothingFound" xml:space="preserve"><value>No such deals. Try another word from the name.</value></data>
+  <data name="CrmUnbind" xml:space="preserve"><value>Unlink</value></data>
+  <data name="CrmAutoLabel" xml:space="preserve"><value>Send the summary and tasks after each meeting</value></data>
+  <data name="CrmSendTo" xml:space="preserve"><value>To the CRM: {0}</value></data>
+  <data name="CrmNoDeal" xml:space="preserve"><value>Choose a deal for this meeting's group: the group → «How to help» → «Deal in the CRM».</value></data>
+  <data name="CrmNoteTitle" xml:space="preserve"><value>Meeting summary</value></data>
+  <data name="CrmTaskDue" xml:space="preserve"><value>Due</value></data>
+  <data name="CrmTaskFrom" xml:space="preserve"><value>From the meeting</value></data>
+  <data name="CrmSent" xml:space="preserve"><value>Sent to the deal «{0}»</value></data>
+  <data name="CrmSentWithTasks" xml:space="preserve"><value>Sent to the deal «{0}»: the summary and tasks ({1})</value></data>
+  <data name="CrmFailedTitle" xml:space="preserve"><value>Not sent to the CRM</value></data>
 </root>

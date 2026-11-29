@@ -343,6 +343,10 @@ public class SessionSummary : ObservableObject
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public SessionCalendarEvent? CalendarEvent { get; set; }
 
+    /// <summary>Keys of this meeting's tasks already made in the CRM deal (MeetingTasks.KeyOf): sent again, they are not doubled.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? CrmTaskKeys { get; set; }
+
     /// <summary>
     /// «Ещё итоги»: summaries of this meeting by other templates (MainViewModel.SummaryVariants.cs). <see cref="SummaryText"/>
     /// stays the main one. Null in older sessions and when there are none.
@@ -529,6 +533,17 @@ public class SessionTopic
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<string>? CalendarPeople { get; set; }
+    /// <summary>
+    /// The CRM deal of this group as «bitrix24:123» or «amocrm:456» and its name: the group's meetings (their summary
+    /// and tasks) go to that deal's card (MainViewModel.Crm.cs). Null when none is chosen.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? CrmDeal { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? CrmDealTitle { get; set; }
+    /// <summary>After each meeting its summary and tasks go to the deal by themselves; null means yes.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? CrmAuto { get; set; }
 }
 
 /// <summary>The calendar meeting a recording was made in: its name, time and the people invited.</summary>
