@@ -1535,8 +1535,39 @@
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="*" />
                                 </Grid.RowDefinitions>
-                                <!-- «Выбрать несколько»: selection and bulk actions, in the list's own row (not in the header). -->
-                                <StackPanel Grid.Row="0" Margin="0,10,0,0" HorizontalAlignment="Right" Orientation="Horizontal" Visibility="{Binding ShowSessionsPanel, Converter={StaticResource BoolToVisibility}}">
+                                <!-- «Календарь» / «Списком» with the month under the calendar (MainViewModel.MeetingCalendar.cs);
+                                     «Выбрать несколько»: selection and bulk actions of the list, in the list's own row (not in the header). -->
+                                <DockPanel Grid.Row="0" Margin="0,10,0,0" LastChildFill="False">
+                                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+                                        <Button Height="34"
+                                                Padding="14,0"
+                                                Command="{Binding ToggleSessionsCalendarCommand}"
+                                                ToolTip="{Binding SessionsViewToggleTip}"
+                                                Content="{Binding SessionsViewToggleText}" />
+                                        <StackPanel Margin="14,0,0,0" Orientation="Horizontal" Visibility="{Binding IsSessionsCalendar, Converter={StaticResource BoolToVisibility}}">
+                                            <Button Width="34" Height="34" Padding="0" FontSize="17"
+                                                    Command="{Binding PreviousCalendarMonthCommand}"
+                                                    ToolTip="{Binding L[TipMeetingCalendarPrevious]}"
+                                                    Content="‹" />
+                                            <TextBlock MinWidth="150"
+                                                       Margin="10,0"
+                                                       VerticalAlignment="Center"
+                                                       TextAlignment="Center"
+                                                       FontSize="15"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource EchoTextBrush}"
+                                                       Text="{Binding MeetingCalendarMonthTitle}" />
+                                            <Button Width="34" Height="34" Padding="0" FontSize="17"
+                                                    Command="{Binding NextCalendarMonthCommand}"
+                                                    ToolTip="{Binding L[TipMeetingCalendarNext]}"
+                                                    Content="›" />
+                                            <Button Height="34" Margin="10,0,0,0" Padding="14,0"
+                                                    Command="{Binding CalendarThisMonthCommand}"
+                                                    Visibility="{Binding IsMeetingCalendarThisMonth, Converter={StaticResource InverseBoolToVisibility}}"
+                                                    Content="{Binding L[MeetingCalendarToday]}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Visibility="{Binding IsSessionsList, Converter={StaticResource BoolToVisibility}}">
                                     <StackPanel Orientation="Horizontal" Style="{StaticResource HiddenWhenSelectionMode}">
                                         <Button Height="34"
                                                 Padding="14,0"
@@ -1577,8 +1608,9 @@
                                                 Content="{Binding L[SelectDone]}" />
                                     </StackPanel>
                                 </StackPanel>
-                                <TextBlock Grid.Row="1"
-                                           Margin="2,24,0,0"
+                                </DockPanel>
+                                <Grid Grid.Row="1" Visibility="{Binding IsSessionsList, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Margin="2,24,0,0"
                                            MaxWidth="520"
                                            HorizontalAlignment="Left"
                                            FontSize="14"
@@ -1597,8 +1629,7 @@
                                     </TextBlock.Style>
                                 </TextBlock>
 
-                                <ListBox Grid.Row="1"
-                                         Margin="0,0,0,0"
+                                <ListBox Margin="0,0,0,0"
                                          ItemsSource="{Binding CompletedSessionsView}"
                                          ItemContainerStyle="{StaticResource PlainListBoxItemStyle}"
                                          VirtualizingPanel.IsVirtualizing="True"
@@ -1763,6 +1794,92 @@
                                         </DataTemplate>
                                     </ListBox.ItemTemplate>
                                 </ListBox>
+                                </Grid>
+
+                                <!-- «Календарь» (MainViewModel.MeetingCalendar.cs): the month from Monday, each day with the time and name of
+                                     its meetings; planned ones from the connected calendar are pale. A click opens the meeting. -->
+                                <ScrollViewer Grid.Row="1"
+                                              Margin="0,12,0,0"
+                                              VerticalScrollBarVisibility="Auto"
+                                              HorizontalScrollBarVisibility="Disabled"
+                                              Visibility="{Binding IsSessionsCalendar, Converter={StaticResource BoolToVisibility}}">
+                                    <StackPanel Margin="0,0,6,12">
+                                        <ItemsControl ItemsSource="{Binding MeetingCalendarWeekdays}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <UniformGrid Columns="7" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Margin="9,0,0,6" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource EchoMutedBrush}" Text="{Binding}" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <ItemsControl ItemsSource="{Binding MeetingCalendarDays}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <UniformGrid Columns="7" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Margin="2" MinHeight="96" Padding="6,5" CornerRadius="10" BorderThickness="1" Background="{DynamicResource EchoSurfaceBrush}">
+                                                        <Border.Style>
+                                                            <Style TargetType="Border">
+                                                                <Setter Property="BorderBrush" Value="{DynamicResource EchoBorderBrush}" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsToday}" Value="True">
+                                                                        <Setter Property="BorderBrush" Value="{DynamicResource EchoAccentBrush}" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Border.Style>
+                                                        <StackPanel>
+                                                            <TextBlock Margin="3,0,0,4"
+                                                                       FontSize="12"
+                                                                       FontWeight="SemiBold"
+                                                                       Opacity="{Binding DayOpacity}"
+                                                                       Foreground="{DynamicResource EchoSoftTextBrush}"
+                                                                       Text="{Binding DayText}" />
+                                                            <ItemsControl ItemsSource="{Binding Entries}">
+                                                                <ItemsControl.ItemTemplate>
+                                                                    <DataTemplate>
+                                                                        <Button Margin="0,0,0,3"
+                                                                                Padding="5,3"
+                                                                                Cursor="Hand"
+                                                                                HorizontalContentAlignment="Stretch"
+                                                                                Opacity="{Binding EntryOpacity}"
+                                                                                Command="{Binding DataContext.OpenCalendarEntryCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                                CommandParameter="{Binding}"
+                                                                                ToolTip="{Binding Tooltip}">
+                                                                            <Button.Template>
+                                                                                <ControlTemplate TargetType="Button">
+                                                                                    <Border x:Name="Chip" CornerRadius="6" Background="{DynamicResource EchoAccentSoftBrush}" Padding="{TemplateBinding Padding}">
+                                                                                        <ContentPresenter />
+                                                                                    </Border>
+                                                                                    <ControlTemplate.Triggers>
+                                                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                                                            <Setter TargetName="Chip" Property="Background" Value="{DynamicResource EchoHoverBrush}" />
+                                                                                        </Trigger>
+                                                                                    </ControlTemplate.Triggers>
+                                                                                </ControlTemplate>
+                                                                            </Button.Template>
+                                                                            <TextBlock FontSize="12" TextTrimming="CharacterEllipsis">
+                                                                                <Run FontWeight="SemiBold" Foreground="{DynamicResource EchoAccentTextBrush}" Text="{Binding TimeText, Mode=OneWay}" />
+                                                                                <Run Foreground="{DynamicResource EchoTextBrush}" Text="{Binding Title, Mode=OneWay}" />
+                                                                            </TextBlock>
+                                                                        </Button>
+                                                                    </DataTemplate>
+                                                                </ItemsControl.ItemTemplate>
+                                                            </ItemsControl>
+                                                        </StackPanel>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </ScrollViewer>
                             </Grid>
 
                             <!-- «Задачи»: what was asked and promised in the meetings of the list, newest meeting first (MainViewModel.Tasks.cs). -->

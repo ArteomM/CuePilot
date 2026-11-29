@@ -333,6 +333,7 @@ public partial class MainViewModel : ObservableObject
         InitializeDayDigest();
         InitializeTelegram();
         InitializeCalendar();
+        InitializeMeetingCalendar();
         InitializeCrm();
         InitializeSettingsLayout();
         InitializePrompter();
@@ -1196,6 +1197,7 @@ public partial class MainViewModel : ObservableObject
             _sessionQuery = value;
             OnPropertyChanged();
             _completedSessionsView.Refresh();
+            QueueMeetingCalendarRebuild();
             ScheduleAppSearch();
         }
     }

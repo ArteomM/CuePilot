@@ -51,6 +51,7 @@ public partial class MainViewModel
             OnPropertyChanged();
             OnTopicDetailsChanged();
             _completedSessionsView.Refresh();
+            QueueMeetingCalendarRebuild();
             OnPropertyChanged(nameof(VisibleSessionsCount));
             OnPropertyChanged(nameof(SessionsEmptyHint));
         }
@@ -793,6 +794,7 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(DeleteCheckedText));
         OnPropertyChanged(nameof(WhatsNewButtonText));
         OnPropertyChanged(nameof(WhatsNewTitle));
+        OnMeetingCalendarLanguageChanged();
         OnPropertyChanged(nameof(TopicQuestionsSummary));
         OnPropertyChanged(nameof(RemoveCheckedQuestionsText));
         if (SelectedSession != null)
