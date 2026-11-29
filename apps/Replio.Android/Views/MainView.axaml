@@ -1773,6 +1773,41 @@
                                         </StackPanel>
                                     </StackPanel>
                                 </Border>
+                                <!-- «Календарь»: a private iCal link of Яндекс or Google; its meetings name recordings, choose their group and remind (MainViewModel.Calendar.cs). -->
+                                <Border Classes="settingsCard">
+                                    <StackPanel>
+                                        <TextBlock Classes="section" Text="{Binding L[CalendarTitle]}" />
+                                        <TextBlock Classes="hint" Text="{Binding L[CalendarHint]}" />
+                                        <ItemsControl Margin="0,4,0,0" ItemsSource="{Binding CalendarLinks}" IsVisible="{Binding HasCalendarLinks}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Margin="0,8,0,0" Padding="12,6,4,6" CornerRadius="10" Background="{DynamicResource EchoSurfaceAltBrush}" BorderBrush="{DynamicResource EchoBorderBrush}" BorderThickness="1">
+                                                        <DockPanel>
+                                                            <Button DockPanel.Dock="Right" Classes="ghost" Padding="10,0" VerticalAlignment="Center" CommandParameter="{Binding}"
+                                                                    Command="{Binding $parent[UserControl].DataContext.RemoveCalendarLinkCommand}"
+                                                                    Content="{Binding $parent[UserControl].DataContext.L[CalendarRemove]}" />
+                                                            <StackPanel VerticalAlignment="Center">
+                                                                <TextBlock FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource EchoTextBrush}" Text="{Binding Name}" />
+                                                                <TextBlock Margin="0,2,0,0" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource EchoMutedBrush}" Text="{Binding Status}" IsVisible="{Binding !IsError}" />
+                                                                <TextBlock Margin="0,2,0,0" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource EchoDangerTextBrush}" Text="{Binding Status}" IsVisible="{Binding IsError}" />
+                                                            </StackPanel>
+                                                        </DockPanel>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBox Margin="0,12,0,0" MinHeight="44" VerticalContentAlignment="Center" Watermark="{Binding L[CalendarLinkPlaceholder]}" Text="{Binding NewCalendarLink, Mode=TwoWay}" />
+                                        <Button Margin="0,8,0,0" Height="44" HorizontalAlignment="Stretch" Command="{Binding AddCalendarLinkCommand}" Content="{Binding L[CalendarAdd]}" />
+                                        <TextBlock Classes="hint" Text="{Binding CalendarAddStatus}" IsVisible="{Binding HasCalendarAddStatus}" />
+                                        <TextBlock Classes="hint" Text="{Binding L[CalendarHowTo]}" IsVisible="{Binding !HasCalendarLinks}" />
+                                        <StackPanel IsVisible="{Binding HasCalendarLinks}">
+                                            <TextBlock Margin="0,10,0,0" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{DynamicResource EchoTextBrush}" Text="{Binding CalendarNextText}" IsVisible="{Binding HasCalendarNextText}" />
+                                            <CheckBox Margin="0,8,0,0" IsChecked="{Binding CalendarRemind, Mode=TwoWay}">
+                                                <TextBlock TextWrapping="Wrap" Text="{Binding L[CalendarRemindLabel]}" />
+                                            </CheckBox>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
                             </StackPanel>
 
                             <!-- ===== Вид ===== -->

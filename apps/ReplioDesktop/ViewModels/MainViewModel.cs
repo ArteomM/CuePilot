@@ -332,6 +332,7 @@ public partial class MainViewModel : ObservableObject
         InitializeTasks();
         InitializeDayDigest();
         InitializeTelegram();
+        InitializeCalendar();
         InitializeSettingsLayout();
         InitializePrompter();
         InitializeAddons();
@@ -1699,19 +1700,28 @@ public partial class MainViewModel : ObservableObject
         try
         {
             _sessionLifecycleService.CompleteActiveIfAny(L["SessionSummaryFallback"]);
+            // A meeting of the calendar going on now names the recording; outside a group, its people choose the group.
+            CalendarEvent? calendarMeeting = CalendarEventAt(DateTime.Now);
+            SessionTopic? recordTopic = SelectedTopic ?? (calendarMeeting != null ? GuessTopicForEvent(calendarMeeting) : null);
             // The session keeps a copy of the meeting variant it was recorded with (shown in its statistics);
             // hints and summaries use the topic's current one (MainViewModel.MeetingStyle.cs).
-            MeetingStyle meetingStyle = ResolveMeetingStyle(SelectedTopic);
+            MeetingStyle meetingStyle = ResolveMeetingStyle(recordTopic);
             SessionSummary session = _sessionLifecycleService.StartNew(
                 NewSessionTitle(DateTime.Now),
                 MeetingPresetName(meetingStyle.Preset),
                 meetingStyle.Guidance,
                 meetingStyle.SummaryFormat);
-            if (SelectedTopic is { } selectedTopic)
+            if (recordTopic is { } selectedTopic)
             {
                 // A recording started while a topic is open belongs to that topic.
                 _sessionLifecycleService.SetTopic(session.Id, selectedTopic.Id);
-                AppendLog("[topics] New session attached to the selected topic.");
+                AppendLog(selectedTopic == SelectedTopic ? "[topics] New session attached to the selected topic." : "[topics] New session attached to the group of its calendar meeting.");
+            }
+
+            if (calendarMeeting != null)
+            {
+                ApplyCalendarEvent(session.Id, calendarMeeting, recordTopic);
+                session = _sessionLifecycleService.GetById(session.Id) ?? session;
             }
 
             _currentSessionId = session.Id;
@@ -1725,7 +1735,7 @@ public partial class MainViewModel : ObservableObject
             SelectedMainPage = "Session";
             SelectedSessionTab = "Transcript";
             ShowOverlayRequested?.Invoke();
-            if (SelectedTopic is { } recordingTopic)
+            if (recordTopic is { } recordingTopic)
             {
                 OverlayNoticeRequested?.Invoke(string.Format(L["RecordingInTopicNotice"], recordingTopic.Name));
             }
@@ -1748,7 +1758,7 @@ public partial class MainViewModel : ObservableObject
                 SttApiModel = sttApiModel,
                 SttApiKey = sttApiKey,
                 SttExtraHeaders = useApiStt && IsManagedAi ? ReplioApi.HeadersLine(_settings.ReplioDeviceId, session.Id) : string.Empty,
-                SttGlossary = SttGlossaryFor(SelectedTopic),
+                SttGlossary = SttGlossaryFor(recordTopic),
                 PrompterSttModel = useApiStt ? PrompterSttModel() : string.Empty,
                 // The prompter's phrase is recognised with «X-Replio-Purpose: prompter» (the add-on or the trial).
                 PrompterPurposeHeader = useApiStt && IsManagedAi,

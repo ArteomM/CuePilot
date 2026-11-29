@@ -172,6 +172,15 @@ public class AppSettings
     /// <summary>The day (yyyy-MM-dd) whose summary was last sent in the evening: one a day.</summary>
     public string TelegramDayDigestSentOn { get; set; } = string.Empty;
 
+    /// <summary>
+    /// Settings → Интеграции → «Календарь»: private ICS links of the user's calendars (Яндекс, Google). They are read
+    /// from this device only and never sent anywhere else (MainViewModel.Calendar.cs).
+    /// </summary>
+    public List<string> CalendarLinks { get; set; } = [];
+
+    /// <summary>A card five minutes before a calendar meeting with other people or a call link.</summary>
+    public bool CalendarRemind { get; set; } = true;
+
     /// <summary>«Звук встреч»: «30d» (the default), «always» or «never» (MeetingAudioFiles).</summary>
     public string MeetingAudioKeep { get; set; } = "30d";
 

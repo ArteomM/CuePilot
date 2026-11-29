@@ -1415,4 +1415,30 @@
   <data name="TelegramSend" xml:space="preserve"><value>В Telegram</value></data>
   <data name="TelegramMenuTitle" xml:space="preserve"><value>Отправить в Telegram</value></data>
   <data name="TipTelegramSend" xml:space="preserve"><value>Отправить в подключённый чат Telegram</value></data>
+  <data name="CalendarTitle" xml:space="preserve"><value>Календарь</value></data>
+  <data name="CalendarHint" xml:space="preserve"><value>Добавьте ссылку на свой календарь из Яндекс Календаря или Google Календаря. Запись во время встречи получит её название, группа подберётся по участникам, а за 5 минут до встречи Replio напомнит о ней. Ссылка хранится только на этом устройстве.</value></data>
+  <data name="CalendarHowTo" xml:space="preserve"><value>Где взять ссылку. Яндекс Календарь: шестерёнка у календаря → «Экспорт» → iCal → скопировать ссылку. Google Календарь: «Настройки» → ваш календарь → «Интеграция календаря» → «Секретный адрес в формате iCal».</value></data>
+  <data name="CalendarLinkPlaceholder" xml:space="preserve"><value>Вставьте ссылку на календарь (iCal, .ics)</value></data>
+  <data name="CalendarAdd" xml:space="preserve"><value>Добавить</value></data>
+  <data name="CalendarRemove" xml:space="preserve"><value>Убрать</value></data>
+  <data name="CalendarChecking" xml:space="preserve"><value>Проверяю ссылку…</value></data>
+  <data name="CalendarBadLink" xml:space="preserve"><value>Это не ссылка на календарь. Скопируйте ссылку iCal (.ics) из настроек календаря.</value></data>
+  <data name="CalendarAlready" xml:space="preserve"><value>Этот календарь уже добавлен.</value></data>
+  <data name="CalendarReading" xml:space="preserve"><value>Читаю календарь…</value></data>
+  <data name="CalendarWeek" xml:space="preserve"><value>Встреч в ближайшие 7 дней: {0}</value></data>
+  <data name="CalendarWeekNone" xml:space="preserve"><value>В ближайшие 7 дней встреч нет</value></data>
+  <data name="CalendarLinkGone" xml:space="preserve"><value>Календарь больше не открывается по этой ссылке. Скопируйте новую ссылку в его настройках.</value></data>
+  <data name="CalendarReadFailed" xml:space="preserve"><value>Календарь не открылся (ошибка {0}). Replio попробует позже.</value></data>
+  <data name="CalendarTooBig" xml:space="preserve"><value>Календарь слишком большой, его не прочитать.</value></data>
+  <data name="CalendarOffline" xml:space="preserve"><value>Нет связи с календарём. Replio попробует позже.</value></data>
+  <data name="CalendarNoneSoon" xml:space="preserve"><value>В ближайшую неделю встреч нет.</value></data>
+  <data name="CalendarNext" xml:space="preserve"><value>Ближайшая встреча: {0}, «{1}»</value></data>
+  <data name="CalendarToday" xml:space="preserve"><value>сегодня в {0}</value></data>
+  <data name="CalendarTomorrow" xml:space="preserve"><value>завтра в {0}</value></data>
+  <data name="CalendarOnDay" xml:space="preserve"><value>{0} в {1}</value></data>
+  <data name="CalendarRemindLabel" xml:space="preserve"><value>Напоминать о встречах за 5 минут</value></data>
+  <data name="CalendarSoonTitle" xml:space="preserve"><value>Встреча через {0} мин</value></data>
+  <data name="CalendarJoin" xml:space="preserve"><value>Подключиться</value></data>
+  <data name="CalendarDismiss" xml:space="preserve"><value>Закрыть</value></data>
+  <data name="CallOfferEventTitle" xml:space="preserve"><value>Начался звонок: {0}</value></data>
 </root>

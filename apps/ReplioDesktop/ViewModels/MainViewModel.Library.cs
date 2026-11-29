@@ -588,6 +588,8 @@ public partial class MainViewModel
 
             string oldTopicName = TopicNameOf(session);
             _sessionLifecycleService.SetTopic(sessionId, topicId);
+            // Moved by hand: the meeting's calendar people now belong to that group.
+            LearnCalendarPeople(session, target?.Topic);
             // «KEGOC. Название» follows the session into its new topic, if the app gave the name.
             retitled |= RetitleForTopic(sessionId, oldTopicName, target?.Topic?.Name ?? string.Empty);
             moved++;

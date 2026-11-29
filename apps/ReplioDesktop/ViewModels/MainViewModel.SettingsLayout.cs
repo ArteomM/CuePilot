@@ -109,6 +109,7 @@ public partial class MainViewModel
             if (value == SettingsIntegrations)
             {
                 OnIntegrationsOpened();
+                OnCalendarSectionOpened();
             }
 
             foreach (string name in new[]

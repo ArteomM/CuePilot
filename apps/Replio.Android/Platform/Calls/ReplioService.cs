@@ -29,8 +29,10 @@ public class ReplioService : Service
     private const string WaitingChannelId = "replio-background";
     private const string RecordingChannelId = "replio-recording";
     private const string ResultsChannelId = "replio-results";
+    private const string MeetingsChannelId = "replio-meetings";
     private const int NotificationId = 4102;
     private const int ResultsNotificationId = 4104;
+    private const int MeetingNotificationId = 4106;
     private static bool _channelsReady;
     private PowerManager.WakeLock? _wakeLock;
     private bool _microphone;
@@ -351,6 +353,9 @@ public class ReplioService : Service
             var results = new NotificationChannel(ResultsChannelId, CallText.Get("ResultsChannel"), NotificationImportance.Default);
             results.SetShowBadge(true);
             manager.CreateNotificationChannel(results);
+            var meetings = new NotificationChannel(MeetingsChannelId, CallText.Get("MeetingsChannel"), NotificationImportance.High);
+            meetings.SetShowBadge(false);
+            manager.CreateNotificationChannel(meetings);
             _channelsReady = true;
         }
         catch (Exception ex)
@@ -477,6 +482,66 @@ public class ReplioService : Service
         catch (Exception ex)
         {
             PhonePlatform.Log("[service] Results notification: " + ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// «Встреча через 5 мин»: a meeting of the calendar (Settings → Интеграции → «Календарь») is about to start.
+    /// «Подключиться» opens its call link (Телемост, Zoom), «Записать» starts the recording.
+    /// </summary>
+    public static void ShowMeetingSoon(ReplioDesktop.Services.CalendarEvent meeting)
+    {
+        Context context = global::Android.App.Application.Context;
+        try
+        {
+            var manager = (NotificationManager?)context.GetSystemService(NotificationService);
+            if (manager == null)
+            {
+                return;
+            }
+
+            EnsureChannels(manager);
+            int minutes = Math.Max(1, (int)Math.Ceiling((meeting.Start - DateTime.Now).TotalMinutes));
+            string text = meeting.Start.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture) + " · " + meeting.Title;
+            var open = new Intent(context, typeof(MainActivity));
+            open.AddFlags(ActivityFlags.NewTask | ActivityFlags.SingleTop);
+            PendingIntent? openIntent = PendingIntent.GetActivity(context, 7, open, PendingIntentFlags.Immutable | PendingIntentFlags.UpdateCurrent);
+#pragma warning disable CA1416, CA1422 // Notification.Builder(context, channel) exists from API 26, the minimum of this app.
+            var builder = new Notification.Builder(context, MeetingsChannelId)
+                .SetContentTitle(CallText.Format("MeetingSoonTitle", minutes))
+                .SetContentText(text)
+                .SetStyle(new Notification.BigTextStyle().BigText(text))
+                .SetSmallIcon(Resource.Drawable.ic_stat_replio)
+                .SetCategory(Notification.CategoryEvent)
+                .SetAutoCancel(true)
+                .SetTimeoutAfter((long)Math.Max(60_000, (meeting.End - DateTime.Now).TotalMilliseconds));
+            if (openIntent != null)
+            {
+                builder.SetContentIntent(openIntent);
+            }
+
+            if (meeting.JoinUrl.Length > 0)
+            {
+                var join = new Intent(Intent.ActionView, global::Android.Net.Uri.Parse(meeting.JoinUrl));
+                join.AddFlags(ActivityFlags.NewTask);
+                PendingIntent? joinIntent = PendingIntent.GetActivity(context, 8, join, PendingIntentFlags.Immutable | PendingIntentFlags.UpdateCurrent);
+                if (joinIntent != null)
+                {
+                    builder.AddAction(new Notification.Action.Builder(Icon.CreateWithResource(context, Resource.Drawable.ic_rp_open), CallText.Get("MeetingSoonJoin"), joinIntent).Build());
+                }
+            }
+
+            if (!CallAssistant.Instance.IsRecording)
+            {
+                builder.AddAction(new Notification.Action.Builder(Icon.CreateWithResource(context, Resource.Drawable.ic_rp_mic), CallText.Get("ActionRecord"), DictaphoneActivity.PendingFor(context, startOnly: true)).Build());
+            }
+#pragma warning restore CA1416, CA1422
+
+            manager.Notify(MeetingNotificationId, builder.Build());
+        }
+        catch (Exception ex)
+        {
+            PhonePlatform.Log("[service] Meeting reminder: " + ex.Message);
         }
     }
 

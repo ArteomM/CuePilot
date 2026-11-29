@@ -4378,6 +4378,70 @@
                                         </Grid>
                                     </StackPanel>
                                 </Border>
+                                <!-- «Календарь»: a private iCal link of Яндекс or Google; its meetings name recordings, choose their group and remind (MainViewModel.Calendar.cs). -->
+                                <Border Style="{StaticResource SettingsCardStyle}">
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource SettingsCardTitleStyle}" Text="{Binding L[CalendarTitle]}" />
+                                        <TextBlock Margin="0,-4,0,0" Style="{StaticResource SettingsHintStyle}" Text="{Binding L[CalendarHint]}" />
+                                        <ItemsControl Margin="0,4,0,0" ItemsSource="{Binding CalendarLinks}" Visibility="{Binding HasCalendarLinks, Converter={StaticResource BoolToVisibility}}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Margin="0,6,0,0" Padding="12,6" CornerRadius="8" Background="{DynamicResource EchoSurfaceAltBrush}" BorderBrush="{DynamicResource EchoBorderBrush}" BorderThickness="1">
+                                                        <DockPanel>
+                                                            <Button DockPanel.Dock="Right" Height="30" Margin="8,0,0,0" Padding="12,0" VerticalAlignment="Center" CommandParameter="{Binding}"
+                                                                    Command="{Binding DataContext.RemoveCalendarLinkCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                    Content="{Binding DataContext.L[CalendarRemove], RelativeSource={RelativeSource AncestorType=Window}}" />
+                                                            <StackPanel VerticalAlignment="Center">
+                                                                <TextBlock FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource EchoTextBrush}" Text="{Binding Name}" />
+                                                                <TextBlock Margin="0,2,0,0" FontSize="12" TextWrapping="Wrap" Text="{Binding Status}">
+                                                                    <TextBlock.Style>
+                                                                        <Style TargetType="TextBlock">
+                                                                            <Setter Property="Foreground" Value="{DynamicResource EchoMutedBrush}" />
+                                                                            <Style.Triggers>
+                                                                                <DataTrigger Binding="{Binding IsError}" Value="True">
+                                                                                    <Setter Property="Foreground" Value="{DynamicResource EchoDangerTextBrush}" />
+                                                                                </DataTrigger>
+                                                                            </Style.Triggers>
+                                                                        </Style>
+                                                                    </TextBlock.Style>
+                                                                </TextBlock>
+                                                            </StackPanel>
+                                                        </DockPanel>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <DockPanel Margin="0,10,0,0">
+                                            <Button DockPanel.Dock="Right" Height="34" Margin="8,0,0,0" Padding="14,0" Command="{Binding AddCalendarLinkCommand}" Content="{Binding L[CalendarAdd]}" />
+                                            <Grid>
+                                                <TextBox x:Name="CalendarLinkBox" Height="34" VerticalContentAlignment="Center"
+                                                         Text="{Binding NewCalendarLink, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                                <TextBlock Margin="12,0,12,0" VerticalAlignment="Center" IsHitTestVisible="False" TextTrimming="CharacterEllipsis"
+                                                           Foreground="{DynamicResource EchoMutedBrush}" Text="{Binding L[CalendarLinkPlaceholder]}">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Text, ElementName=CalendarLinkBox}" Value="">
+                                                                    <Setter Property="Visibility" Value="Visible" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </Grid>
+                                        </DockPanel>
+                                        <TextBlock Margin="0,6,0,0" Style="{StaticResource SettingsHintStyle}" Text="{Binding CalendarAddStatus}"
+                                                   Visibility="{Binding HasCalendarAddStatus, Converter={StaticResource BoolToVisibility}}" />
+                                        <TextBlock Margin="0,8,0,0" Style="{StaticResource SettingsHintStyle}" Text="{Binding L[CalendarHowTo]}"
+                                                   Visibility="{Binding HasCalendarLinks, Converter={StaticResource InverseBoolToVisibility}}" />
+                                        <StackPanel Visibility="{Binding HasCalendarLinks, Converter={StaticResource BoolToVisibility}}">
+                                            <TextBlock Margin="0,10,0,0" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{DynamicResource EchoTextBrush}" Text="{Binding CalendarNextText}"
+                                                       Visibility="{Binding HasCalendarNextText, Converter={StaticResource BoolToVisibility}}" />
+                                            <CheckBox Margin="0,8,0,0" Style="{StaticResource ModernCheckBoxStyle}" IsChecked="{Binding CalendarRemind, Mode=TwoWay}" Content="{Binding L[CalendarRemindLabel]}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
                             </StackPanel>
 
                             <!-- ===== Данные и обновления ===== -->

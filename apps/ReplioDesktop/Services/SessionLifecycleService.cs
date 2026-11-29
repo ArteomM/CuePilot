@@ -525,6 +525,11 @@ public sealed class SessionLifecycleService : IDisposable
         Mutate(sessionId, session => session.Comment = string.IsNullOrWhiteSpace(comment) ? null : comment);
     }
 
+    public void SetCalendarEvent(string sessionId, SessionCalendarEvent? meeting)
+    {
+        Mutate(sessionId, session => session.CalendarEvent = meeting);
+    }
+
     public void SetTopic(string sessionId, string topicId)
     {
         Mutate(sessionId, session => session.TopicId = topicId ?? string.Empty);

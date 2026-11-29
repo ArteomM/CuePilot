@@ -384,6 +384,12 @@ public partial class MainViewModel
         RenameSpeakerName = SpeakerLabel(line);
         string me = SpeakerLabelFor(SessionSource.Mic);
         var names = new List<string>();
+        if (session.CalendarEvent?.People is { Count: > 0 } invited)
+        {
+            // The people of the calendar meeting first.
+            names.AddRange(invited.Select(p => p.Display));
+        }
+
         if (SessionTopicOf(session) is { } topic)
         {
             names.AddRange(topic.People);

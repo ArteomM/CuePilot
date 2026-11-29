@@ -108,15 +108,23 @@ public static class Dictaphone
     LaunchMode = LaunchMode.SingleInstance)]
 public class DictaphoneActivity : Activity
 {
-    public static Intent IntentFor(Context context)
+    /// <summary>Only starts a recording (a meeting reminder): a tap while one is going does not stop it.</summary>
+    public const string StartOnlyExtra = "ru.replio.app.START_ONLY";
+
+    public static Intent IntentFor(Context context, bool startOnly = false)
     {
         var intent = new Intent(context, typeof(DictaphoneActivity));
         intent.AddFlags(ActivityFlags.NewTask | ActivityFlags.NoAnimation);
+        if (startOnly)
+        {
+            intent.PutExtra(StartOnlyExtra, true);
+        }
+
         return intent;
     }
 
-    public static PendingIntent PendingFor(Context context) =>
-        PendingIntent.GetActivity(context, 4120, IntentFor(context), PendingIntentFlags.Immutable | PendingIntentFlags.UpdateCurrent)!;
+    public static PendingIntent PendingFor(Context context, bool startOnly = false) =>
+        PendingIntent.GetActivity(context, startOnly ? 4121 : 4120, IntentFor(context, startOnly), PendingIntentFlags.Immutable | PendingIntentFlags.UpdateCurrent)!;
 
     protected override void OnCreate(Bundle? savedInstanceState)
     {
@@ -127,7 +135,11 @@ public class DictaphoneActivity : Activity
         }
 
         CallAssistant assistant = CallAssistant.Instance;
-        if (!assistant.IsRecording && CheckSelfPermission(Manifest.Permission.RecordAudio) != Permission.Granted)
+        if (assistant.IsRecording && Intent?.GetBooleanExtra(StartOnlyExtra, false) == true)
+        {
+            // «Записать» on a meeting reminder while a recording already goes on: it goes on.
+        }
+        else if (!assistant.IsRecording && CheckSelfPermission(Manifest.Permission.RecordAudio) != Permission.Granted)
         {
             // The microphone was never allowed: Replio opens and asks for it.
             CallAssistant.Toast(CallText.Get("DictaphoneNeedsMic"));

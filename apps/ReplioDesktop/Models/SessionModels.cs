@@ -339,6 +339,10 @@ public class SessionSummary : ObservableObject
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? InterlocutorName { get; set; }
 
+    /// <summary>The calendar meeting the recording was made in (Settings → Интеграции → «Календарь»); null otherwise.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SessionCalendarEvent? CalendarEvent { get; set; }
+
     /// <summary>
     /// «Ещё итоги»: summaries of this meeting by other templates (MainViewModel.SummaryVariants.cs). <see cref="SummaryText"/>
     /// stays the main one. Null in older sessions and when there are none.
@@ -519,6 +523,30 @@ public class SessionTopic
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? TelegramChat { get; set; }
+    /// <summary>
+    /// Addresses of the people of this group's calendar meetings (lower case, the latest first, at most 100): a new
+    /// recording during a meeting with them goes to this group (MainViewModel.Calendar.cs). Null until there are any.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? CalendarPeople { get; set; }
+}
+
+/// <summary>The calendar meeting a recording was made in: its name, time and the people invited.</summary>
+public class SessionCalendarEvent
+{
+    public string Title { get; set; } = string.Empty;
+    public DateTime Start { get; set; }
+    public DateTime End { get; set; }
+    public List<SessionCalendarPerson> People { get; set; } = [];
+}
+
+public class SessionCalendarPerson
+{
+    public string Email { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+
+    [JsonIgnore]
+    public string Display => Name.Length > 0 ? Name : Email.Split('@')[0];
 }
 
 public class TopicQuestionEntry

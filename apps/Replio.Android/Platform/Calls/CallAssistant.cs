@@ -235,6 +235,7 @@ public sealed class CallAssistant
             }
         });
         viewModel.NotificationRequested += (_, message, isError) => OnMain(() => OnViewModelNotice(message, isError));
+        viewModel.MeetingSoonRequested += meeting => OnMain(() => ReplioService.ShowMeetingSoon(meeting));
         capture.TranscriptReceived += (_, line) => OnMain(() => OnTranscript(line));
         IsRecording = viewModel.IsCapturing;
 

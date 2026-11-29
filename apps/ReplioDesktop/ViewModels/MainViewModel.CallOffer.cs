@@ -88,8 +88,9 @@ public partial class MainViewModel
             return;
         }
 
+        CalendarEvent? meeting = CalendarEventAt(DateTime.Now);
         CallPromptRequested?.Invoke(new CallPrompt(
-            string.Format(L["CallOfferTitle"], CallAppText(app)),
+            meeting is { Title.Length: > 0 } ? string.Format(L["CallOfferEventTitle"], meeting.Title) : string.Format(L["CallOfferTitle"], CallAppText(app)),
             L["CallOfferText"],
             L["CallOfferRecord"],
             L["CallOfferLater"],

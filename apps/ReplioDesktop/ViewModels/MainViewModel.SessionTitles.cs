@@ -76,7 +76,7 @@ public partial class MainViewModel
         try
         {
             SessionSummary? session = _sessionLifecycleService.GetById(sessionId);
-            if (session == null || !SessionTitles.IsAutomatic(session, TopicNameOf(session)))
+            if (session == null || !SessionTitles.IsAutomatic(session, TopicNameOf(session)) || IsNamedByCalendar(session))
             {
                 return;
             }

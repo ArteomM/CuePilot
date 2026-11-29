@@ -1415,4 +1415,30 @@
   <data name="TelegramSend" xml:space="preserve"><value>To Telegram</value></data>
   <data name="TelegramMenuTitle" xml:space="preserve"><value>Send to Telegram</value></data>
   <data name="TipTelegramSend" xml:space="preserve"><value>Send to a connected Telegram chat</value></data>
+  <data name="CalendarTitle" xml:space="preserve"><value>Calendar</value></data>
+  <data name="CalendarHint" xml:space="preserve"><value>Add a link to your calendar from Yandex Calendar or Google Calendar. A recording made during a meeting gets the meeting's name, the people of the meeting choose its group, and Replio reminds you of meetings 5 minutes before. The link is kept only on this device.</value></data>
+  <data name="CalendarHowTo" xml:space="preserve"><value>Where to get the link. Yandex Calendar: the gear next to the calendar → «Export» → iCal → copy the link. Google Calendar: Settings → your calendar → «Integrate calendar» → «Secret address in iCal format».</value></data>
+  <data name="CalendarLinkPlaceholder" xml:space="preserve"><value>Paste the calendar link (iCal, .ics)</value></data>
+  <data name="CalendarAdd" xml:space="preserve"><value>Add</value></data>
+  <data name="CalendarRemove" xml:space="preserve"><value>Remove</value></data>
+  <data name="CalendarChecking" xml:space="preserve"><value>Checking the link…</value></data>
+  <data name="CalendarBadLink" xml:space="preserve"><value>This is not a calendar link. Copy the iCal (.ics) link from the calendar's settings.</value></data>
+  <data name="CalendarAlready" xml:space="preserve"><value>This calendar is already added.</value></data>
+  <data name="CalendarReading" xml:space="preserve"><value>Reading the calendar…</value></data>
+  <data name="CalendarWeek" xml:space="preserve"><value>Meetings in the next 7 days: {0}</value></data>
+  <data name="CalendarWeekNone" xml:space="preserve"><value>No meetings in the next 7 days</value></data>
+  <data name="CalendarLinkGone" xml:space="preserve"><value>The calendar does not open by this link any more. Copy a new link from its settings.</value></data>
+  <data name="CalendarReadFailed" xml:space="preserve"><value>The calendar did not open (error {0}). Replio will try again later.</value></data>
+  <data name="CalendarTooBig" xml:space="preserve"><value>The calendar is too large to read.</value></data>
+  <data name="CalendarOffline" xml:space="preserve"><value>No connection to the calendar. Replio will try again later.</value></data>
+  <data name="CalendarNoneSoon" xml:space="preserve"><value>No meetings in the coming week.</value></data>
+  <data name="CalendarNext" xml:space="preserve"><value>Next meeting: {0}, {1}</value></data>
+  <data name="CalendarToday" xml:space="preserve"><value>today at {0}</value></data>
+  <data name="CalendarTomorrow" xml:space="preserve"><value>tomorrow at {0}</value></data>
+  <data name="CalendarOnDay" xml:space="preserve"><value>{0} at {1}</value></data>
+  <data name="CalendarRemindLabel" xml:space="preserve"><value>Remind me of meetings 5 minutes before</value></data>
+  <data name="CalendarSoonTitle" xml:space="preserve"><value>Meeting in {0} min</value></data>
+  <data name="CalendarJoin" xml:space="preserve"><value>Join</value></data>
+  <data name="CalendarDismiss" xml:space="preserve"><value>Close</value></data>
+  <data name="CallOfferEventTitle" xml:space="preserve"><value>The call has started: {0}</value></data>
 </root>
