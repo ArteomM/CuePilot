@@ -170,9 +170,9 @@
                                 </Border.Transitions>
                             </Border>
                             <StackPanel Orientation="Horizontal" Margin="{TemplateBinding Padding}" VerticalAlignment="Center">
-                                <Ellipse Width="7" Height="7" Fill="{DynamicResource EchoAccentBrush}" VerticalAlignment="Center" />
-                                <ContentPresenter Margin="9,0,0,0"
-                                                  VerticalAlignment="Center"
+                                <Ellipse Width="7" Height="7" Margin="0,0,9,0" Fill="{DynamicResource EchoAccentBrush}" VerticalAlignment="Center"
+                                         IsVisible="{Binding IsWhatsNewUnseen}" />
+                                <ContentPresenter VerticalAlignment="Center"
                                                   Content="{TemplateBinding Content}"
                                                   Foreground="{TemplateBinding Foreground}" />
                             </StackPanel>
@@ -563,7 +563,6 @@
                                 FontSize="13"
                                 Foreground="{DynamicResource EchoSoftTextBrush}"
                                 ToolTip.Tip="{Binding L[TipWhatsNew]}"
-                                IsVisible="{Binding ShowWhatsNewButton}"
                                 Command="{Binding ToggleWhatsNewCommand}">
                             <TextBlock FontWeight="SemiBold" Text="{Binding WhatsNewButtonText}" />
                         </Button>
@@ -593,12 +592,15 @@
                                                    FontWeight="ExtraBold"
                                                    Text="{Binding WhatsNewTitle}" />
                                     </DockPanel>
-                                    <TextBlock Margin="0,12,0,0"
-                                               Foreground="{Binding SecondaryTextBrush}"
-                                               FontSize="14"
-                                               LineHeight="22"
-                                               TextWrapping="Wrap"
-                                               Text="{Binding L[WhatsNewBody]}" />
+                                    <!-- The notes of several versions are long: they scroll inside the card. -->
+                                    <ScrollViewer Margin="0,12,0,0" MaxHeight="460" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                        <TextBlock Margin="0,0,8,0"
+                                                   Foreground="{Binding SecondaryTextBrush}"
+                                                   FontSize="14"
+                                                   LineHeight="22"
+                                                   TextWrapping="Wrap"
+                                                   Text="{Binding L[WhatsNewBody]}" />
+                                    </ScrollViewer>
                                 </StackPanel>
                             </Border>
                         </Popup>

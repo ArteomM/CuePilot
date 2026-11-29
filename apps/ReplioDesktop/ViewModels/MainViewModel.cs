@@ -480,18 +480,20 @@ public partial class MainViewModel : ObservableObject
 
             _isWhatsNewOpen = value;
             OnPropertyChanged();
-            // Read once: the pill leaves the header until the next version (UX audit №20).
+            // Read once: the pill stays in the header, only its dot goes until the next version (Arteom 2026-11-29:
+            // the button must not vanish after the notes were opened).
             if (!value && _settings.WhatsNewSeenVersion != AppVersion)
             {
                 _settings.WhatsNewSeenVersion = AppVersion;
                 _settingsService.Save(_settings);
             }
 
-            OnPropertyChanged(nameof(ShowWhatsNewButton));
+            OnPropertyChanged(nameof(IsWhatsNewUnseen));
         }
     }
 
-    public bool ShowWhatsNewButton => _isWhatsNewOpen || _settings.WhatsNewSeenVersion != AppVersion;
+    /// <summary>The notes of this version were not opened yet: the «Что нового» pill shows its mint dot.</summary>
+    public bool IsWhatsNewUnseen => _settings.WhatsNewSeenVersion != AppVersion;
 
     public bool IsCapturing
     {
