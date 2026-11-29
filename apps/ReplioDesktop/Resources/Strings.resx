@@ -1389,4 +1389,30 @@
   <data name="CallOfferSettingsTitle" xml:space="preserve"><value>Calls</value></data>
   <data name="CallOfferSettingsLabel" xml:space="preserve"><value>Offer to record when a call starts</value></data>
   <data name="CallOfferSettingsHint" xml:space="preserve"><value>When Zoom, Телемост, Teams, Telegram or a call in the browser takes the microphone, «Record?» appears in the corner of the screen. Replio records nothing without your answer. When the call ends, it offers to stop the recording.</value></data>
+  <data name="SettingsNav_integrations" xml:space="preserve"><value>Integrations</value></data>
+  <data name="SettingsNavHint_integrations" xml:space="preserve"><value>Meeting summaries and tasks in Telegram</value></data>
+  <data name="TelegramTitle" xml:space="preserve"><value>Telegram</value></data>
+  <data name="TelegramHint" xml:space="preserve"><value>Summaries, follow-up emails, tasks and the day summary come to your chat or your team's group. The text passes through the Replio server and is not kept there.</value></data>
+  <data name="TelegramSignIn" xml:space="preserve"><value>Sign in to your Replio account to connect Telegram.</value></data>
+  <data name="TelegramUnavailable" xml:space="preserve"><value>Telegram is coming soon: the Replio server is not connected to it yet.</value></data>
+  <data name="TelegramWaiting" xml:space="preserve"><value>Open Telegram and press «Start» (in a group, add the bot). Waiting…</value></data>
+  <data name="TelegramNoChats" xml:space="preserve"><value>No chats connected yet.</value></data>
+  <data name="TelegramOffline" xml:space="preserve"><value>The Replio server did not answer. Check the internet and try again.</value></data>
+  <data name="TelegramConnectPrivate" xml:space="preserve"><value>Connect my chat</value></data>
+  <data name="TelegramConnectGroup" xml:space="preserve"><value>Add to a group</value></data>
+  <data name="TelegramRemove" xml:space="preserve"><value>Disconnect</value></data>
+  <data name="TelegramGroupTitle" xml:space="preserve"><value>{0} (group)</value></data>
+  <data name="TelegramTargetNone" xml:space="preserve"><value>Don't send</value></data>
+  <data name="TelegramTargetInherit" xml:space="preserve"><value>As for all meetings: {0}</value></data>
+  <data name="TelegramAfterMeetingLabel" xml:space="preserve"><value>After every meeting, send its summary to</value></data>
+  <data name="TelegramDayDigestLabel" xml:space="preserve"><value>Every evening at {0}, send the day summary to</value></data>
+  <data name="TelegramTopicLabel" xml:space="preserve"><value>Send this group's meeting summaries to Telegram</value></data>
+  <data name="TelegramConnected" xml:space="preserve"><value>Telegram connected: {0}</value></data>
+  <data name="TelegramSent" xml:space="preserve"><value>Sent to Telegram: {0}</value></data>
+  <data name="TelegramAutoFailedTitle" xml:space="preserve"><value>Not sent to Telegram</value></data>
+  <data name="TelegramEmailTitle" xml:space="preserve"><value>Follow-up email</value></data>
+  <data name="TelegramSendTo" xml:space="preserve"><value>To Telegram: {0}</value></data>
+  <data name="TelegramSend" xml:space="preserve"><value>To Telegram</value></data>
+  <data name="TelegramMenuTitle" xml:space="preserve"><value>Send to Telegram</value></data>
+  <data name="TipTelegramSend" xml:space="preserve"><value>Send to a connected Telegram chat</value></data>
 </root>

@@ -106,10 +106,15 @@ public partial class MainViewModel
             _settingsSection = value;
             OnPropertyChanged();
             OnSettingsSectionChangedForAudio();
+            if (value == SettingsIntegrations)
+            {
+                OnIntegrationsOpened();
+            }
+
             foreach (string name in new[]
             {
                 nameof(IsSettingsAccount), nameof(IsSettingsMeetings), nameof(IsSettingsSpeech), nameof(IsSettingsAi),
-                nameof(IsSettingsWindows), nameof(IsSettingsHotkeys), nameof(IsSettingsData), nameof(SettingsSectionTitle),
+                nameof(IsSettingsWindows), nameof(IsSettingsHotkeys), nameof(IsSettingsData), nameof(IsSettingsIntegrations), nameof(SettingsSectionTitle),
                 nameof(SettingsSectionSubtitle)
             })
             {

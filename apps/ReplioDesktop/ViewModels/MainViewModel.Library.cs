@@ -803,6 +803,7 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(RemoveCheckedKnowledgeText));
         RebuildTopicItems();
         OnSpeechLanguageTitlesChanged();
+        SetTelegramChats(TelegramChats.ToList());   // «(группа)» in the new language
         _completedSessionsView.Refresh();
         AppendLog($"[settings] Interface language: {language}, capture language: {_settings.CaptureLanguage}.");
     }

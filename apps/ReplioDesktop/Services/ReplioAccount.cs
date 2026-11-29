@@ -170,6 +170,9 @@ public sealed class ReplioAccountInfo
     /// <summary>A choice between 2–3 prepared models («Про», «Команда», «Локальный»).</summary>
     public bool ModelChoice { get; init; }
 
+    /// <summary>The Replio server has its Telegram bot: summaries can go to the user's chats (Settings → Интеграции).</summary>
+    public bool Telegram { get; init; }
+
     public IReadOnlyList<ReplioModelOption> FastModels { get; init; } = [];
     public IReadOnlyList<ReplioModelOption> AnalysisModels { get; init; } = [];
     public IReadOnlyList<ReplioModelOption> SttModels { get; init; } = [];
@@ -273,6 +276,7 @@ public sealed class ReplioAccountInfo
             Addons = addons,
             CustomProviders = Json.Bool(features, "custom_providers"),
             ModelChoice = Json.Bool(features, "model_choice"),
+            Telegram = Json.Bool(features, "telegram"),
             FastModels = Models(models, "fast"),
             AnalysisModels = Models(models, "analysis"),
             SttModels = Models(models, "stt"),
@@ -366,7 +370,7 @@ public enum ReplioLoginState
 public sealed record ReplioLoginPoll(ReplioLoginState State, string Key = "", ReplioAccountInfo? Account = null, string Message = "");
 
 /// <summary>HTTP calls of the account part of the gateway. All of them run off the UI thread.</summary>
-public sealed class ReplioClient
+public sealed partial class ReplioClient
 {
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(20) };
 

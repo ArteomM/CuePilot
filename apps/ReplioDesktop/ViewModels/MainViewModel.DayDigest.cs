@@ -31,27 +31,26 @@ public partial class MainViewModel
 
     public bool ShowDayPanel => ShownTopicTab == TopicTabDay;
 
+    public string DigestDayTitle => DayTitle(_digestDay);
+
     /// <summary>«Сегодня, 28 ноября», «Вчера, 27 ноября», «пятница, 21 ноября».</summary>
-    public string DigestDayTitle
+    private string DayTitle(DateTime day)
     {
-        get
+        CultureInfo culture = CultureInfo.CurrentUICulture;
+        string date = day.ToString(IsEnglishInterface ? "MMMM d" : "d MMMM", culture);
+        if (day == DateTime.Today)
         {
-            CultureInfo culture = CultureInfo.CurrentUICulture;
-            string date = _digestDay.ToString(IsEnglishInterface ? "MMMM d" : "d MMMM", culture);
-            if (_digestDay == DateTime.Today)
-            {
-                return L["DayToday"] + ", " + date;
-            }
-
-            if (_digestDay == DateTime.Today.AddDays(-1))
-            {
-                return L["DayYesterday"] + ", " + date;
-            }
-
-            string weekday = _digestDay.ToString("dddd", culture);
-            string year = _digestDay.Year == DateTime.Today.Year ? string.Empty : " " + _digestDay.Year;
-            return weekday + ", " + date + year;
+            return L["DayToday"] + ", " + date;
         }
+
+        if (day == DateTime.Today.AddDays(-1))
+        {
+            return L["DayYesterday"] + ", " + date;
+        }
+
+        string weekday = day.ToString("dddd", culture);
+        string year = day.Year == DateTime.Today.Year ? string.Empty : " " + day.Year;
+        return weekday + ", " + date + year;
     }
 
     private DayDigest? CurrentDigest => _home.Digests.FirstOrDefault(d => d.Date == DayKey(_digestDay));
@@ -206,15 +205,31 @@ public partial class MainViewModel
             return;
         }
 
+        IsDayDigestBusy = true;
+        try
+        {
+            await BuildDayDigestCoreAsync(_digestDay, DayMeetings.ToList(), quiet: false);
+        }
+        finally
+        {
+            IsDayDigestBusy = false;
+        }
+    }
+
+    /// <summary>Makes a day's summary and keeps it; null when it could not be made (said to the user unless quiet).</summary>
+    private async Task<DayDigest?> BuildDayDigestCoreAsync(DateTime day, List<SessionSummary> sessions, bool quiet)
+    {
         if (!TryValidateAssistSettings(out string settingsError))
         {
-            NotificationRequested?.Invoke(L["ErrorTitle"], settingsError, true);
-            return;
+            if (!quiet)
+            {
+                NotificationRequested?.Invoke(L["ErrorTitle"], settingsError, true);
+            }
+
+            AppendLog("[home] Day summary not made: " + settingsError);
+            return null;
         }
 
-        DateTime day = _digestDay;
-        List<SessionSummary> sessions = DayMeetings.ToList();
-        IsDayDigestBusy = true;
         try
         {
             AssistOptions options = BuildAssistOptions();
@@ -227,14 +242,15 @@ public partial class MainViewModel
 
             string key = DayKey(day);
             _home.Digests.RemoveAll(d => d.Date == key);
-            _home.Digests.Add(new DayDigest
+            var digest = new DayDigest
             {
                 Date = key,
                 Text = result.Text,
                 MadeAt = DateTime.Now,
                 Stamp = DayStamp(sessions),
                 CostRub = result.Usage?.CostRub
-            });
+            };
+            _home.Digests.Add(digest);
             if (_home.Digests.Count > MaxSavedDigests)
             {
                 _home.Digests = _home.Digests.OrderByDescending(d => d.Date, StringComparer.Ordinal).Take(MaxSavedDigests).ToList();
@@ -243,15 +259,18 @@ public partial class MainViewModel
             SaveHome();
             string cost = result.Usage?.CostRub is double rub ? $", {rub:0.##} ₽" : string.Empty;
             AppendLog($"[home] Day summary of {key}: {sessions.Count} meeting(s), tokens={result.Usage?.TotalTokens ?? 0}{cost}.");
+            OnDayDigestChanged();
+            return digest;
         }
         catch (Exception ex)
         {
-            NotificationRequested?.Invoke(L["ErrorTitle"], $"{L["OpenAiRequestFailed"]}\n{ex.Message}", true);
+            if (!quiet)
+            {
+                NotificationRequested?.Invoke(L["ErrorTitle"], $"{L["OpenAiRequestFailed"]}\n{ex.Message}", true);
+            }
+
             AppendLog("[home] Day summary failed: " + ex.Message);
-        }
-        finally
-        {
-            IsDayDigestBusy = false;
+            return null;
         }
     }
 }

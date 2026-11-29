@@ -41,8 +41,43 @@ public partial class MainWindow
             menu.Items.Add(CreateMenuItem(option.Title, () => _ = _viewModel.ExportAsync(what, option.Format)));
         }
 
+        if (_viewModel.HasTelegramChats)
+        {
+            menu.Items.Add(new global::Avalonia.Controls.Separator());
+            AddTelegramItems(menu, what);
+        }
+
         button.ContextMenu = menu;
         menu.Open(button);
+    }
+
+    /// <summary>«В Telegram» on «Задачи» and «Итоги дня» (Tag «tasks» or «day»): one chat gets it at once, else a pick.</summary>
+    private void TelegramButton_OnClick(object? sender, global::Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (sender is not global::Avalonia.Controls.Button button || button.Tag is not string what || !_viewModel.HasTelegramChats)
+        {
+            return;
+        }
+
+        if (_viewModel.TelegramChats.Count == 1)
+        {
+            _ = _viewModel.ShareToTelegramAsync(what, _viewModel.TelegramChats[0]);
+            return;
+        }
+
+        var menu = new global::Avalonia.Controls.ContextMenu { Placement = global::Avalonia.Controls.PlacementMode.Bottom };
+        AddTelegramItems(menu, what);
+        button.ContextMenu = menu;
+        menu.Open(button);
+    }
+
+    private void AddTelegramItems(global::Avalonia.Controls.ContextMenu menu, string what)
+    {
+        menu.Items.Add(new global::Avalonia.Controls.MenuItem { Header = _viewModel.L["TelegramMenuTitle"], IsEnabled = false, FontWeight = global::Avalonia.Media.FontWeight.SemiBold });
+        foreach (ReplioDesktop.Services.TelegramChat chat in _viewModel.TelegramChats.ToList())
+        {
+            menu.Items.Add(CreateMenuItem(chat.Display, () => _ = _viewModel.ShareToTelegramAsync(what, chat)));
+        }
     }
 
     private void InitializeRecordingDropUi()

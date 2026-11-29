@@ -158,6 +158,20 @@ public class AppSettings
     /// <summary>«Начать запись?» when Zoom, Телемост, Teams, Telegram or a browser call takes the microphone (computer only).</summary>
     public bool OfferCallRecording { get; set; } = true;
 
+    /// <summary>
+    /// Telegram (Settings → Интеграции): the chat (its id on the Replio server) that gets every meeting's summary, 0 for
+    /// none; a group can choose its own (SessionTopic.TelegramChat).
+    /// </summary>
+    public int TelegramAfterMeetingChat { get; set; }
+
+    /// <summary>The chat that gets «Итоги дня» every evening at <see cref="TelegramDayDigestHour"/>, 0 for none.</summary>
+    public int TelegramDayDigestChat { get; set; }
+
+    public int TelegramDayDigestHour { get; set; } = 19;
+
+    /// <summary>The day (yyyy-MM-dd) whose summary was last sent in the evening: one a day.</summary>
+    public string TelegramDayDigestSentOn { get; set; } = string.Empty;
+
     /// <summary>«Звук встреч»: «30d» (the default), «always» or «never» (MeetingAudioFiles).</summary>
     public string MeetingAudioKeep { get; set; } = "30d";
 

@@ -901,6 +901,7 @@ public partial class MainView : UserControl
         }
 
         actions.Add((_viewModel.L["ExportSaveToFile"], () => ShowExportFormats(MainViewModel.ExportSummary), false));
+        actions.AddRange(TelegramActions(MainViewModel.ExportSummary));
         actions.Add((MobileText.Get("RedoSummary"), () => ConfirmRedo(MobileText.Get("RedoSummary"), MobileText.Get("RedoSummaryAsk"), _viewModel.RegenerateSummaryCommand), false));
         ShowActions(MobileText.Get("More"), actions);
     }
@@ -914,11 +915,10 @@ public partial class MainView : UserControl
             return;
         }
 
-        ShowActions(MobileText.Get("More"),
-        [
-            (_viewModel.L["ExportSaveToFile"], () => ShowExportFormats(MainViewModel.ExportEmail), false),
-            (MobileText.Get("RedoEmail"), () => ConfirmRedo(MobileText.Get("RedoEmail"), MobileText.Get("RedoEmailAsk"), _viewModel.FollowUpEmailCommand), false)
-        ]);
+        var actions = new List<(string, Action, bool)> { (_viewModel.L["ExportSaveToFile"], () => ShowExportFormats(MainViewModel.ExportEmail), false) };
+        actions.AddRange(TelegramActions(MainViewModel.ExportEmail));
+        actions.Add((MobileText.Get("RedoEmail"), () => ConfirmRedo(MobileText.Get("RedoEmail"), MobileText.Get("RedoEmailAsk"), _viewModel.FollowUpEmailCommand), false));
+        ShowActions(MobileText.Get("More"), actions);
     }
 
     /// <summary>«⋯» of the text of a meeting: saving it as a file.</summary>
@@ -928,6 +928,7 @@ public partial class MainView : UserControl
         {
             (_viewModel.L["ExportSaveToFile"], () => ShowExportFormats(MainViewModel.ExportTranscript), false)
         };
+        actions.AddRange(TelegramActions(MainViewModel.ExportTranscript));
         if (_viewModel.CanFindVoices)
         {
             // «Кто говорит»: find the voices again, or say how many people spoke (MainViewModel.Voices.cs).
@@ -985,6 +986,29 @@ public partial class MainView : UserControl
         ],
         fields);
         FocusAll(box);
+    }
+
+    /// <summary>«В Telegram: Анна», one line for each connected chat (none until Telegram is connected in Settings).</summary>
+    private IEnumerable<(string, Action, bool)> TelegramActions(string what) =>
+        _viewModel.HasTelegramChats
+            ? _viewModel.TelegramChats.ToList().Select(chat =>
+                (string.Format(_viewModel.L["TelegramSendTo"], chat.Display), (Action)(() => _ = _viewModel.ShareToTelegramAsync(what, chat)), false))
+            : [];
+
+    /// <summary>«Поделиться» on «Задачи» and «Итоги дня» once Telegram is connected: copy, or send to a chat (Tag «tasks» or «day»).</summary>
+    private void ShareList_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Control { Tag: string what })
+        {
+            return;
+        }
+
+        var actions = new List<(string, Action, bool)>
+        {
+            (_viewModel.L["CopyText"], () => Execute(what == MainViewModel.ShareDay ? _viewModel.CopyDayDigestCommand : _viewModel.CopyTasksCommand), false)
+        };
+        actions.AddRange(TelegramActions(what));
+        ShowActions(MobileText.Get("Share"), actions);
     }
 
     /// <summary>«Сохранить в файл»: Word, PDF, Markdown or text; the place is chosen in the system's own picker.</summary>

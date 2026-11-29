@@ -458,6 +458,7 @@ public partial class MainViewModel
         RefreshAccountCommand?.RaiseCanExecuteChanged();
         OnLimitChanged();
         OnAddonsChanged();
+        OnTelegramAccountChanged();
     }
 
     private void SetReplioModel(ReplioModelOption? value, Action<string> store)

@@ -1389,4 +1389,30 @@
   <data name="CallOfferSettingsTitle" xml:space="preserve"><value>Звонки</value></data>
   <data name="CallOfferSettingsLabel" xml:space="preserve"><value>Предлагать запись, когда начинается звонок</value></data>
   <data name="CallOfferSettingsHint" xml:space="preserve"><value>Когда Zoom, Телемост, Teams, Telegram или звонок в браузере занимают микрофон, в углу экрана появится вопрос, записать ли звонок. Без вашего ответа Replio ничего не записывает. Когда звонок закончится, Replio предложит остановить запись.</value></data>
+  <data name="SettingsNav_integrations" xml:space="preserve"><value>Интеграции</value></data>
+  <data name="SettingsNavHint_integrations" xml:space="preserve"><value>Итоги встреч и задачи в Telegram</value></data>
+  <data name="TelegramTitle" xml:space="preserve"><value>Telegram</value></data>
+  <data name="TelegramHint" xml:space="preserve"><value>Итоги встреч, письма, задачи и итоги дня приходят в ваш чат или в группу команды. Текст проходит через сервер Replio и там не сохраняется.</value></data>
+  <data name="TelegramSignIn" xml:space="preserve"><value>Войдите в аккаунт Replio, чтобы подключить Telegram.</value></data>
+  <data name="TelegramUnavailable" xml:space="preserve"><value>Telegram скоро появится: сервер Replio ещё не подключён к нему.</value></data>
+  <data name="TelegramWaiting" xml:space="preserve"><value>Откройте Telegram и нажмите «Запустить» (в группе — добавьте бота). Жду…</value></data>
+  <data name="TelegramNoChats" xml:space="preserve"><value>Чаты пока не подключены.</value></data>
+  <data name="TelegramOffline" xml:space="preserve"><value>Сервер Replio не ответил. Проверьте интернет и попробуйте ещё раз.</value></data>
+  <data name="TelegramConnectPrivate" xml:space="preserve"><value>Подключить свой чат</value></data>
+  <data name="TelegramConnectGroup" xml:space="preserve"><value>Добавить в группу</value></data>
+  <data name="TelegramRemove" xml:space="preserve"><value>Отключить</value></data>
+  <data name="TelegramGroupTitle" xml:space="preserve"><value>{0} (группа)</value></data>
+  <data name="TelegramTargetNone" xml:space="preserve"><value>Не присылать</value></data>
+  <data name="TelegramTargetInherit" xml:space="preserve"><value>Как для всех встреч: {0}</value></data>
+  <data name="TelegramAfterMeetingLabel" xml:space="preserve"><value>После каждой встречи присылать итоги в</value></data>
+  <data name="TelegramDayDigestLabel" xml:space="preserve"><value>Каждый вечер в {0} присылать итоги дня в</value></data>
+  <data name="TelegramTopicLabel" xml:space="preserve"><value>Итоги встреч этой группы присылать в Telegram</value></data>
+  <data name="TelegramConnected" xml:space="preserve"><value>Telegram подключён: {0}</value></data>
+  <data name="TelegramSent" xml:space="preserve"><value>Отправлено в Telegram: {0}</value></data>
+  <data name="TelegramAutoFailedTitle" xml:space="preserve"><value>Не отправлено в Telegram</value></data>
+  <data name="TelegramEmailTitle" xml:space="preserve"><value>Письмо по итогам</value></data>
+  <data name="TelegramSendTo" xml:space="preserve"><value>В Telegram: {0}</value></data>
+  <data name="TelegramSend" xml:space="preserve"><value>В Telegram</value></data>
+  <data name="TelegramMenuTitle" xml:space="preserve"><value>Отправить в Telegram</value></data>
+  <data name="TipTelegramSend" xml:space="preserve"><value>Отправить в подключённый чат Telegram</value></data>
 </root>

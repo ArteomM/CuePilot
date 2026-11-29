@@ -370,7 +370,7 @@ public partial class MainViewModel
         ShowImportSummaryIfOpen(session);
         RefreshSessionList();
         AppendLog("[import] Meeting from the file is ready.");
-        _ = AutoTitleSessionAsync(sessionId, summary);
+        _ = TitleThenShareAsync(sessionId, summary);
         _ = AutoActualizeTopicAfterSessionAsync(sessionId);
         if (IsManagedAi && IsSignedIn)
         {

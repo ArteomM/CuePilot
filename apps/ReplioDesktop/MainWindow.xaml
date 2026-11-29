@@ -1799,6 +1799,14 @@
                                                     Command="{Binding CopyTasksCommand}"
                                                     ToolTip="{Binding L[TipCopyTasks]}"
                                                     Content="{Binding L[CopyText]}" />
+                                            <Button Height="34"
+                                                    Margin="8,0,0,0"
+                                                    Padding="14,0"
+                                                    Tag="tasks"
+                                                    Click="TelegramButton_OnClick"
+                                                    ToolTip="{Binding L[TipTelegramSend]}"
+                                                    Content="{Binding L[TelegramSend]}"
+                                                    Visibility="{Binding HasTelegramChats, Converter={StaticResource BoolToVisibility}}" />
                                         </StackPanel>
                                     </Grid>
                                     <Border Grid.Row="1" Margin="0,12,0,0" BorderBrush="{DynamicResource EchoBorderBrush}" BorderThickness="0,1,0,0">
@@ -1966,6 +1974,14 @@
                                                     Command="{Binding CopyDayDigestCommand}"
                                                     ToolTip="{Binding L[TipCopyDayDigest]}"
                                                     Content="{Binding L[CopyText]}" />
+                                            <Button Height="34"
+                                                    Margin="8,0,0,0"
+                                                    Padding="14,0"
+                                                    Tag="day"
+                                                    Click="TelegramButton_OnClick"
+                                                    ToolTip="{Binding L[TipTelegramSend]}"
+                                                    Content="{Binding L[TelegramSend]}"
+                                                    Visibility="{Binding HasTelegramChats, Converter={StaticResource BoolToVisibility}}" />
                                         </StackPanel>
                                     </Grid>
                                     <!-- The day's meetings; a click opens one. -->
@@ -2714,6 +2730,12 @@
                                                     </TextBlock.Style>
                                                 </TextBlock>
                                             </Grid>
+                                            <!-- The group's Telegram rule: after each meeting its summary (by the group's template) goes to this chat. -->
+                                            <StackPanel Visibility="{Binding ShowTopicTelegram, Converter={StaticResource BoolToVisibility}}">
+                                                <TextBlock Margin="0,16,0,0" FontWeight="SemiBold" Foreground="{DynamicResource EchoTextBrush}" Text="{Binding L[TelegramTopicLabel]}" />
+                                                <ComboBox Margin="0,6,0,0" MinWidth="260" MaxWidth="420" HorizontalAlignment="Left" DisplayMemberPath="Title"
+                                                          ItemsSource="{Binding TopicTelegramTargets}" SelectedItem="{Binding SelectedTopicTelegram, Mode=TwoWay}" />
+                                            </StackPanel>
                                         </StackPanel>
                                     </StackPanel>
                                 </ScrollViewer>
@@ -3555,6 +3577,7 @@
                                 <RadioButton Style="{StaticResource SettingsNavStyle}" IsChecked="{Binding IsSettingsAi, Mode=TwoWay}" Content="{Binding L[SettingsNav_ai]}" />
                                 <RadioButton Style="{StaticResource SettingsNavStyle}" IsChecked="{Binding IsSettingsWindows, Mode=TwoWay}" Content="{Binding L[SettingsNav_windows]}" />
                                 <RadioButton Style="{StaticResource SettingsNavStyle}" IsChecked="{Binding IsSettingsHotkeys, Mode=TwoWay}" Content="{Binding L[SettingsNav_hotkeys]}" />
+                                <RadioButton Style="{StaticResource SettingsNavStyle}" IsChecked="{Binding IsSettingsIntegrations, Mode=TwoWay}" Content="{Binding L[SettingsNav_integrations]}" />
                                 <RadioButton Style="{StaticResource SettingsNavStyle}" IsChecked="{Binding IsSettingsData, Mode=TwoWay}" Content="{Binding L[SettingsNav_data]}" />
                             </StackPanel>
                         </DockPanel>
@@ -4302,6 +4325,57 @@
                                         <TextBlock Style="{StaticResource SettingsHintStyle}" Margin="0,12,0,0" Text="{Binding L[HotkeysHint]}" />
                                         <Button HorizontalAlignment="Left" Margin="0,10,0,0" Height="34" Padding="14,0" Command="{Binding ResetHotkeysCommand}"
                                                 ToolTip="{Binding L[TipHotkeysReset]}" Content="{Binding L[HotkeysReset]}" />
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+
+                            <!-- ===== Интеграции ===== -->
+                            <StackPanel Visibility="{Binding IsSettingsIntegrations, Converter={StaticResource BoolToVisibility}}">
+                                <!-- Telegram: summaries, emails, tasks and the day summary go to the user's chat or a team group through the Replio bot. -->
+                                <Border Style="{StaticResource SettingsCardStyle}">
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource SettingsCardTitleStyle}" Text="{Binding L[TelegramTitle]}" />
+                                        <TextBlock Margin="0,-4,0,0" Style="{StaticResource SettingsHintStyle}" Text="{Binding L[TelegramHint]}" />
+                                        <DockPanel Margin="0,10,0,0" Visibility="{Binding HasTelegramStateText, Converter={StaticResource BoolToVisibility}}">
+                                            <controls:EchoThinkingDots DockPanel.Dock="Left" Margin="0,0,8,0" VerticalAlignment="Center"
+                                                                       Visibility="{Binding IsTelegramWaiting, Converter={StaticResource BoolToVisibility}}" />
+                                            <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource EchoTextBrush}" Text="{Binding TelegramStateText}" />
+                                        </DockPanel>
+                                        <ItemsControl Margin="0,4,0,0" ItemsSource="{Binding TelegramChats}" Visibility="{Binding HasTelegramChats, Converter={StaticResource BoolToVisibility}}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Margin="0,6,0,0" Padding="12,6" CornerRadius="8" Background="{DynamicResource EchoSurfaceAltBrush}" BorderBrush="{DynamicResource EchoBorderBrush}" BorderThickness="1">
+                                                        <DockPanel>
+                                                            <Button DockPanel.Dock="Right" Height="30" Padding="12,0" CommandParameter="{Binding}"
+                                                                    Command="{Binding DataContext.RemoveTelegramChatCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                    Content="{Binding DataContext.L[TelegramRemove], RelativeSource={RelativeSource AncestorType=Window}}" />
+                                                            <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource EchoTextBrush}" Text="{Binding Display}" />
+                                                        </DockPanel>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <WrapPanel Margin="0,10,0,0" Visibility="{Binding IsTelegramAvailable, Converter={StaticResource BoolToVisibility}}">
+                                            <Button Height="34" Margin="0,0,8,6" Padding="14,0" Style="{StaticResource EchoAccentButtonStyle}"
+                                                    Command="{Binding ConnectTelegramCommand}" Content="{Binding L[TelegramConnectPrivate]}" />
+                                            <Button Height="34" Margin="0,0,8,6" Padding="14,0" Command="{Binding ConnectTelegramGroupCommand}" Content="{Binding L[TelegramConnectGroup]}" />
+                                        </WrapPanel>
+                                        <Grid Margin="0,8,0,0" Visibility="{Binding HasTelegramChats, Converter={StaticResource BoolToVisibility}}">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="230" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
+                                            <TextBlock Margin="0,0,12,0" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource EchoSoftTextBrush}" Text="{Binding L[TelegramAfterMeetingLabel]}" />
+                                            <ComboBox Grid.Column="1" MinWidth="260" MaxWidth="360" HorizontalAlignment="Left" DisplayMemberPath="Title"
+                                                      ItemsSource="{Binding TelegramTargets}" SelectedItem="{Binding SelectedTelegramAfterMeeting, Mode=TwoWay}" />
+                                            <TextBlock Grid.Row="1" Margin="0,10,12,0" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource EchoSoftTextBrush}" Text="{Binding TelegramDayDigestLabel}" />
+                                            <ComboBox Grid.Row="1" Grid.Column="1" Margin="0,10,0,0" MinWidth="260" MaxWidth="360" HorizontalAlignment="Left" DisplayMemberPath="Title"
+                                                      ItemsSource="{Binding TelegramTargets}" SelectedItem="{Binding SelectedTelegramDayDigest, Mode=TwoWay}" />
+                                        </Grid>
                                     </StackPanel>
                                 </Border>
                             </StackPanel>

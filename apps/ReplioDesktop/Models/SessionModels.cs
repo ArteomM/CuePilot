@@ -513,6 +513,12 @@ public class SessionTopic
     /// is named (MainViewModel.Voices.cs).
     /// </summary>
     public List<string> People { get; set; } = [];
+    /// <summary>
+    /// Where this group's meeting summaries go in Telegram: null as for all meetings (Settings → Интеграции), 0 nowhere,
+    /// otherwise the chat's id on the Replio server.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? TelegramChat { get; set; }
 }
 
 public class TopicQuestionEntry

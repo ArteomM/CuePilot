@@ -331,6 +331,7 @@ public partial class MainViewModel : ObservableObject
         InitializeVoices();
         InitializeTasks();
         InitializeDayDigest();
+        InitializeTelegram();
         InitializeSettingsLayout();
         InitializePrompter();
         InitializeAddons();
@@ -1803,8 +1804,8 @@ public partial class MainViewModel : ObservableObject
                 _currentSessionSummary = sessionSummary;
                 RefreshSessionList();
                 CurrentSessionSummary = _currentSessionSummary;
-                // Not named during the call: the name comes from the summary, in the background.
-                _ = AutoTitleSessionAsync(sessionId, sessionSummary);
+                // Not named during the call: the name comes from the summary, in the background; then to Telegram.
+                _ = TitleThenShareAsync(sessionId, sessionSummary);
                 // A meeting of a topic brings the topic's «Сводка» and graph up to date by itself.
                 _ = AutoActualizeTopicAfterSessionAsync(sessionId);
             }

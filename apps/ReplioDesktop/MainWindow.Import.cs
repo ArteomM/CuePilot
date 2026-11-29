@@ -46,7 +46,45 @@ public partial class MainWindow
             menu.Items.Add(CreateMenuItem(option.Title, () => _ = _viewModel.ExportAsync(what, option.Format)));
         }
 
+        if (_viewModel.HasTelegramChats)
+        {
+            menu.Items.Add(new System.Windows.Controls.Separator());
+            AddTelegramItems(menu, what);
+        }
+
         menu.IsOpen = true;
+    }
+
+    /// <summary>«В Telegram» on «Задачи» and «Итоги дня» (Tag «tasks» or «day»): one chat gets it at once, else a pick.</summary>
+    private void TelegramButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not System.Windows.Controls.Button button || button.Tag is not string what || !_viewModel.HasTelegramChats)
+        {
+            return;
+        }
+
+        if (_viewModel.TelegramChats.Count == 1)
+        {
+            _ = _viewModel.ShareToTelegramAsync(what, _viewModel.TelegramChats[0]);
+            return;
+        }
+
+        var menu = new System.Windows.Controls.ContextMenu
+        {
+            PlacementTarget = button,
+            Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom
+        };
+        AddTelegramItems(menu, what);
+        menu.IsOpen = true;
+    }
+
+    private void AddTelegramItems(System.Windows.Controls.ContextMenu menu, string what)
+    {
+        menu.Items.Add(new System.Windows.Controls.MenuItem { Header = _viewModel.L["TelegramMenuTitle"], IsEnabled = false, FontWeight = FontWeights.SemiBold });
+        foreach (TelegramChat chat in _viewModel.TelegramChats.ToList())
+        {
+            menu.Items.Add(CreateMenuItem(chat.Display, () => _ = _viewModel.ShareToTelegramAsync(what, chat)));
+        }
     }
 
     private static string[] DroppedRecordings(IDataObject data)
