@@ -1,3 +1,5 @@
+using Avalonia.VisualTree;
+using Avalonia.Controls;
 using Avalonia.Threading;
 using Replio.Android.Platform;
 using ReplioDesktop.Models;
@@ -170,6 +172,13 @@ public partial class MainView
                 case "callmenuidle":
                     Execute(_viewModel.GoHomeCommand);
                     break;
+                case "scroll":
+                    // The scroll test of CI: «Все встречи», then the frames of the next 14 s while adb flings the list.
+                    Execute(_viewModel.GoHomeCommand);
+                    _viewModel.SelectedTopicItem = _viewModel.TopicItems.FirstOrDefault();
+                    PhonePlatform.Log($"[perf] list: {_viewModel.CompletedSessions.Count} meetings");
+                    DispatcherTimer.RunOnce(() => ProbeFrames(TimeSpan.FromSeconds(14)), TimeSpan.FromSeconds(1));
+                    break;
                 case "actions":
                     Execute(_viewModel.GoHomeCommand);
                     _viewModel.SelectedTopicItem = _viewModel.TopicItems.FirstOrDefault();
@@ -189,6 +198,56 @@ public partial class MainView
         {
             PhonePlatform.Log("[demo] " + page + " failed: " + ex);
         }
+    }
+
+    /// <summary>
+    /// How smooth the screen is: the time between frames the UI thread gets to (a frame over 25 ms is a visible
+    /// stutter on a 60 Hz screen), the garbage collections meanwhile and how far the list moved.
+    /// </summary>
+    private void ProbeFrames(TimeSpan duration)
+    {
+        TopLevel? top = TopLevel.GetTopLevel(this);
+        if (top == null)
+        {
+            return;
+        }
+
+        var gaps = new List<double>();
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        double last = -1;
+        int gen0 = GC.CollectionCount(0), gen1 = GC.CollectionCount(1), gen2 = GC.CollectionCount(2);
+        long heap = GC.GetTotalMemory(false);
+        PhonePlatform.Log("[perf] probe started");
+
+        void OnFrame(TimeSpan _)
+        {
+            double now = clock.Elapsed.TotalMilliseconds;
+            if (last >= 0)
+            {
+                gaps.Add(now - last);
+            }
+
+            last = now;
+            if (clock.Elapsed < duration)
+            {
+                top.RequestAnimationFrame(OnFrame);
+                return;
+            }
+
+            gaps.Sort();
+            double At(double q) => gaps.Count == 0 ? 0 : gaps[Math.Min(gaps.Count - 1, (int)(gaps.Count * q))];
+            ScrollViewer? scroller = SessionsList.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
+            PhonePlatform.Log(string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                "[perf] frames {0}, median {1:0.0} ms, p90 {2:0.0}, p99 {3:0.0}, max {4:0.0}, over 25 ms {5}, over 50 ms {6}; " +
+                "GC {7}/{8}/{9}; heap {10:0} MB → {11:0} MB; list offset {12:0} of {13:0}",
+                gaps.Count, At(0.5), At(0.9), At(0.99), gaps.Count == 0 ? 0 : gaps[^1],
+                gaps.Count(g => g > 25), gaps.Count(g => g > 50),
+                GC.CollectionCount(0) - gen0, GC.CollectionCount(1) - gen1, GC.CollectionCount(2) - gen2,
+                heap / 1048576.0, GC.GetTotalMemory(false) / 1048576.0,
+                scroller?.Offset.Y ?? -1, scroller?.Extent.Height ?? -1));
+        }
+
+        top.RequestAnimationFrame(OnFrame);
     }
 
     private void OpenDemoSession()

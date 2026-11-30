@@ -91,6 +91,23 @@ done
 adb shell input keyevent KEYCODE_BACK
 sleep 1
 
+# scroll: 150 more meetings with long transcripts (a phone used for a while), then flings of the list while the app
+# times its frames: «[perf] frames …» in the log (median, p90/p99, frames over 25/50 ms, garbage collections).
+adb shell am force-stop "$PACKAGE"
+sleep 1
+adb shell am start -n "$ACTIVITY" --ei replio_demo_many 150 --es replio_demo scroll > /dev/null
+for i in $(seq 1 40); do
+  adb logcat -d | grep -q "\[perf\] probe started" && break
+  sleep 1
+done
+for swipe in "540 1900 540 600 120" "540 1900 540 600 120" "540 1900 540 600 120" "540 600 540 1900 120" "540 1900 540 600 120" "540 1700 540 900 700"; do
+  adb shell input swipe $swipe
+  sleep 1.2
+done
+sleep 8
+shot scroll
+adb logcat -d | grep -F "[perf]" || echo "(no perf lines)"
+
 PID="$(adb shell pidof "$PACKAGE" | tr -d '\r')"
 adb logcat -d > logcat.txt
 echo "----- logcat (app, runtime, crashes) -----"

@@ -78,6 +78,12 @@ public class MainActivity : AvaloniaMainActivity<App>
         {
             DemoData.Seed();
         }
+
+        int many = Intent?.GetIntExtra("replio_demo_many", 0) ?? 0;
+        if (many > 0)
+        {
+            DemoData.SeedMany(many);
+        }
 #endif
 
         base.OnCreate(savedInstanceState);
