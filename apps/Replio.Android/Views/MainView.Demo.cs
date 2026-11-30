@@ -269,20 +269,25 @@ public partial class MainView
             Setters =
             {
                 new global::Avalonia.Styling.Setter(global::Avalonia.Animation.Animatable.TransitionsProperty, null),
-                new global::Avalonia.Styling.Setter(Button.TemplateProperty, new global::Avalonia.Controls.Templates.FuncControlTemplate<Button>((_, scope) => new Border
+                new global::Avalonia.Styling.Setter(Button.TemplateProperty, new global::Avalonia.Controls.Templates.FuncControlTemplate<Button>((_, scope) =>
                 {
-                    [!Border.BackgroundProperty] = new global::Avalonia.Data.TemplateBinding(Button.BackgroundProperty),
-                    [!Border.BorderBrushProperty] = new global::Avalonia.Data.TemplateBinding(Button.BorderBrushProperty),
-                    [!Border.BorderThicknessProperty] = new global::Avalonia.Data.TemplateBinding(Button.BorderThicknessProperty),
-                    [!Border.CornerRadiusProperty] = new global::Avalonia.Data.TemplateBinding(Button.CornerRadiusProperty),
-                    Child = new global::Avalonia.Controls.Presenters.ContentPresenter
+                    var presenter = new global::Avalonia.Controls.Presenters.ContentPresenter
                     {
                         Name = "PART_ContentPresenter",
                         [!global::Avalonia.Controls.Presenters.ContentPresenter.ContentProperty] = new global::Avalonia.Data.TemplateBinding(Button.ContentProperty),
                         [!global::Avalonia.Controls.Presenters.ContentPresenter.ContentTemplateProperty] = new global::Avalonia.Data.TemplateBinding(Button.ContentTemplateProperty),
                         [!global::Avalonia.Controls.Presenters.ContentPresenter.PaddingProperty] = new global::Avalonia.Data.TemplateBinding(Button.PaddingProperty),
                         HorizontalContentAlignment = global::Avalonia.Layout.HorizontalAlignment.Stretch
-                    }.RegisterInNameScope(scope)
+                    };
+                    scope.Register(presenter.Name, presenter);
+                    return new Border
+                    {
+                        [!Border.BackgroundProperty] = new global::Avalonia.Data.TemplateBinding(Button.BackgroundProperty),
+                        [!Border.BorderBrushProperty] = new global::Avalonia.Data.TemplateBinding(Button.BorderBrushProperty),
+                        [!Border.BorderThicknessProperty] = new global::Avalonia.Data.TemplateBinding(Button.BorderThicknessProperty),
+                        [!Border.CornerRadiusProperty] = new global::Avalonia.Data.TemplateBinding(Button.CornerRadiusProperty),
+                        Child = presenter
+                    };
                 }))
             }
         });
