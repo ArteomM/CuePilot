@@ -47,6 +47,10 @@
         <Style Selector="Button.sessionCard:pressed">
             <Setter Property="RenderTransform" Value="none" />
         </Style>
+        <!-- The meeting title: one line of a set height (see the list's templates). -->
+        <Style Selector="TextBlock.cardTitle">
+            <Setter Property="Height" Value="22" />
+        </Style>
         <!-- A new hint, question or note in the live list rises in softly. -->
         <Style Selector="Panel.chatItem">
             <Style.Animations>
@@ -715,7 +719,7 @@
                                                      line on «Все встречи», two inside a group. Each line has its height set, so a card
                                                      is as tall as every other card of the list whatever its text. -->
                                                 <StackPanel>
-                                                    <TextBlock Height="22"
+                                                    <TextBlock Classes="cardTitle"
                                                                Foreground="{DynamicResource EchoTextBrush}"
                                                                FontSize="16"
                                                                FontWeight="Bold"
