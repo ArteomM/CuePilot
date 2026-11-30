@@ -709,8 +709,8 @@
                                                                TextTrimming="CharacterEllipsis"
                                                                Text="{Binding Title}" />
                                                     <!-- «10:05 · 24 мин · Продажи»: the group as a word in the line, only on «Все встречи». -->
-                                                    <StackPanel Margin="0,5,0,0" Orientation="Horizontal">
-                                                        <TextBlock VerticalAlignment="Center" FontSize="13.5" Foreground="{DynamicResource EchoMutedBrush}">
+                                                    <Grid Margin="0,5,0,0" ColumnDefinitions="Auto,*">
+                                                        <TextBlock VerticalAlignment="Center" FontSize="13.5" TextWrapping="NoWrap" Foreground="{DynamicResource EchoMutedBrush}">
                                                             <TextBlock.Text>
                                                                 <MultiBinding Converter="{x:Static views:SessionMetaConverter.Instance}">
                                                                     <Binding Path="StartedAt" />
@@ -719,10 +719,11 @@
                                                                 </MultiBinding>
                                                             </TextBlock.Text>
                                                         </TextBlock>
-                                                        <TextBlock MaxWidth="170"
+                                                        <TextBlock Grid.Column="1"
                                                                    VerticalAlignment="Center"
                                                                    FontSize="13.5"
                                                                    FontWeight="SemiBold"
+                                                                   TextWrapping="NoWrap"
                                                                    TextTrimming="CharacterEllipsis"
                                                                    Foreground="{DynamicResource EchoAccentTextBrush}"
                                                                    Text="{Binding TopicName, StringFormat=' · {0}'}">
@@ -733,7 +734,7 @@
                                                                 </MultiBinding>
                                                             </TextBlock.IsVisible>
                                                         </TextBlock>
-                                                    </StackPanel>
+                                                    </Grid>
                                                     <!-- What the meeting was about: one line on «Все встречи», two inside a group. -->
                                                     <TextBlock Margin="0,4,0,0"
                                                                FontSize="13.5"
@@ -769,15 +770,13 @@
                         <!-- «Задачи»: what was asked and promised in the meetings of the list; a tap on the meeting opens it. -->
                         <Border Classes="card" Margin="0,0,0,84" IsVisible="{Binding ShowTasksPanel}">
                             <Grid RowDefinitions="Auto,Auto,*">
-                                <StackPanel>
-                                    <TextBlock FontSize="18" FontWeight="ExtraBold" Foreground="{DynamicResource EchoTextBrush}" Text="{Binding L[TopicTabTasks]}" />
-                                    <TextBlock Margin="0,4,0,0" FontSize="14" Foreground="{DynamicResource EchoMutedBrush}" Text="{Binding TasksSummary}" />
-                                </StackPanel>
-                                <Grid Grid.Row="1" Margin="0,4,0,0" ColumnDefinitions="*,Auto">
-                                    <CheckBox VerticalAlignment="Center" IsChecked="{Binding ShowDoneTasks, Mode=TwoWay}" Content="{Binding L[ShowDoneTasks]}" />
+                                <!-- The page's name is already in the app bar or the tab: here only how many are open and «Копировать». -->
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock VerticalAlignment="Center" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource EchoMutedBrush}" Text="{Binding TasksSummary}" />
                                     <Button Grid.Column="1" Margin="8,0,0,0" Padding="14,0" Command="{Binding CopyTasksCommand}" Content="{Binding L[CopyText]}" IsVisible="{Binding !HasTelegramChats}" />
                                     <Button Grid.Column="1" Margin="8,0,0,0" Padding="14,0" Tag="tasks" Click="ShareList_OnClick" Content="{Binding [Share], Source={x:Static platform:MobileText.Instance}}" IsVisible="{Binding HasTelegramChats}" />
                                 </Grid>
+                                <CheckBox Grid.Row="1" Margin="0,4,0,0" VerticalAlignment="Center" IsChecked="{Binding ShowDoneTasks, Mode=TwoWay}" Content="{Binding L[ShowDoneTasks]}" />
                                 <Border Grid.Row="2" Margin="0,8,0,0" BorderBrush="{DynamicResource EchoBorderBrush}" BorderThickness="0,1,0,0">
                                     <Panel>
                                         <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" IsVisible="{Binding HasTaskItems}">

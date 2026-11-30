@@ -144,6 +144,8 @@ public partial class MainView
                 Text = item.Name,
                 FontSize = 16.5,
                 FontWeight = current ? FontWeight.Bold : FontWeight.SemiBold,
+                TextAlignment = TextAlignment.Left,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
                 TextTrimming = TextTrimming.CharacterEllipsis,
                 VerticalAlignment = VerticalAlignment.Center,
                 Foreground = Brush(current ? "EchoAccentTextBrush" : "EchoTextBrush")
