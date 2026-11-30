@@ -18,6 +18,14 @@ public sealed class SummaryPreviewConverter : IValueConverter
             return string.Empty;
         }
 
+        // A card scrolled into view again reads the line it already made: no splitting of the whole summary each time.
+        return Previews.GetValue(summary, Make);
+    }
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<string, string> Previews = new();
+
+    private static string Make(string summary)
+    {
         var parts = new List<string>();
         int length = 0;
         foreach (string raw in summary.Split('\n'))

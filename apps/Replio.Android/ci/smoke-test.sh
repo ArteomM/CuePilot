@@ -95,17 +95,26 @@ sleep 1
 # times its frames: «[perf] frames …» in the log (median, p90/p99, frames over 25/50 ms, garbage collections).
 adb shell am force-stop "$PACKAGE"
 sleep 1
-adb shell am start -n "$ACTIVITY" --ei replio_demo_many 150 --es replio_demo scroll > /dev/null
-for i in $(seq 1 40); do
-  adb logcat -d | grep -q "\[perf\] probe started" && break
-  sleep 1
+# scroll_flat: the same list without day headings; scroll_simple: one-line cards (what headings and cards cost).
+for page in scroll scroll_flat scroll_simple; do
+  if [ "$page" = scroll ]; then
+    adb shell am start -n "$ACTIVITY" --ei replio_demo_many 150 --es replio_demo scroll > /dev/null
+  else
+    adb shell am start -n "$ACTIVITY" --es replio_demo "$page" > /dev/null
+  fi
+  for i in $(seq 1 40); do
+    adb logcat -d | grep -qE "\[perf\] probe started ${page}[[:space:]]*\$" && break
+    sleep 1
+  done
+  for swipe in "540 1900 540 600 120" "540 1900 540 600 120" "540 1900 540 600 120" "540 600 540 1900 120" "540 1900 540 600 120" "540 1700 540 900 700"; do
+    adb shell input swipe $swipe
+    sleep 1.2
+  done
+  sleep 8
+  if [ "$page" = scroll ]; then
+    shot scroll
+  fi
 done
-for swipe in "540 1900 540 600 120" "540 1900 540 600 120" "540 1900 540 600 120" "540 600 540 1900 120" "540 1900 540 600 120" "540 1700 540 900 700"; do
-  adb shell input swipe $swipe
-  sleep 1.2
-done
-sleep 8
-shot scroll
 adb logcat -d | grep -F "[perf]" || echo "(no perf lines)"
 
 PID="$(adb shell pidof "$PACKAGE" | tr -d '\r')"

@@ -173,11 +173,23 @@ public partial class MainView
                     Execute(_viewModel.GoHomeCommand);
                     break;
                 case "scroll":
+                case "scroll_flat":
+                case "scroll_simple":
                     // The scroll test of CI: «Все встречи», then the frames of the next 14 s while adb flings the list.
+                    // scroll_flat: without day headings; scroll_simple: cards of one line (what the cards cost).
                     Execute(_viewModel.GoHomeCommand);
                     _viewModel.SelectedTopicItem = _viewModel.TopicItems.FirstOrDefault();
+#if REPLIO_DEMO
+                    MainViewModel.DemoFlatList = page != "scroll";
+                    _viewModel.DemoRefreshList();
+                    if (page == "scroll_simple")
+                    {
+                        UseSimpleCards();
+                    }
+#endif
+                    SessionsList.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault()?.ScrollToHome();
                     PhonePlatform.Log($"[perf] list: {_viewModel.CompletedSessions.Count} meetings");
-                    DispatcherTimer.RunOnce(() => ProbeFrames(TimeSpan.FromSeconds(14)), TimeSpan.FromSeconds(1));
+                    DispatcherTimer.RunOnce(() => ProbeFrames(TimeSpan.FromSeconds(14), page), TimeSpan.FromSeconds(1));
                     break;
                 case "actions":
                     Execute(_viewModel.GoHomeCommand);
@@ -204,7 +216,26 @@ public partial class MainView
     /// How smooth the screen is: the time between frames the UI thread gets to (a frame over 25 ms is a visible
     /// stutter on a 60 Hz screen), the garbage collections meanwhile and how far the list moved.
     /// </summary>
-    private void ProbeFrames(TimeSpan duration)
+#if REPLIO_DEMO
+    private void UseSimpleCards()
+    {
+        SessionsList.DataTemplates.Clear();
+        SessionsList.DataTemplates.Add(new Avalonia.Controls.Templates.FuncDataTemplate<SessionSummary>((_, _) => new Border
+        {
+            Height = 96,
+            Margin = new Avalonia.Thickness(0, 0, 0, 8),
+            Padding = new Avalonia.Thickness(16, 12),
+            CornerRadius = new Avalonia.CornerRadius(18),
+            Background = Avalonia.Media.Brushes.DimGray,
+            Child = new TextBlock { [!TextBlock.TextProperty] = new Avalonia.Data.Binding(nameof(SessionSummary.Title)) }
+        }));
+        object? items = SessionsList.ItemsSource;
+        SessionsList.ItemsSource = null;
+        SessionsList.ItemsSource = (System.Collections.IEnumerable?)items;
+    }
+#endif
+
+    private void ProbeFrames(TimeSpan duration, string label)
     {
         TopLevel? top = TopLevel.GetTopLevel(this);
         if (top == null)
@@ -217,7 +248,7 @@ public partial class MainView
         double last = -1;
         int gen0 = GC.CollectionCount(0), gen1 = GC.CollectionCount(1), gen2 = GC.CollectionCount(2);
         long heap = GC.GetTotalMemory(false);
-        PhonePlatform.Log("[perf] probe started");
+        PhonePlatform.Log("[perf] probe started " + label);
 
         void OnFrame(TimeSpan _)
         {
@@ -238,7 +269,7 @@ public partial class MainView
             double At(double q) => gaps.Count == 0 ? 0 : gaps[Math.Min(gaps.Count - 1, (int)(gaps.Count * q))];
             ScrollViewer? scroller = SessionsList.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
             PhonePlatform.Log(string.Format(System.Globalization.CultureInfo.InvariantCulture,
-                "[perf] frames {0}, median {1:0.0} ms, p90 {2:0.0}, p99 {3:0.0}, max {4:0.0}, over 25 ms {5}, over 50 ms {6}; " +
+                "[perf] " + label + ": frames {0}, median {1:0.0} ms, p90 {2:0.0}, p99 {3:0.0}, max {4:0.0}, over 25 ms {5}, over 50 ms {6}; " +
                 "GC {7}/{8}/{9}; heap {10:0} MB → {11:0} MB; list offset {12:0} of {13:0}",
                 gaps.Count, At(0.5), At(0.9), At(0.99), gaps.Count == 0 ? 0 : gaps[^1],
                 gaps.Count(g => g > 25), gaps.Count(g => g > 50),

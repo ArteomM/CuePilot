@@ -39,6 +39,14 @@
         <Style Selector="ListBoxItem:pressed">
             <Setter Property="RenderTransform" Value="scale(0.97)" />
         </Style>
+        <!-- Meeting cards: no press scale. A finger on a card is mostly the start of a scroll, and the card shrinking and
+             springing back under it made the list look jerky; press and hold has its own sink (Views/LongPress.cs). -->
+        <Style Selector="ListBox#SessionsList ListBoxItem:pressed">
+            <Setter Property="RenderTransform" Value="none" />
+        </Style>
+        <Style Selector="Button.sessionCard:pressed">
+            <Setter Property="RenderTransform" Value="none" />
+        </Style>
         <!-- A new hint, question or note in the live list rises in softly. -->
         <Style Selector="Panel.chatItem">
             <Style.Animations>

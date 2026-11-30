@@ -39,6 +39,9 @@
     <AndroidLinkMode>SdkOnly</AndroidLinkMode>
     <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
     <UseInterpreter>false</UseInterpreter>
+    <!-- Mono marks the old objects alongside the app instead of stopping it: the CI scroll test showed full collections
+         of 100–400 ms while flinging a list of 150 meetings (2026-11-30). -->
+    <AndroidEnableSGenConcurrent>true</AndroidEnableSGenConcurrent>
   </PropertyGroup>
 
   <!-- The emulator build of CI (-p:ReplioDemo=true) adds demo data and pages opened by an intent extra for screenshots. -->

@@ -24,6 +24,10 @@ namespace Replio.Android.Views;
 public sealed class LongPress
 {
     private static readonly TimeSpan ReadyAfter = TimeSpan.FromMilliseconds(480);
+
+    // The card starts to sink only after the finger stayed still this long: a finger that starts a scroll moves
+    // sooner, so the list scrolls without a card shrinking and fading under it (2026-11-30, «подлагивает скроллинг»).
+    private static readonly TimeSpan SinkAfter = TimeSpan.FromMilliseconds(130);
     private static readonly TimeSpan OpenAfter = TimeSpan.FromMilliseconds(360);
 
     // After the spring-back, so the menu comes as a result of the hold and not at the same instant.
@@ -45,6 +49,7 @@ public sealed class LongPress
     private Point _start;
     private Stage _stage;
     private DateTime _pressedAt;
+    private bool _sinking;
 
     public LongPress(Control root, Action<Control> onLongPress)
     {
@@ -84,9 +89,9 @@ public sealed class LongPress
         _start = e.GetPosition(_root);
         _pressedAt = DateTime.UtcNow;
         _stage = Stage.Holding;
-        _timer.Interval = ReadyAfter;
+        _sinking = false;
+        _timer.Interval = SinkAfter;
         _timer.Start();
-        Motion.Hold(target, ReadyAfter);
     }
 
     private void OnMoved(object? sender, PointerEventArgs e)
@@ -121,13 +126,14 @@ public sealed class LongPress
         {
             e.Handled = true;
         }
-        else if (target != null && stage != Stage.Idle)
+        else if (target != null && stage != Stage.Idle && _sinking)
         {
             Motion.Release(target);
         }
 
         _stage = Stage.Idle;
         _target = null;
+        _sinking = false;
     }
 
     private void OnTimer()
@@ -145,7 +151,15 @@ public sealed class LongPress
             return;
         }
 
-        if (_stage == Stage.Holding)
+        if (_stage == Stage.Holding && !_sinking)
+        {
+            // Still after the first moment: now the card sinks for the rest of the hold.
+            _sinking = true;
+            Motion.Hold(target, ReadyAfter - SinkAfter);
+            _timer.Interval = ReadyAfter - SinkAfter;
+            _timer.Start();
+        }
+        else if (_stage == Stage.Holding)
         {
             _stage = Stage.Ready;
             PhonePlatform.Log("[ui] long press ready");
@@ -205,12 +219,13 @@ public sealed class LongPress
     private void Reset()
     {
         _timer.Stop();
-        if (_target != null && _stage is (Stage.Holding or Stage.Ready))
+        if (_target != null && _stage is (Stage.Holding or Stage.Ready) && _sinking)
         {
             Motion.Release(_target);
         }
 
         _stage = Stage.Idle;
         _target = null;
+        _sinking = false;
     }
 }

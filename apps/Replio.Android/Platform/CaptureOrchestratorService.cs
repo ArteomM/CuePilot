@@ -18,6 +18,15 @@ public class CaptureOrchestratorService
     /// <summary>Below this level (about -58 dBFS) a frame is silence whatever the background noise.</summary>
     internal const double MinSpeechRms = 0.00125;
 
+    /// <summary>
+    /// The phone's live pieces (2026-11-30, «5–6 секунд до распознавания»): a piece is cut at the first pause once it
+    /// holds 2 s from the start of the speech, and at 6 s at most, so words show up 2–4 s after they are said instead of
+    /// after 5–10 s. Silence before the speech is not sent (only 0.3 s of it, so the first word is whole).
+    /// </summary>
+    private const int PhonePieceSeconds = 2;
+    private const int PhoneMaxPieceSeconds = 6;
+    private const int LeadInFrames = 3;
+
     private readonly object _gate = new();
     private CaptureRun? _run;
     private bool _heldStop;
@@ -328,9 +337,11 @@ public class CaptureOrchestratorService
         private void ReadLoop()
         {
             var frame = new short[FrameSamples];
-            var chunk = new List<short>(SampleRate * Math.Max(_options.MaxChunkSeconds, 1));
-            int minSamples = SampleRate * Math.Max(_options.ChunkSeconds, 1);
-            int maxSamples = SampleRate * Math.Max(_options.MaxChunkSeconds, _options.ChunkSeconds + 1);
+            int minSeconds = Math.Clamp(Math.Min(_options.ChunkSeconds, PhonePieceSeconds), 1, PhonePieceSeconds);
+            int maxSeconds = Math.Max(minSeconds + 1, Math.Min(_options.MaxChunkSeconds, PhoneMaxPieceSeconds));
+            var chunk = new List<short>(SampleRate * maxSeconds);
+            int minSamples = SampleRate * minSeconds;
+            int maxSamples = SampleRate * maxSeconds;
             // A phone lying on the table hears a room quieter than a computer microphone: speech is a frame clearly
             // above the background noise (tracked as a slowly rising minimum), or above the threshold of Settings.
             double threshold = _options.SilenceThreshold > 0 ? _options.SilenceThreshold : 0.004;
@@ -382,8 +393,17 @@ public class CaptureOrchestratorService
                     {
                         voicedFrames++;
                     }
+                    else if (voicedFrames == 0 && chunk.Count > FrameSamples * LeadInFrames)
+                    {
+                        // No speech yet: keep only the last 0.3 s, so the piece starts with the speech and its length
+                        // (and the wait for the text) counts from the first word.
+                        int drop = chunk.Count - (FrameSamples * LeadInFrames);
+                        chunk.RemoveRange(0, drop);
+                        chunkStartSample += drop;
+                        chunkStartedAt = chunkStartedAt.AddSeconds(drop / (double)SampleRate);
+                    }
 
-                    // Cut at a pause (0.3 s of quiet) once the chunk is long enough, or at the maximum length.
+                    // Cut at a pause (0.3 s of quiet) once the piece is long enough, or at the maximum length.
                     if ((chunk.Count >= minSamples && quietFrames >= 3) || chunk.Count >= maxSamples)
                     {
                         Enqueue(chunk, voicedFrames, chunkStartedAt, chunkStartSample);

@@ -301,6 +301,13 @@ public partial class MainViewModel
     }
 
     /// <summary>Filtered copy of the source list with a day header before each day, like the grouped list on Windows.</summary>
+#if REPLIO_DEMO
+    /// <summary>The scroll test of CI: the list without day headings, to see what the headings cost.</summary>
+    internal static bool DemoFlatList;
+
+    internal void DemoRefreshList() => _completedSessionsView.Refresh();
+#endif
+
     private sealed class PhoneFilteredListView : IFilteredListView
     {
         private readonly ObservableCollection<SessionSummary> _source;
@@ -319,8 +326,23 @@ public partial class MainViewModel
                 _groupOf = item => property.GetValue(item)?.ToString() ?? string.Empty;
             }
 
-            _source.CollectionChanged += (_, _) => Refresh();
+            // The list of meetings is filled one by one (Clear and then Add for each): one rebuild after the last of them,
+            // not one per meeting.
+            _source.CollectionChanged += (_, _) => ScheduleRefresh();
             Refresh();
+        }
+
+        private bool _refreshPending;
+
+        private void ScheduleRefresh()
+        {
+            if (_refreshPending)
+            {
+                return;
+            }
+
+            _refreshPending = true;
+            global::Avalonia.Threading.Dispatcher.UIThread.Post(Refresh, global::Avalonia.Threading.DispatcherPriority.Background);
         }
 
         public object View => _view;
@@ -329,11 +351,16 @@ public partial class MainViewModel
 
         public void Refresh()
         {
+            _refreshPending = false;
             _visible.Clear();
             _visible.AddRange(_source.Where(i => _filter(i)));
 
             var items = new List<object>(_visible.Count + 8);
-            if (_groupOf == null)
+            bool flat = _groupOf == null;
+#if REPLIO_DEMO
+            flat |= DemoFlatList;
+#endif
+            if (flat)
             {
                 items.AddRange(_visible);
             }
@@ -360,10 +387,49 @@ public partial class MainViewModel
                 }
             }
 
-            _view.Clear();
-            foreach (object item in items)
+            Apply(items);
+        }
+
+        /// <summary>
+        /// Only what changed reaches the list: the same meetings in the same order change nothing, one new or removed
+        /// meeting is one insert or removal. Rebuilding the whole list made it recreate every card and jump while scrolled.
+        /// </summary>
+        private void Apply(List<object> items)
+        {
+            int prefix = 0;
+            while (prefix < _view.Count && prefix < items.Count && Equals(_view[prefix], items[prefix]))
             {
-                _view.Add(item);
+                prefix++;
+            }
+
+            int suffix = 0;
+            while (suffix < _view.Count - prefix && suffix < items.Count - prefix &&
+                   Equals(_view[_view.Count - 1 - suffix], items[items.Count - 1 - suffix]))
+            {
+                suffix++;
+            }
+
+            int remove = _view.Count - prefix - suffix;
+            int insert = items.Count - prefix - suffix;
+            if (remove + insert > 60)
+            {
+                _view.Clear();
+                foreach (object item in items)
+                {
+                    _view.Add(item);
+                }
+
+                return;
+            }
+
+            for (int i = 0; i < remove; i++)
+            {
+                _view.RemoveAt(prefix);
+            }
+
+            for (int i = 0; i < insert; i++)
+            {
+                _view.Insert(prefix + i, items[prefix + i]);
             }
         }
     }
