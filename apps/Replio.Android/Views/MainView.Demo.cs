@@ -174,15 +174,18 @@ public partial class MainView
                     break;
                 case "scroll":
                 case "scroll_flat":
+                case "scroll_rebuild":
                 case "scroll_simple":
                     // The scroll test of CI: «Все встречи», 5 s of the list moving by itself at one speed (the same
                     // distance for every kind of card), then the frames of the next 14 s while adb flings the list.
-                    // scroll_flat: without day headings; scroll_simple: cards of one line on a plain box (what the card
+                    // scroll_flat: without day headings; scroll_rebuild: the same, a new card for every meeting scrolled
+                    // in (the list before MeetingList); scroll_simple: cards of one line on a plain box (what the card
                     // costs). «cards made» counts the rows made ready: about one per row passed when nothing is re-made.
                     Execute(_viewModel.GoHomeCommand);
                     _viewModel.SelectedTopicItem = _viewModel.TopicItems.FirstOrDefault();
 #if REPLIO_DEMO
                     MainViewModel.DemoFlatList = page != "scroll";
+                    MeetingList.KeepCards = page != "scroll_rebuild";
                     _viewModel.DemoRefreshList();
                     if (page == "scroll_simple")
                     {

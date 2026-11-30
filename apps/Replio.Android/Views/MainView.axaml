@@ -681,7 +681,7 @@
                                     <TextBlock x:Name="EmptyText" Margin="0,8,0,0" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" FontSize="14.5" LineHeight="21" Foreground="{DynamicResource EchoSoftTextBrush}" />
                                 </StackPanel>
                             </ScrollViewer>
-                            <ListBox x:Name="SessionsList"
+                            <views:MeetingList x:Name="SessionsList"
                                      Grid.Row="2"
                                      Margin="0,4,0,0"
                                      Padding="0,0,0,100"
@@ -690,13 +690,13 @@
                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                      BorderThickness="0"
                                      Background="Transparent">
-                                <ListBox.DataTemplates>
+                                <views:MeetingList.DataTemplates>
                                     <!-- Every row of the list has a fixed height: a day heading 40 px, a card one height per list.
                                          Avalonia's virtualizing list places the rows it has not made yet by an average height and
                                          re-makes the whole screen of cards when a made row's height turns out different, so rows that
                                          keep their height scroll without re-making cards (2026-11-30, «подлагивает скроллинг»). -->
                                     <DataTemplate DataType="vm:SessionGroupHeader">
-                                        <TextBlock Height="18" Margin="4,14,0,8" FontSize="13" LineHeight="18" FontWeight="Bold" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource EchoMutedBrush}" Text="{Binding Name}" />
+                                        <TextBlock Height="18" Margin="4,14,0,8" FontSize="13" LineHeight="18" FontWeight="Bold" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource EchoMutedBrush}" Text="{Binding Name}" />
                                     </DataTemplate>
                                     <DataTemplate DataType="models:SessionSummary">
                                         <Grid Margin="0,0,0,8" ColumnDefinitions="Auto,*">
@@ -720,10 +720,11 @@
                                                                FontSize="16"
                                                                FontWeight="Bold"
                                                                LineHeight="22"
+                                                               TextWrapping="NoWrap"
                                                                TextTrimming="CharacterEllipsis"
                                                                Text="{Binding Title}" />
                                                     <Grid Height="19" Margin="0,5,0,0" ColumnDefinitions="Auto,*">
-                                                        <TextBlock VerticalAlignment="Center" FontSize="13.5" LineHeight="19" Foreground="{DynamicResource EchoMutedBrush}">
+                                                        <TextBlock VerticalAlignment="Center" FontSize="13.5" LineHeight="19" TextWrapping="NoWrap" Foreground="{DynamicResource EchoMutedBrush}">
                                                             <TextBlock.Text>
                                                                 <MultiBinding Converter="{x:Static views:SessionMetaConverter.Instance}">
                                                                     <Binding Path="StartedAt" />
@@ -738,6 +739,7 @@
                                                                    FontSize="13.5"
                                                                    LineHeight="19"
                                                                    FontWeight="SemiBold"
+                                                                   TextWrapping="NoWrap"
                                                                    TextTrimming="CharacterEllipsis"
                                                                    Foreground="{DynamicResource EchoAccentTextBrush}"
                                                                    Text="{Binding TopicName, StringFormat=' · {0}'}">
@@ -754,6 +756,7 @@
                                                                Margin="0,4,0,0"
                                                                FontSize="13.5"
                                                                LineHeight="19"
+                                                               TextWrapping="NoWrap"
                                                                TextTrimming="CharacterEllipsis"
                                                                Foreground="{DynamicResource EchoSoftTextBrush}"
                                                                Text="{Binding SummaryText, Converter={x:Static views:SummaryPreviewConverter.Instance}}"
@@ -772,8 +775,8 @@
                                             </Button>
                                         </Grid>
                                     </DataTemplate>
-                                </ListBox.DataTemplates>
-                            </ListBox>
+                                </views:MeetingList.DataTemplates>
+                            </views:MeetingList>
                         </Grid>
 
                         <!-- «Задачи»: what was asked and promised in the meetings of the list; a tap on the meeting opens it. -->
