@@ -169,7 +169,7 @@ public partial class ConversationAssistService
             headings[4] + " — one bullet per meeting: \"<HH:mm> «<title>» — <one line on what it was about>\".\n" +
             "Write \"*Нет*\" under a section (except the open questions) that has nothing. No preamble, bullets <= 30 words.";
 
-        LlmResponse response = await CompleteAsync(options, AssistModelTier.Analysis, systemPrompt, fullPrompt, [], cancellationToken);
+        LlmResponse response = await CompleteAsync(options, AssistModelTier.Light, systemPrompt, fullPrompt, [], cancellationToken);
         return AssistResult.From(response, response.Text.Trim());
     }
 

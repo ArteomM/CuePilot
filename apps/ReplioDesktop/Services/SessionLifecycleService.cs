@@ -10,6 +10,12 @@ public sealed class SessionLifecycleService : IDisposable
 {
     private static readonly TimeSpan FlushInterval = TimeSpan.FromSeconds(2);
 
+    /// <summary>
+    /// A recording of another device (or of an older version, which did not say whose it is) that has heard nothing for
+    /// this long is taken as cut short there; until then it may still be going on in a shared data folder.
+    /// </summary>
+    private static readonly TimeSpan AbandonedAfter = TimeSpan.FromMinutes(10);
+
     private readonly ISessionStore _sessionStore;
     private readonly object _sync = new();
     private readonly object _ioSync = new();
@@ -40,7 +46,8 @@ public sealed class SessionLifecycleService : IDisposable
         string title,
         string modeName = AppSettings.GeneralModeName,
         string modeRealtimePrompt = "",
-        string modeNotesTemplate = "")
+        string modeNotesTemplate = "",
+        string? recordedOn = null)
     {
         var session = new SessionSummary
         {
@@ -49,7 +56,8 @@ public sealed class SessionLifecycleService : IDisposable
             Status = SessionStatus.Active,
             ModeName = string.IsNullOrWhiteSpace(modeName) ? AppSettings.GeneralModeName : modeName,
             ModeRealtimePrompt = modeRealtimePrompt ?? string.Empty,
-            ModeNotesTemplate = modeNotesTemplate ?? string.Empty
+            ModeNotesTemplate = modeNotesTemplate ?? string.Empty,
+            RecordedOn = string.IsNullOrWhiteSpace(recordedOn) ? null : recordedOn
         };
 
         lock (_sync)
@@ -607,20 +615,98 @@ public sealed class SessionLifecycleService : IDisposable
         Flush();
     }
 
-    public void CompleteActiveIfAny(string summaryText)
+    /// <summary>
+    /// The recording is over: the meeting goes to the list at once and waits for its summary
+    /// (<see cref="SessionSummary.SummaryPending"/>). Written now, so it survives the app closing or falling while the
+    /// summary is made. False when the meeting is gone or was not being recorded.
+    /// </summary>
+    public bool EndRecording(string sessionId)
+    {
+        bool ended = false;
+        lock (_sync)
+        {
+            if (Find(sessionId) is { Status: SessionStatus.Active } session)
+            {
+                EndSession(session, DateTime.Now);
+                MarkDirty(sessionId);
+                ended = true;
+            }
+        }
+
+        if (ended)
+        {
+            Flush();
+        }
+
+        return ended;
+    }
+
+    /// <summary>
+    /// Nothing is being recorded by this app now (on launch, or before a new recording), so a meeting of this device that
+    /// still «идёт» was cut short: the app was closed, killed by an installer or fell. It is ended where it last heard
+    /// something and waits for its summary. Another device's recording in a shared data folder is left alone until it
+    /// has heard nothing for <see cref="AbandonedAfter"/>. Returns the meetings ended.
+    /// </summary>
+    public IReadOnlyList<string> EndInterruptedRecordings(string deviceId)
+    {
+        List<string> ended = [];
+        lock (_sync)
+        {
+            DateTime now = DateTime.Now;
+            foreach (SessionSummary session in _sessions.Where(s => s.Status == SessionStatus.Active))
+            {
+                DateTime lastHeard = LastActivity(session, now);
+                bool ours = !string.IsNullOrWhiteSpace(deviceId) && session.RecordedOn == deviceId;
+                if (!ours && now - lastHeard < AbandonedAfter)
+                {
+                    continue;
+                }
+
+                EndSession(session, lastHeard);
+                MarkDirty(session.Id);
+                ended.Add(session.Id);
+            }
+        }
+
+        if (ended.Count > 0)
+        {
+            Flush();
+        }
+
+        return ended;
+    }
+
+    /// <summary>Meetings whose recording ended but whose summary was not made yet, oldest first.</summary>
+    public IReadOnlyList<SessionSummary> LoadPendingSummaries()
     {
         lock (_sync)
         {
-            SessionSummary? active = _sessions.FirstOrDefault(s => s.Status == SessionStatus.Active);
-            if (active == null)
-            {
-                return;
-            }
-
-            CompleteSession(active, summaryText);
-            MarkDirty(active.Id);
+            return _sessions.Where(s => s.SummaryPending && s.Status == SessionStatus.Completed).OrderBy(s => s.StartedAt).ToList();
         }
+    }
 
+    /// <summary>
+    /// A summary of a pending meeting is being made: counted and written first, so a summary that takes the app down
+    /// is not started again forever. Returns the attempts so far, this one included.
+    /// </summary>
+    public int BeginSummaryAttempt(string sessionId)
+    {
+        int attempts = 0;
+        Mutate(sessionId, session => attempts = ++session.SummaryAttempts);
+        Flush();
+        return attempts;
+    }
+
+    /// <summary>The summary of an ended recording is in place (the AI's or the fallback): the meeting no longer waits.</summary>
+    public void FinishSummary(string sessionId, string summaryText)
+    {
+        Mutate(sessionId, session =>
+        {
+            session.SummaryText = summaryText;
+            session.SummaryUpdatedAt = DateTime.Now;
+            session.SummaryPending = false;
+            session.SummaryAttempts = 0;
+        });
         Flush();
     }
 
@@ -747,10 +833,42 @@ public sealed class SessionLifecycleService : IDisposable
 
     private static void CompleteSession(SessionSummary session, string summaryText)
     {
-        session.EndedAt = DateTime.Now;
-        session.Status = SessionStatus.Completed;
+        // A meeting ended by EndRecording keeps its end; the summary does not move it by the time it took.
+        if (session.Status != SessionStatus.Completed || session.EndedAt == null)
+        {
+            session.EndedAt = DateTime.Now;
+            session.Status = SessionStatus.Completed;
+            session.Usage.SessionDurationMinutes = Math.Max(0.1, (session.EndedAt.Value - session.StartedAt).TotalMinutes);
+        }
+
         session.SummaryText = summaryText;
-        session.SummaryUpdatedAt = session.EndedAt;
-        session.Usage.SessionDurationMinutes = Math.Max(0.1, (session.EndedAt.Value - session.StartedAt).TotalMinutes);
+        session.SummaryUpdatedAt = DateTime.Now;
+        session.SummaryPending = false;
+        session.SummaryAttempts = 0;
+    }
+
+    private static void EndSession(SessionSummary session, DateTime endedAt)
+    {
+        session.EndedAt = endedAt;
+        session.Status = SessionStatus.Completed;
+        session.SummaryPending = true;
+        session.Usage.SessionDurationMinutes = Math.Max(0.1, (endedAt - session.StartedAt).TotalMinutes);
+    }
+
+    /// <summary>When the recording last heard or saw something: its last line, frame or screenshot (never later than now).</summary>
+    private static DateTime LastActivity(SessionSummary session, DateTime now)
+    {
+        DateTime last = session.StartedAt.AddMinutes(Math.Max(0, session.Usage.SessionDurationMinutes));
+        foreach (DateTime at in session.Transcript.Select(l => l.Timestamp)
+                     .Concat(session.VisualFrames.Select(f => f.Timestamp))
+                     .Concat(session.Screenshots.Select(s => s.Timestamp)))
+        {
+            if (at > last)
+            {
+                last = at;
+            }
+        }
+
+        return last > now ? now : last < session.StartedAt ? session.StartedAt : last;
     }
 }

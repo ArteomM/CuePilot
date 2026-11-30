@@ -1218,6 +1218,7 @@
   <data name="ImportRecordingTranscribingNote" xml:space="preserve"><value>Transcribing the recording: {0} of {1}. The summary appears here when it is ready.</value></data>
   <data name="ImportRecordingTranscribingUnknownNote" xml:space="preserve"><value>Transcribing the recording: {0} done. The summary appears here when it is ready.</value></data>
   <data name="ImportRecordingSummaryNote" xml:space="preserve"><value>The recording is transcribed, writing the summary…</value></data>
+  <data name="RecordingSummaryPendingNote" xml:space="preserve"><value>The recording has ended, writing the summary…</value></data>
   <data name="ImportRecordingEmptyNote" xml:space="preserve"><value>No speech was recognised in the recording, so there is no summary.</value></data>
   <data name="ImportRecordingFailedNote" xml:space="preserve"><value>The recording could not be transcribed. {0}</value></data>
   <data name="ImportRecordingFailedHint" xml:space="preserve"><value>Add it again with «Transcribe a recording» or drop the file onto the window.</value></data>

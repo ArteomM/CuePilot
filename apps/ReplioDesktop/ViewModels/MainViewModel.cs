@@ -341,8 +341,10 @@ public partial class MainViewModel : ObservableObject
         InitializeRecordingImport();
         InitializeAutoImport();
         InitializeCallOffer();
+        EndInterruptedRecordingsOnLaunch();
         RefreshSessionList();
         _ = ResumeInterruptedImportsAsync();
+        _ = ResumePendingSummariesAsync(TimeSpan.FromSeconds(6));
         CleanupVisualContextInBackground();
         // %AppData%\Replio\AGENTS.md tells a local AI agent where the «replio» command and the sessions are.
         _ = Task.Run(() => AgentGuide.WriteIfChanged(AgentGuide.FindCli()));
@@ -1585,6 +1587,14 @@ public partial class MainViewModel : ObservableObject
         ShutdownPrompter();
         FlushSessionComments();
         SaveSessionInterlocutor();
+        if (_currentSessionId.Length > 0)
+        {
+            // Closed (or closed for an update) during a recording: the meeting ends now and gets its summary on the next launch.
+            _sessionLifecycleService.EndRecording(_currentSessionId);
+            AppendLog("[session] Recording ended by closing the app; the summary is made on the next launch.");
+            _currentSessionId = string.Empty;
+        }
+
         _captureOrchestrator.Kill();
         DisposeMeetingAudio();
         _visualContextCapture.Stop();
@@ -1704,7 +1714,12 @@ public partial class MainViewModel : ObservableObject
 
         try
         {
-            _sessionLifecycleService.CompleteActiveIfAny(L["SessionSummaryFallback"]);
+            // A recording of this device left unfinished (it should not be there: the launch ends them) gets its summary.
+            if (_sessionLifecycleService.EndInterruptedRecordings(_settings.ReplioDeviceId).Count > 0)
+            {
+                _ = ResumePendingSummariesAsync(TimeSpan.Zero);
+            }
+
             // A meeting of the calendar going on now names the recording; outside a group, its people choose the group.
             CalendarEvent? calendarMeeting = CalendarEventAt(DateTime.Now);
             SessionTopic? recordTopic = SelectedTopic ?? (calendarMeeting != null ? GuessTopicForEvent(calendarMeeting) : null);
@@ -1715,7 +1730,8 @@ public partial class MainViewModel : ObservableObject
                 NewSessionTitle(DateTime.Now),
                 MeetingPresetName(meetingStyle.Preset),
                 meetingStyle.Guidance,
-                meetingStyle.SummaryFormat);
+                meetingStyle.SummaryFormat,
+                _settings.ReplioDeviceId);
             if (recordTopic is { } selectedTopic)
             {
                 // A recording started while a topic is open belongs to that topic.
@@ -1812,17 +1828,12 @@ public partial class MainViewModel : ObservableObject
                 // Nothing was heard: no AI summary, name or topic update for it (they cost the plan and say nothing).
                 CompleteEmptySession(sessionId);
             }
-            else
+            else if (_sessionLifecycleService.EndRecording(sessionId))
             {
-                string sessionSummary = await BuildFinalSessionSummaryAsync(active);
-                _sessionLifecycleService.Complete(sessionId, sessionSummary);
-                _currentSessionSummary = sessionSummary;
+                // The meeting is in the list and on disk before the summary is asked for: if the app closes or falls
+                // meanwhile, the next launch makes the summary (MainViewModel.PendingSummary.cs).
                 RefreshSessionList();
-                CurrentSessionSummary = _currentSessionSummary;
-                // Not named during the call: the name comes from the summary, in the background; then to Telegram.
-                _ = TitleThenShareAsync(sessionId, sessionSummary);
-                // A meeting of a topic brings the topic's «Сводка» and graph up to date by itself.
-                _ = AutoActualizeTopicAfterSessionAsync(sessionId);
+                await SummarizeEndedRecordingAsync(sessionId);
             }
         }
         SelectedSessionTab = "Summary";
@@ -1840,7 +1851,10 @@ public partial class MainViewModel : ObservableObject
     /// <summary><paramref name="purpose"/>: «record» for a meeting made from a file (its hours count at half on the gateway).</summary>
     private async Task<string> BuildFinalSessionSummaryAsync(SessionSummary? session, string? purpose = null)
     {
-        string fallback = BuildSummaryText(session);
+        // An ended recording waiting for this summary: without the AI it keeps its last lines, not the waiting note.
+        string fallback = session is { SummaryPending: true, Transcript.Count: > 0 } && string.IsNullOrWhiteSpace(session.SummaryText)
+            ? TranscriptTailText(session)
+            : BuildSummaryText(session);
         if (session == null)
         {
             return fallback;
@@ -2017,6 +2031,14 @@ public partial class MainViewModel : ObservableObject
         }
 
         IsCapturing = running;
+        if (!running && _currentSessionId.Length > 0 &&
+            _sessionLifecycleService.GetById(_currentSessionId) is { Status: SessionStatus.Active })
+        {
+            // DesktopCapture ended by itself (no «Стоп»): the meeting is finished as after «Стоп», not left «идёт».
+            AppendLog("[session] Capture ended without a stop: finishing the meeting.");
+            _ = StopCaptureAsync();
+        }
+
         OnCaptureStateChangedForCalls(running);
         RefreshMeetingAudio();
         OnPrompterRecordingChanged(running);
@@ -2318,10 +2340,12 @@ public partial class MainViewModel : ObservableObject
             CompletedSessions.Add(session);
         }
 
-        SessionSummary? active = sessions.FirstOrDefault(s => s.Status == SessionStatus.Active);
+        // Only the recording this app is making: another device's recording in a shared data folder is not ours to continue.
+        SessionSummary? active = _currentSessionId.Length == 0
+            ? null
+            : sessions.FirstOrDefault(s => s.Status == SessionStatus.Active && s.Id == _currentSessionId);
         if (active != null)
         {
-            _currentSessionId = active.Id;
             CurrentSessionTitle = active.Title;
             EditableSessionTitle = active.Title;
             IsEditingSessionTitle = false;
@@ -2398,12 +2422,14 @@ public partial class MainViewModel : ObservableObject
                 return L["SessionSummaryFallback"];
             }
 
+            if (session.SummaryPending)
+            {
+                return L["RecordingSummaryPendingNote"];
+            }
+
             if (session.Transcript.Count > 0)
             {
-                IEnumerable<string> recentLines = session.Transcript
-                    .TakeLast(8)
-                    .Select(t => "• " + t.Text);
-                return string.Join(Environment.NewLine, recentLines);
+                return TranscriptTailText(session);
             }
         }
 
@@ -3027,6 +3053,8 @@ public partial class MainViewModel : ObservableObject
             Endpoint = purpose == null ? BuildLlmEndpoint() : EndpointWithPurpose(purpose),
             FastModel = EffectiveFastModel,
             AnalysisModel = EffectiveAnalysisModel,
+            // Group «Сводка» and graph, «Итоги дня», email: Claude Haiku through the Replio gateway (AssistModelTier.Light).
+            LightEndpoint = IsManagedAi ? EndpointWithPurpose("light") : null,
             // «Глубокий режим» is gone (Arteom 2026-11-25): through replio.ru it changed nothing, so every request
             // uses the plan's models with the usual thinking; an old "SmartModeEnabled": true in settings.json is ignored.
             SmartModeEnabled = false,

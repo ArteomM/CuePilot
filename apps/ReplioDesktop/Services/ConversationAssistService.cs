@@ -326,7 +326,7 @@ public partial class ConversationAssistService
             "Return a ready-to-send email draft in Russian plain text: subject line, greeting, short recap, " +
             "action items with owners and deadlines, closing. No markdown.";
 
-        LlmResponse response = await CompleteAsync(options, AssistModelTier.Analysis, systemPrompt, fullPrompt, images, cancellationToken);
+        LlmResponse response = await CompleteAsync(options, AssistModelTier.Light, systemPrompt, fullPrompt, images, cancellationToken);
         return AssistResult.From(response, response.Text);
     }
 
@@ -338,7 +338,7 @@ public partial class ConversationAssistService
         IReadOnlyList<AssistImageInput> images,
         CancellationToken cancellationToken)
     {
-        bool analysis = tier == AssistModelTier.Analysis;
+        bool analysis = tier != AssistModelTier.Fast;
         string model = analysis && !string.IsNullOrWhiteSpace(options.AnalysisModel)
             ? options.AnalysisModel
             : options.FastModel;
@@ -356,7 +356,7 @@ public partial class ConversationAssistService
         }
 
         return _openAiClient.CompleteAsync(
-            options.Endpoint,
+            tier == AssistModelTier.Light && options.LightEndpoint != null ? options.LightEndpoint : options.Endpoint,
             new LlmRequest
             {
                 Model = model,
@@ -848,7 +848,15 @@ public partial class ConversationAssistService
 public enum AssistModelTier
 {
     Fast,
-    Analysis
+    Analysis,
+
+    /// <summary>
+    /// The analysis model for work made from summaries rather than from a raw transcript: the group «Сводка» and graph
+    /// (rebuilt after every meeting of a group), «Итоги дня», the follow-up email. Through Replio these requests carry
+    /// «X-Replio-Purpose: light» and the gateway answers them with Claude Haiku (Артём 2026-11-30: ~20 ₽ less per
+    /// meeting of a group); meeting summaries and questions stay on the plan's analysis model.
+    /// </summary>
+    Light
 }
 
 public sealed class AssistOptions
@@ -856,6 +864,8 @@ public sealed class AssistOptions
     public required LlmEndpoint Endpoint { get; init; }
     public required string FastModel { get; init; }
     public string AnalysisModel { get; init; } = string.Empty;
+    /// <summary>The endpoint for <see cref="AssistModelTier.Light"/> requests (Replio: «X-Replio-Purpose: light»); null = <see cref="Endpoint"/>.</summary>
+    public LlmEndpoint? LightEndpoint { get; init; }
     public bool SmartModeEnabled { get; init; }
     public required AppSettings Settings { get; init; }
     /// <summary>Overview and earlier summaries of the session's topic for the live hints; empty without a topic.</summary>

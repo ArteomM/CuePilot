@@ -150,7 +150,7 @@ public partial class MainViewModel
         try
         {
             // A recording is still being summarized when its sound is saved: the voices wait for the summary.
-            for (int i = 0; i < 300 && _sessionLifecycleService.GetById(sessionId) is { Status: SessionStatus.Active }; i++)
+            for (int i = 0; i < 300 && _sessionLifecycleService.GetById(sessionId) is { Status: SessionStatus.Active } or { SummaryPending: true }; i++)
             {
                 await Task.Delay(2000);
             }

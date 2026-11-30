@@ -82,7 +82,7 @@ public partial class ConversationAssistService
             "## Хронология\n- <date>: <what happened in that session, one line>\n\n" +
             "Rules: no preamble, bullets <= 30 words, write in Russian, omit a section's bullets only if nothing is known (write \"—\").";
 
-        LlmResponse response = await CompleteAsync(options, AssistModelTier.Analysis, systemPrompt, fullPrompt, [], cancellationToken);
+        LlmResponse response = await CompleteAsync(options, AssistModelTier.Light, systemPrompt, fullPrompt, [], cancellationToken);
         return AssistResult.From(response, response.Text.Trim());
     }
 
@@ -217,7 +217,7 @@ public partial class ConversationAssistService
             "Rules: 15-70 nodes ranked by importance; every node has at least one edge; no edges to missing ids; " +
             "labels <= 40 characters; documents attached to the group are nodes of type document; JSON only, no Markdown fences.";
 
-        LlmResponse response = await CompleteAsync(options, AssistModelTier.Analysis, systemPrompt, fullPrompt, [], cancellationToken);
+        LlmResponse response = await CompleteAsync(options, AssistModelTier.Light, systemPrompt, fullPrompt, [], cancellationToken);
         TopicGraph graph = ParseGraph(response.Text);
         return (graph, AssistResult.From(response, response.Text));
     }
