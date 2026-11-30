@@ -3291,6 +3291,18 @@
                                         <controls:EchoThinkingDots DockPanel.Dock="Left" Margin="0,0,8,0" VerticalAlignment="Center" IsVisible="{Binding IsTelegramWaiting}" />
                                         <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource EchoTextBrush}" Text="{Binding TelegramStateText}" />
                                     </DockPanel>
+                                    <!-- The link did not open Telegram: «/start код» to send the bot by hand. -->
+                                    <Border Margin="0,8,0,0" Padding="12,8" CornerRadius="8" Background="{DynamicResource EchoSurfaceAltBrush}" BorderBrush="{DynamicResource EchoBorderBrush}" BorderThickness="1"
+                                            IsVisible="{Binding HasTelegramManual}">
+                                        <StackPanel>
+                                            <TextBlock TextWrapping="Wrap" Classes="settingsHint" Text="{Binding TelegramManualText}" />
+                                            <DockPanel Margin="0,6,0,0">
+                                                <Button DockPanel.Dock="Right" Height="30" Margin="8,0,0,0" Padding="12,0" Command="{Binding CopyTelegramCodeCommand}" Content="{Binding L[CopyText]}" />
+                                                <TextBox Classes="readOnlyText" VerticalAlignment="Center" Background="Transparent" BorderThickness="0" Padding="0" FontSize="14" FontWeight="SemiBold" IsReadOnly="True"
+                                                         Foreground="{DynamicResource EchoTextBrush}" Text="{Binding TelegramManualCommand, Mode=OneWay}" />
+                                            </DockPanel>
+                                        </StackPanel>
+                                    </Border>
                                     <ItemsControl Margin="0,4,0,0" ItemsSource="{Binding TelegramChats}" IsVisible="{Binding HasTelegramChats}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>

@@ -1397,6 +1397,8 @@
   <data name="TelegramSignIn" xml:space="preserve"><value>Войдите в аккаунт Replio, чтобы подключить Telegram.</value></data>
   <data name="TelegramUnavailable" xml:space="preserve"><value>Telegram скоро появится: сервер Replio ещё не подключён к нему.</value></data>
   <data name="TelegramWaiting" xml:space="preserve"><value>Откройте Telegram и нажмите «Запустить» (в группе — добавьте бота). Жду…</value></data>
+  <data name="TelegramManualPrivate" xml:space="preserve"><value>Telegram не открылся? Найдите в нём бота {0} и отправьте ему:</value></data>
+  <data name="TelegramManualGroup" xml:space="preserve"><value>Telegram не открылся? Добавьте бота {0} в группу и отправьте там:</value></data>
   <data name="TelegramNoChats" xml:space="preserve"><value>Чаты пока не подключены.</value></data>
   <data name="TelegramOffline" xml:space="preserve"><value>Сервер Replio не ответил. Проверьте интернет и попробуйте ещё раз.</value></data>
   <data name="TelegramConnectPrivate" xml:space="preserve"><value>Подключить свой чат</value></data>

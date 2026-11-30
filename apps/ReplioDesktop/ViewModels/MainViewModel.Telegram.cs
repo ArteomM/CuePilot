@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 using ReplioDesktop.Models;
@@ -26,11 +27,15 @@ public partial class MainViewModel
     public const string ShareDay = "day";
 
     private const int TelegramInherit = -1;
-    private static readonly TimeSpan TelegramConnectWait = TimeSpan.FromMinutes(3);
+    // Long enough to find the bot and send the code by hand; the code itself works for half an hour.
+    private static readonly TimeSpan TelegramConnectWait = TimeSpan.FromMinutes(10);
 
     private bool _telegramLoaded;
     private bool _telegramBusy;
     private bool _telegramWaiting;
+    private string _telegramBot = string.Empty;
+    private string _telegramCode = string.Empty;
+    private bool _telegramGroupLink;
     private string _telegramError = string.Empty;
     private CancellationTokenSource? _telegramWait;
     private UiTimer? _telegramDayTimer;
@@ -48,6 +53,7 @@ public partial class MainViewModel
     public RelayCommand ConnectTelegramGroupCommand { get; private set; } = null!;
     public RelayCommand RemoveTelegramChatCommand { get; private set; } = null!;
     public RelayCommand ShareToTelegramCommand { get; private set; } = null!;
+    public RelayCommand CopyTelegramCodeCommand { get; private set; } = null!;
 
     public bool IsSettingsIntegrations { get => SettingsSection == SettingsIntegrations; set { if (value) SettingsSection = SettingsIntegrations; } }
 
@@ -70,6 +76,16 @@ public partial class MainViewModel
         : string.Empty;
 
     public bool HasTelegramStateText => TelegramStateText.Length > 0;
+
+    /// <summary>While waiting: what to send the bot by hand if the link did not open Telegram.</summary>
+    public bool HasTelegramManual => _telegramWaiting && _telegramCode.Length > 0 && _telegramBot.Length > 0;
+
+    public string TelegramManualText => string.Format(L[_telegramGroupLink ? "TelegramManualGroup" : "TelegramManualPrivate"], "@" + _telegramBot);
+
+    /// <summary>«/start код» works with every version of the server; in a group the command names the bot.</summary>
+    public string TelegramManualCommand => _telegramCode.Length == 0 ? string.Empty
+        : _telegramGroupLink ? "/start@" + _telegramBot + " " + _telegramCode
+        : "/start " + _telegramCode;
 
     public TelegramTargetOption? SelectedTelegramAfterMeeting
     {
@@ -139,6 +155,14 @@ public partial class MainViewModel
         ConnectTelegramGroupCommand = new RelayCommand(() => _ = ConnectTelegramAsync(group: true), () => CanConnectTelegram);
         RemoveTelegramChatCommand = new RelayCommand(p => { if (p is TelegramChat chat) _ = RemoveTelegramChatAsync(chat); }, p => p is TelegramChat && !_telegramBusy);
         ShareToTelegramCommand = new RelayCommand(p => { if (p is string what) _ = ShareToTelegramAsync(what, null); }, _ => HasTelegramChats);
+        CopyTelegramCodeCommand = new RelayCommand(() =>
+        {
+            if (TelegramManualCommand.Length > 0)
+            {
+                SetClipboardText(TelegramManualCommand);
+                ShowFeedback(L["CopiedFeedback"]);
+            }
+        });
         RebuildTelegramTargets();
         _telegramDayTimer = new UiTimer { Interval = TimeSpan.FromMinutes(1) };
         _telegramDayTimer.Tick += (_, _) => _ = SendEveningDigestIfDueAsync();
@@ -177,7 +201,8 @@ public partial class MainViewModel
         foreach (string name in new[]
         {
             nameof(IsTelegramAvailable), nameof(HasTelegramChats), nameof(CanConnectTelegram), nameof(IsTelegramWaiting),
-            nameof(TelegramStateText), nameof(HasTelegramStateText), nameof(ShowTopicTelegram), nameof(TelegramDayDigestLabel)
+            nameof(TelegramStateText), nameof(HasTelegramStateText), nameof(ShowTopicTelegram), nameof(TelegramDayDigestLabel),
+            nameof(HasTelegramManual), nameof(TelegramManualText), nameof(TelegramManualCommand)
         })
         {
             OnPropertyChanged(name);
@@ -264,7 +289,10 @@ public partial class MainViewModel
         }
     }
 
-    /// <summary>The bot's link opens in Telegram («Запустить» there connects the chat); the app waits for it to appear.</summary>
+    /// <summary>
+    /// The bot's link opens in Telegram («Запустить» there connects the chat); the app waits for it to appear and meanwhile
+    /// shows «/start код» to send the bot by hand, in case the link opened nothing.
+    /// </summary>
     private async Task ConnectTelegramAsync(bool group)
     {
         string key = _replioKey;
@@ -283,7 +311,10 @@ public partial class MainViewModel
         {
             TelegramLink link = await Task.Run(() => _replioClient.LinkTelegramAsync(key, CancellationToken.None));
             HashSet<int> before = TelegramChats.Select(c => c.Id).ToHashSet();
-            OpenUrl(group && link.GroupUrl.Length > 0 ? link.GroupUrl : link.PrivateUrl);
+            _telegramBot = link.Bot;
+            _telegramCode = link.Code;
+            _telegramGroupLink = group;
+            OpenTelegramLink(link, group);
             _telegramWaiting = true;
             _telegramBusy = false;
             OnTelegramStateChanged();
@@ -322,6 +353,7 @@ public partial class MainViewModel
             {
                 _telegramWait = null;
                 _telegramWaiting = false;
+                _telegramCode = string.Empty;
             }
 
             _telegramBusy = false;
@@ -330,6 +362,30 @@ public partial class MainViewModel
         }
     }
 
+    /// <summary>
+    /// Telegram for the computer installed: its own link (tg://) opens the bot right in it, without the browser page that
+    /// asks to open Telegram. Otherwise, or if that fails, the t.me link in the browser (on the phone Telegram takes it itself).
+    /// </summary>
+    private void OpenTelegramLink(TelegramLink link, bool group)
+    {
+        string web = group && link.GroupUrl.Length > 0 ? link.GroupUrl : link.PrivateUrl;
+        if (ExternalUrlOpener == null && link.Bot.Length > 0 && link.Code.Length > 0 && HasTelegramApp())
+        {
+            string app = "tg://resolve?domain=" + Uri.EscapeDataString(link.Bot) + (group ? "&startgroup=" : "&start=") + Uri.EscapeDataString(link.Code);
+            try
+            {
+                Process.Start(new ProcessStartInfo(app) { UseShellExecute = true })?.Dispose();
+                AppendLog("[telegram] Link opened in the Telegram app.");
+                return;
+            }
+            catch (Exception ex)
+            {
+                AppendLog("[telegram] Telegram app did not open: " + ex.Message);
+            }
+        }
+
+        OpenUrl(web);
+    }
     private async Task RemoveTelegramChatAsync(TelegramChat chat)
     {
         string key = _replioKey;

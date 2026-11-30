@@ -13,8 +13,11 @@ public sealed record TelegramChat(int Id, string Title, string Kind)
     public string Display { get; init; } = Title;
 }
 
-/// <summary>Where to connect a chat: the bot's link for a private chat and for adding it to a group.</summary>
-public sealed record TelegramLink(string PrivateUrl, string GroupUrl);
+/// <summary>
+/// Where to connect a chat: the bot's link for a private chat and for adding it to a group, the bot's name and the code
+/// in the link (the user can send the code to the bot by hand when the link does not open Telegram).
+/// </summary>
+public sealed record TelegramLink(string PrivateUrl, string GroupUrl, string Bot = "", string Code = "");
 
 /// <summary>Telegram through the Replio server (server/api/src/telegram.php): the text goes on to the chat and is not kept.</summary>
 public sealed partial class ReplioClient
@@ -26,9 +29,23 @@ public sealed partial class ReplioClient
         EnsureSuccess(status, body);
         using JsonDocument document = JsonDocument.Parse(body);
         JsonElement root = document.RootElement;
-        return new TelegramLink(
-            Json.Text(root, "private_url") ?? throw new InvalidDataException("private_url is missing"),
-            Json.Text(root, "group_url") ?? string.Empty);
+        string privateUrl = Json.Text(root, "private_url") ?? throw new InvalidDataException("private_url is missing");
+        // A server from before the «code» field: the code is the link's «start=».
+        string code = Json.Text(root, "code") ?? CodeFromLink(privateUrl);
+        return new TelegramLink(privateUrl, Json.Text(root, "group_url") ?? string.Empty, (Json.Text(root, "bot") ?? string.Empty).TrimStart('@'), code);
+    }
+
+    private static string CodeFromLink(string url)
+    {
+        int at = url.IndexOf("start=", StringComparison.Ordinal);
+        if (at < 0)
+        {
+            return string.Empty;
+        }
+
+        string code = url[(at + "start=".Length)..];
+        int end = code.IndexOf('&');
+        return end >= 0 ? code[..end] : code;
     }
 
     public async Task<IReadOnlyList<TelegramChat>> GetTelegramChatsAsync(string key, CancellationToken token)

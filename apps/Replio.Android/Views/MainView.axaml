@@ -1784,6 +1784,16 @@
                                             <controls:EchoThinkingDots DockPanel.Dock="Left" Margin="0,0,10,0" VerticalAlignment="Center" IsVisible="{Binding IsTelegramWaiting}" />
                                             <TextBlock VerticalAlignment="Center" FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource EchoTextBrush}" Text="{Binding TelegramStateText}" />
                                         </DockPanel>
+                                        <!-- The link did not open Telegram: «/start код» to send the bot by hand. -->
+                                        <Border Margin="0,8,0,0" Padding="12,10" CornerRadius="10" Background="{DynamicResource EchoSurfaceAltBrush}" BorderBrush="{DynamicResource EchoBorderBrush}" BorderThickness="1"
+                                                IsVisible="{Binding HasTelegramManual}">
+                                            <StackPanel>
+                                                <TextBlock TextWrapping="Wrap" Classes="hint" Text="{Binding TelegramManualText}" />
+                                                <TextBox Classes="readOnlyText" Margin="0,6,0,0" Background="Transparent" BorderThickness="0" Padding="0" FontSize="15" FontWeight="SemiBold" IsReadOnly="True"
+                                                         TextWrapping="Wrap" Foreground="{DynamicResource EchoTextBrush}" Text="{Binding TelegramManualCommand, Mode=OneWay}" />
+                                                <Button HorizontalAlignment="Left" Margin="0,8,0,0" Command="{Binding CopyTelegramCodeCommand}" Content="{Binding L[CopyText]}" />
+                                            </StackPanel>
+                                        </Border>
                                         <ItemsControl Margin="0,4,0,0" ItemsSource="{Binding TelegramChats}" IsVisible="{Binding HasTelegramChats}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
