@@ -1399,10 +1399,24 @@
   <data name="TelegramWaiting" xml:space="preserve"><value>Откройте Telegram и нажмите «Запустить» (в группе — добавьте бота). Жду…</value></data>
   <data name="TelegramManualPrivate" xml:space="preserve"><value>Telegram не открылся? Найдите в нём бота {0} и отправьте ему:</value></data>
   <data name="TelegramManualGroup" xml:space="preserve"><value>Telegram не открылся? Добавьте бота {0} в группу и отправьте там:</value></data>
-  <data name="TelegramNoChats" xml:space="preserve"><value>Чаты пока не подключены.</value></data>
+  <data name="TelegramAccountHint" xml:space="preserve"><value>Чаты привязываются к аккаунту {0}. Бот в Telegram называет его так же.</value></data>
+  <data name="TelegramChatOk" xml:space="preserve"><value>● работает</value></data>
+  <data name="TelegramChatOkLast" xml:space="preserve"><value>● работает · последнее {0}</value></data>
+  <data name="TelegramChatToday" xml:space="preserve"><value>сегодня в {0}</value></data>
+  <data name="TelegramChatYesterday" xml:space="preserve"><value>вчера в {0}</value></data>
+  <data name="TelegramChatPaused" xml:space="preserve"><value>⏸ на паузе: сюда ничего не приходит</value></data>
+  <data name="TelegramChatBlocked" xml:space="preserve"><value>⚠ бот остановлен: откройте его в Telegram и нажмите «Перезапустить»</value></data>
+  <data name="TelegramTest" xml:space="preserve"><value>Проверить</value></data>
+  <data name="TelegramResume" xml:space="preserve"><value>Продолжить</value></data>
+  <data name="TipTelegramTest" xml:space="preserve"><value>Бот напишет в этот чат «Replio на связи»: так видно, что всё доходит</value></data>
+  <data name="TelegramTestSent" xml:space="preserve"><value>Бот написал в «{0}»: проверьте Telegram</value></data>
+  <data name="TelegramResumed" xml:space="preserve"><value>Снова работает: {0}</value></data>
+  <data name="TelegramSummaryTitle" xml:space="preserve"><value>Итоги</value></data>
+  <data name="TelegramGroupLine" xml:space="preserve"><value>группа «{0}»</value></data>
+  <data name="TelegramNoChats" xml:space="preserve"><value>Чаты пока не подключены. Нажмите «Подключить Telegram»: откроется бот, в нём нажмите «Запустить».</value></data>
   <data name="TelegramOffline" xml:space="preserve"><value>Сервер Replio не ответил. Проверьте интернет и попробуйте ещё раз.</value></data>
-  <data name="TelegramConnectPrivate" xml:space="preserve"><value>Подключить свой чат</value></data>
-  <data name="TelegramConnectGroup" xml:space="preserve"><value>Добавить в группу</value></data>
+  <data name="TelegramConnectPrivate" xml:space="preserve"><value>Подключить Telegram</value></data>
+  <data name="TelegramConnectGroup" xml:space="preserve"><value>Подключить группу</value></data>
   <data name="TelegramRemove" xml:space="preserve"><value>Отключить</value></data>
   <data name="TelegramGroupTitle" xml:space="preserve"><value>{0} (группа)</value></data>
   <data name="TelegramTargetNone" xml:space="preserve"><value>Не присылать</value></data>
@@ -1485,7 +1499,7 @@
   <data name="HelpTopicPhoneTitle" xml:space="preserve"><value>Записи с iPhone и телефона</value></data>
   <data name="HelpTopicPhoneBody" xml:space="preserve"><value>Записи с телефона становятся встречами на компьютере: расшифровка, итоги и название, сразу в нужной группе.&#x0a;&#x0a;**Один раз на компьютере**&#x0a;1. Установите на компьютер Яндекс Диск или iCloud и создайте в нём папку **Replio**.&#x0a;2. **Настройки** → **Встречи** → **Записи с диктофона и из папки** → **Выбрать папку**: папка Replio.&#x0a;3. Нажмите **Папки групп**: у каждой группы появится своя папка.&#x0a;&#x0a;**На iPhone**&#x0a;- **Диктофон**: запись → **Поделиться** → **Сохранить в «Файлы»** → Яндекс Диск или iCloud Drive → **Replio** → папка группы.&#x0a;- Голосовое или файл из мессенджера: **Поделиться** → **Сохранить в «Файлы»**, так же.&#x0a;- В одно касание: в приложении **Команды** создайте команду из действий **Записать аудио** и **Сохранить файл** (папка Replio, спрашивать, куда сохранить) и вынесите её на экран «Домой» или на кнопку действия.&#x0a;&#x0a;Запись вне папок групп станет встречей без группы. Телефон должен догрузить файл, а компьютер быть включён и с запущенным Replio. Час такой записи тратит полчаса тарифа.&#x0a;&#x0a;На Android Replio записывает сам: плитка «Диктофон», виджет и «Поделиться → Replio».</value></data>
   <data name="HelpTopicIntegrationsTitle" xml:space="preserve"><value>Telegram, календарь и CRM</value></data>
-  <data name="HelpTopicIntegrationsBody" xml:space="preserve"><value>Все три настраиваются в **Настройки** → **Интеграции**.&#x0a;&#x0a;- **Telegram**: подключите свой чат или добавьте бота в группу команды. Итоги встреч придут туда сами: для всех встреч или для группы в **Как помогать**. Кнопка «В Telegram» отправит итоги, письмо или задачи вручную.&#x0a;- **Календарь**: вставьте ссылку iCal из Яндекс или Google Календаря. Встреча получит название события, группа подберётся по участникам, а за 5 минут до начала Replio напомнит и предложит подключиться и записать.&#x0a;- **CRM** (amoCRM на тарифах Про и Команда, Битрикс24 скоро): выберите сделку для группы в **Как помогать**. Итоги попадут в историю сделки, а задачи станут задачами сделки.&#x0a;&#x0a;Ссылка календаря и ключ CRM хранятся только на этом компьютере.</value></data>
+  <data name="HelpTopicIntegrationsBody" xml:space="preserve"><value>Все три настраиваются в **Настройки** → **Интеграции**.&#x0a;&#x0a;- **Telegram**: нажмите «Подключить Telegram», откроется бот, в нём нажмите «Запустить». Бот ответит, к какому аккаунту привязан чат. Если нашли бота сами, он даст кнопку «Привязать к аккаунту Replio» со входом через Яндекс ID или VK ID. Итоги встреч придут туда сами: для всех встреч или для группы в **Как помогать**. Кнопка «В Telegram» отправит итоги, письмо или задачи вручную. В боте есть «Статус», «Пауза» и «Отключить», а здесь у каждого чата видно, работает ли он, и есть «Проверить».&#x0a;- **Календарь**: вставьте ссылку iCal из Яндекс или Google Календаря. Встреча получит название события, группа подберётся по участникам, а за 5 минут до начала Replio напомнит и предложит подключиться и записать.&#x0a;- **CRM** (amoCRM на тарифах Про и Команда, Битрикс24 скоро): выберите сделку для группы в **Как помогать**. Итоги попадут в историю сделки, а задачи станут задачами сделки.&#x0a;&#x0a;Ссылка календаря и ключ CRM хранятся только на этом компьютере.</value></data>
   <data name="MeetingCalendarShow" xml:space="preserve"><value>📅 Календарь</value></data>
   <data name="MeetingCalendarShowList" xml:space="preserve"><value>☰ Списком</value></data>
   <data name="TipMeetingCalendarShow" xml:space="preserve"><value>Встречи по месяцам: когда и во сколько они были</value></data>

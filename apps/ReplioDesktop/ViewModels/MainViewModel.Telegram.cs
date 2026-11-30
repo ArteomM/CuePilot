@@ -54,6 +54,15 @@ public partial class MainViewModel
     public RelayCommand RemoveTelegramChatCommand { get; private set; } = null!;
     public RelayCommand ShareToTelegramCommand { get; private set; } = null!;
     public RelayCommand CopyTelegramCodeCommand { get; private set; } = null!;
+    public RelayCommand TestTelegramChatCommand { get; private set; } = null!;
+    public RelayCommand ResumeTelegramChatCommand { get; private set; } = null!;
+
+    /// <summary>«Чаты привязываются к аккаунту Артём»: the same name the bot says in Telegram.</summary>
+    public string TelegramAccountText => IsTelegramAvailable && (_account?.UserName.Trim() ?? string.Empty) is { Length: > 0 } name
+        ? string.Format(L["TelegramAccountHint"], name)
+        : string.Empty;
+
+    public bool HasTelegramAccountText => TelegramAccountText.Length > 0;
 
     public bool IsSettingsIntegrations { get => SettingsSection == SettingsIntegrations; set { if (value) SettingsSection = SettingsIntegrations; } }
 
@@ -101,6 +110,7 @@ public partial class MainViewModel
             PersistSettingsQuietly();
             OnPropertyChanged();
             RebuildTopicTelegramTargets();
+            SyncTelegramRules();
         }
     }
 
@@ -119,6 +129,7 @@ public partial class MainViewModel
             _telegramDayTriedAt = DateTime.MinValue;
             PersistSettingsQuietly();
             OnPropertyChanged();
+            SyncTelegramRules();
         }
     }
 
@@ -146,6 +157,7 @@ public partial class MainViewModel
             topic.TelegramChat = chat;
             SaveTopics();
             OnPropertyChanged();
+            SyncTelegramRules();
         }
     }
 
@@ -155,6 +167,8 @@ public partial class MainViewModel
         ConnectTelegramGroupCommand = new RelayCommand(() => _ = ConnectTelegramAsync(group: true), () => CanConnectTelegram);
         RemoveTelegramChatCommand = new RelayCommand(p => { if (p is TelegramChat chat) _ = RemoveTelegramChatAsync(chat); }, p => p is TelegramChat && !_telegramBusy);
         ShareToTelegramCommand = new RelayCommand(p => { if (p is string what) _ = ShareToTelegramAsync(what, null); }, _ => HasTelegramChats);
+        TestTelegramChatCommand = new RelayCommand(p => { if (p is TelegramChat chat) _ = TelegramChatActionAsync(chat, "test"); }, p => p is TelegramChat { IsWorking: true } && !_telegramBusy);
+        ResumeTelegramChatCommand = new RelayCommand(p => { if (p is TelegramChat chat) _ = TelegramChatActionAsync(chat, "resume"); }, p => p is TelegramChat { CanResume: true } && !_telegramBusy);
         CopyTelegramCodeCommand = new RelayCommand(() =>
         {
             if (TelegramManualCommand.Length > 0)
@@ -202,7 +216,8 @@ public partial class MainViewModel
         {
             nameof(IsTelegramAvailable), nameof(HasTelegramChats), nameof(CanConnectTelegram), nameof(IsTelegramWaiting),
             nameof(TelegramStateText), nameof(HasTelegramStateText), nameof(ShowTopicTelegram), nameof(TelegramDayDigestLabel),
-            nameof(HasTelegramManual), nameof(TelegramManualText), nameof(TelegramManualCommand)
+            nameof(HasTelegramManual), nameof(TelegramManualText), nameof(TelegramManualCommand),
+            nameof(TelegramAccountText), nameof(HasTelegramAccountText)
         })
         {
             OnPropertyChanged(name);
@@ -212,6 +227,8 @@ public partial class MainViewModel
         ConnectTelegramGroupCommand?.RaiseCanExecuteChanged();
         RemoveTelegramChatCommand?.RaiseCanExecuteChanged();
         ShareToTelegramCommand?.RaiseCanExecuteChanged();
+        TestTelegramChatCommand?.RaiseCanExecuteChanged();
+        ResumeTelegramChatCommand?.RaiseCanExecuteChanged();
     }
 
     /// <summary>A group was opened: its own Telegram rule.</summary>
@@ -260,10 +277,99 @@ public partial class MainViewModel
         TelegramChats.Clear();
         foreach (TelegramChat chat in chats)
         {
-            TelegramChats.Add(chat with { Display = ChatTitle(chat) });
+            TelegramChats.Add(chat with { Display = ChatTitle(chat), StateText = ChatState(chat) });
         }
 
         RebuildTelegramTargets();
+        SyncTelegramRules();
+    }
+
+    /// <summary>One line under the chat: works (and when it last got something), paused, or the bot stopped there.</summary>
+    private string ChatState(TelegramChat chat)
+    {
+        if (chat.Blocked)
+        {
+            return L["TelegramChatBlocked"];
+        }
+
+        if (chat.Paused)
+        {
+            return L["TelegramChatPaused"];
+        }
+
+        if (chat.LastSent is not { } sent)
+        {
+            return L["TelegramChatOk"];
+        }
+
+        DateTime local = sent.ToLocalTime();
+        string when = local.Date == DateTime.Today ? string.Format(L["TelegramChatToday"], local.ToString("HH:mm", CultureInfo.InvariantCulture))
+            : local.Date == DateTime.Today.AddDays(-1) ? string.Format(L["TelegramChatYesterday"], local.ToString("HH:mm", CultureInfo.InvariantCulture))
+            : local.ToString(IsEnglishInterface ? "MMM d, HH:mm" : "d MMMM, HH:mm", CultureInfo.CurrentUICulture);
+        return string.Format(L["TelegramChatOkLast"], when);
+    }
+
+    /// <summary>
+    /// Tells the server what Replio sends to each chat by itself, so the bot's «Статус» can say it: summaries after every
+    /// meeting, only some groups' or none, and the «Итоги дня» hour. Group names and texts stay here.
+    /// </summary>
+    private void SyncTelegramRules()
+    {
+        string key = _replioKey;
+        if (key.Length == 0 || !IsTelegramAvailable || TelegramChats.Count == 0)
+        {
+            return;
+        }
+
+        var rules = TelegramChats.Select(chat =>
+        {
+            int everyMeeting = _settings.TelegramAfterMeetingChat;
+            bool all = everyMeeting == chat.Id && _topics.All(t => t.TelegramChat is null || t.TelegramChat == chat.Id);
+            bool some = everyMeeting == chat.Id || _topics.Any(t => t.TelegramChat == chat.Id);
+            return new TelegramRule(chat.Id, all ? "all" : some ? "some" : "none",
+                _settings.TelegramDayDigestChat == chat.Id ? _settings.TelegramDayDigestHour : null);
+        }).ToList();
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await _replioClient.SendTelegramRulesAsync(key, rules, CancellationToken.None);
+            }
+            catch (Exception ex)
+            {
+                AppendLog("[telegram] Rules not sent: " + ex.Message);
+            }
+        });
+    }
+
+    /// <summary>«Проверить» (the bot writes «Replio на связи» there) or «Продолжить» after a pause.</summary>
+    private async Task TelegramChatActionAsync(TelegramChat chat, string action)
+    {
+        string key = _replioKey;
+        if (key.Length == 0)
+        {
+            return;
+        }
+
+        _telegramBusy = true;
+        OnTelegramStateChanged();
+        try
+        {
+            IReadOnlyList<TelegramChat> chats = await Task.Run(() => _replioClient.TelegramChatActionAsync(key, chat.Id, action, CancellationToken.None));
+            SetTelegramChats(chats);
+            ShowFeedback(string.Format(L[action == "test" ? "TelegramTestSent" : "TelegramResumed"], ChatTitle(chat)));
+        }
+        catch (Exception ex)
+        {
+            AppendLog("[telegram] " + action + " failed: " + ex.Message);
+            NotificationRequested?.Invoke(L["ErrorTitle"], ex is ReplioApiException api ? api.Message : L["TelegramOffline"], true);
+            _ = RefreshTelegramChatsAsync();
+        }
+        finally
+        {
+            _telegramBusy = false;
+            OnTelegramStateChanged();
+        }
     }
 
     private async Task RefreshTelegramChatsAsync()
@@ -476,9 +582,15 @@ public partial class MainViewModel
         catch (Exception ex)
         {
             AppendLog("[telegram] Send failed: " + ex.Message);
-            if (ex is ReplioApiException { Code: "chat_gone" or "chat_not_found" })
+            if (ex is ReplioApiException { Code: "chat_gone" or "chat_not_found" or "chat_blocked" or "chat_paused" })
             {
                 _ = RefreshTelegramChatsAsync();
+            }
+
+            // «Пауза» is the user's own choice: an automatic summary simply waits, no warning
+            if (quiet && ex is ReplioApiException { Code: "chat_paused" })
+            {
+                return false;
             }
 
             string message = ex is ReplioApiException api ? api.Message : L["TelegramOffline"];
@@ -487,11 +599,13 @@ public partial class MainViewModel
         }
     }
 
+    /// <summary>«30 ноября, 13:00 · 42 мин · группа «Продажи»»: when, how long and from which group.</summary>
     private string MeetingSubtitle(SessionSummary session)
     {
         string date = session.StartedAt.ToString(IsEnglishInterface ? "MMMM d, HH:mm" : "d MMMM, HH:mm", CultureInfo.CurrentUICulture);
+        string length = session.Usage.SessionDurationMinutes >= 1 ? " · " + session.Usage.SessionDurationText : string.Empty;
         string group = _topics.FirstOrDefault(t => t.Id == session.TopicId)?.Name ?? string.Empty;
-        return group.Length > 0 ? date + " · " + group : date;
+        return date + length + (group.Length > 0 ? " · " + string.Format(L["TelegramGroupLine"], group) : string.Empty);
     }
 
     private IReadOnlyList<string>? MeetingMessage(SessionSummary session, string what)
@@ -503,7 +617,7 @@ public partial class MainViewModel
                 string summary = ReferenceEquals(session, SelectedSession) ? DisplayedSummary : session.SummaryText ?? string.Empty;
                 return string.IsNullOrWhiteSpace(summary)
                     ? null
-                    : TelegramFormat.Split(TelegramFormat.Header(session.Title, subtitle),
+                    : TelegramFormat.Split(TelegramFormat.Header("📝 " + L["TelegramSummaryTitle"] + ": " + session.Title, subtitle),
                         TelegramFormat.FromMarkdown(SessionScreenshots.StripLinks(SessionScreenshots.RemoveSection(summary))));
             case ExportEmail:
                 string email = session.FollowUpEmailText ?? string.Empty;

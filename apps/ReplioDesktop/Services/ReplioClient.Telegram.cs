@@ -1,17 +1,37 @@
+using System.Globalization;
 using System.IO;
 using System.Net.Http;
 using System.Text.Json;
 
 namespace ReplioDesktop.Services;
 
-/// <summary>A Telegram chat connected to the account: the user's own chat or a group with the Replio bot.</summary>
+/// <summary>
+/// A Telegram chat connected to the account: the user's own chat or a group with the Replio bot. Paused: «Пауза» in the
+/// bot or in Replio, nothing is sent there. Blocked: the person stopped the bot in Telegram («Перезапустить» brings it back).
+/// </summary>
 public sealed record TelegramChat(int Id, string Title, string Kind)
 {
     public bool IsGroup => Kind != "private";
 
+    public bool Paused { get; init; }
+
+    public bool Blocked { get; init; }
+
+    public DateTime? LastSent { get; init; }
+
     /// <summary>As the list shows it: «Анна», «Отдел продаж (группа)» (set by the view model in the interface language).</summary>
     public string Display { get; init; } = Title;
+
+    /// <summary>«● работает · последнее сегодня в 13:05», «⏸ на паузе», «⚠ бот остановлен…» (set by the view model).</summary>
+    public string StateText { get; init; } = string.Empty;
+
+    public bool IsWorking => !Paused && !Blocked;
+
+    public bool CanResume => Paused && !Blocked;
 }
+
+/// <summary>What the app itself sends to a chat, for the bot's «Статус»: after meetings «all», «some» or «none», and the «Итоги дня» hour.</summary>
+public sealed record TelegramRule(int Id, string After, int? Day);
 
 /// <summary>
 /// Where to connect a chat: the bot's link for a private chat and for adding it to a group, the bot's name and the code
@@ -64,6 +84,24 @@ public sealed partial class ReplioClient
         return ParseChats(body);
     }
 
+    /// <summary>«Проверить» (a test message from the bot), «Пауза» and «Продолжить»: the chats as they are after it.</summary>
+    public async Task<IReadOnlyList<TelegramChat>> TelegramChatActionAsync(string key, int chatId, string action, CancellationToken token)
+    {
+        using HttpRequestMessage request = Build(HttpMethod.Post, "/telegram/chats/" + chatId + "/" + action, key, new { });
+        (int status, string body) = await SendAsync(request, token).ConfigureAwait(false);
+        EnsureSuccess(status, body);
+        return ParseChats(body);
+    }
+
+    /// <summary>Only what the bot's «Статус» needs: no group names, no meeting texts.</summary>
+    public async Task SendTelegramRulesAsync(string key, IReadOnlyList<TelegramRule> rules, CancellationToken token)
+    {
+        using HttpRequestMessage request = Build(HttpMethod.Post, "/telegram/rules", key,
+            new { chats = rules.Select(r => new { id = r.Id, after = r.After, day = r.Day }).ToList() });
+        (int status, string body) = await SendAsync(request, token).ConfigureAwait(false);
+        EnsureSuccess(status, body);
+    }
+
     /// <summary>The messages, already in Telegram's HTML (TelegramFormat), go one after another.</summary>
     public async Task SendTelegramAsync(string key, int chatId, IReadOnlyList<string> parts, CancellationToken token)
     {
@@ -81,7 +119,13 @@ public sealed partial class ReplioClient
         }
 
         return chats.EnumerateArray()
-            .Select(chat => new TelegramChat(Json.Int(chat, "id") ?? 0, Json.Text(chat, "title") ?? "Telegram", Json.Text(chat, "kind") ?? "private"))
+            .Select(chat => new TelegramChat(Json.Int(chat, "id") ?? 0, Json.Text(chat, "title") ?? "Telegram", Json.Text(chat, "kind") ?? "private")
+            {
+                Paused = Json.Bool(chat, "paused"),
+                Blocked = Json.Bool(chat, "blocked"),
+                LastSent = DateTime.TryParse(Json.Text(chat, "last_sent"), CultureInfo.InvariantCulture,
+                    DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out DateTime sent) ? sent : null
+            })
             .Where(chat => chat.Id > 0)
             .ToList();
     }

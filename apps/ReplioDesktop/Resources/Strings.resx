@@ -1399,10 +1399,24 @@
   <data name="TelegramWaiting" xml:space="preserve"><value>Open Telegram and press «Start» (in a group, add the bot). Waiting…</value></data>
   <data name="TelegramManualPrivate" xml:space="preserve"><value>Telegram didn't open? Find the bot {0} there and send it:</value></data>
   <data name="TelegramManualGroup" xml:space="preserve"><value>Telegram didn't open? Add the bot {0} to the group and send there:</value></data>
-  <data name="TelegramNoChats" xml:space="preserve"><value>No chats connected yet.</value></data>
+  <data name="TelegramAccountHint" xml:space="preserve"><value>Chats are linked to the account {0}. The bot in Telegram names it the same way.</value></data>
+  <data name="TelegramChatOk" xml:space="preserve"><value>● working</value></data>
+  <data name="TelegramChatOkLast" xml:space="preserve"><value>● working · last {0}</value></data>
+  <data name="TelegramChatToday" xml:space="preserve"><value>today at {0}</value></data>
+  <data name="TelegramChatYesterday" xml:space="preserve"><value>yesterday at {0}</value></data>
+  <data name="TelegramChatPaused" xml:space="preserve"><value>⏸ paused: nothing is sent here</value></data>
+  <data name="TelegramChatBlocked" xml:space="preserve"><value>⚠ the bot is stopped: open it in Telegram and press «Restart»</value></data>
+  <data name="TelegramTest" xml:space="preserve"><value>Test</value></data>
+  <data name="TelegramResume" xml:space="preserve"><value>Resume</value></data>
+  <data name="TipTelegramTest" xml:space="preserve"><value>The bot writes «Replio is here» to this chat, so you see that messages arrive</value></data>
+  <data name="TelegramTestSent" xml:space="preserve"><value>The bot wrote to «{0}»: check Telegram</value></data>
+  <data name="TelegramResumed" xml:space="preserve"><value>Working again: {0}</value></data>
+  <data name="TelegramSummaryTitle" xml:space="preserve"><value>Summary</value></data>
+  <data name="TelegramGroupLine" xml:space="preserve"><value>group «{0}»</value></data>
+  <data name="TelegramNoChats" xml:space="preserve"><value>No chats connected yet. Press «Connect Telegram»: the bot opens, press «Start» there.</value></data>
   <data name="TelegramOffline" xml:space="preserve"><value>The Replio server did not answer. Check the internet and try again.</value></data>
-  <data name="TelegramConnectPrivate" xml:space="preserve"><value>Connect my chat</value></data>
-  <data name="TelegramConnectGroup" xml:space="preserve"><value>Add to a group</value></data>
+  <data name="TelegramConnectPrivate" xml:space="preserve"><value>Connect Telegram</value></data>
+  <data name="TelegramConnectGroup" xml:space="preserve"><value>Connect a group</value></data>
   <data name="TelegramRemove" xml:space="preserve"><value>Disconnect</value></data>
   <data name="TelegramGroupTitle" xml:space="preserve"><value>{0} (group)</value></data>
   <data name="TelegramTargetNone" xml:space="preserve"><value>Don't send</value></data>
@@ -1485,7 +1499,7 @@
   <data name="HelpTopicPhoneTitle" xml:space="preserve"><value>Recordings from iPhone and other phones</value></data>
   <data name="HelpTopicPhoneBody" xml:space="preserve"><value>Recordings made on a phone become meetings on the computer: transcript, summary and name, in the right group.&#x0a;&#x0a;**Once, on the computer**&#x0a;1. Install Yandex Disk or iCloud on the computer and make a **Replio** folder in it.&#x0a;2. **Settings** → **Meetings** → **Recordings from a dictaphone and a folder** → **Choose folder**: the Replio folder.&#x0a;3. Press **Group folders**: each group gets its folder.&#x0a;&#x0a;**On the iPhone**&#x0a;- **Voice Memos**: a recording → **Share** → **Save to Files** → Yandex Disk or iCloud Drive → **Replio** → the group's folder.&#x0a;- A voice message or a file from a messenger: **Share** → **Save to Files**, the same way.&#x0a;- In one tap: in **Shortcuts** make a shortcut with the actions **Record Audio** and **Save File** (the Replio folder, ask where to save), and put it on the home screen or the Action button.&#x0a;&#x0a;A recording outside group folders becomes a meeting without a group. The phone has to finish uploading the file, and the computer has to be on with Replio running. An hour of such a recording spends half an hour of the plan.&#x0a;&#x0a;On Android, Replio itself records: the dictaphone tile, the widget and «Share → Replio».</value></data>
   <data name="HelpTopicIntegrationsTitle" xml:space="preserve"><value>Telegram, calendar and CRM</value></data>
-  <data name="HelpTopicIntegrationsBody" xml:space="preserve"><value>All three are set up in **Settings** → **Integrations**.&#x0a;&#x0a;- **Telegram**: connect your chat or add the bot to your team's group. Meeting summaries come there by themselves: for all meetings, or for a group in **How to help**. The «To Telegram» button sends a summary, an email or tasks by hand.&#x0a;- **Calendar**: paste the iCal link of the Yandex or Google calendar. A meeting gets the event's name, the group is guessed by its participants, and 5 minutes before the start Replio reminds you and offers to join and record.&#x0a;- **CRM** (amoCRM on the Pro and Team plans, Bitrix24 soon): choose a deal for a group in **How to help**. The summary goes to the deal's history and the tasks become the deal's tasks.&#x0a;&#x0a;The calendar link and the CRM key stay on this computer.</value></data>
+  <data name="HelpTopicIntegrationsBody" xml:space="preserve"><value>All three are set up in **Settings** → **Integrations**.&#x0a;&#x0a;- **Telegram**: press «Connect Telegram», the bot opens, press «Start» there. The bot replies which account the chat is linked to. If you found the bot yourself, it gives a «Link to the Replio account» button with sign-in through Yandex ID or VK ID. Meeting summaries come there by themselves: for all meetings, or for a group in **How to help**. The «To Telegram» button sends a summary, an email or tasks by hand. The bot has «Status», «Pause» and «Disconnect», and here each chat shows whether it works, with a «Test» button.&#x0a;- **Calendar**: paste the iCal link of the Yandex or Google calendar. A meeting gets the event's name, the group is guessed by its participants, and 5 minutes before the start Replio reminds you and offers to join and record.&#x0a;- **CRM** (amoCRM on the Pro and Team plans, Bitrix24 soon): choose a deal for a group in **How to help**. The summary goes to the deal's history and the tasks become the deal's tasks.&#x0a;&#x0a;The calendar link and the CRM key stay on this computer.</value></data>
   <data name="MeetingCalendarShow" xml:space="preserve"><value>📅 Calendar</value></data>
   <data name="MeetingCalendarShowList" xml:space="preserve"><value>☰ List</value></data>
   <data name="TipMeetingCalendarShow" xml:space="preserve"><value>The meetings by month: when and at what time they were</value></data>

@@ -3306,12 +3306,25 @@
                                     <ItemsControl Margin="0,4,0,0" ItemsSource="{Binding TelegramChats}" IsVisible="{Binding HasTelegramChats}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
+                                                <!-- A chat: its name, whether it works (last message, paused, the bot stopped) and «Проверить» / «Продолжить» / «Отключить». -->
                                                 <Border Margin="0,6,0,0" Padding="12,6" CornerRadius="8" Background="{DynamicResource EchoSurfaceAltBrush}" BorderBrush="{DynamicResource EchoBorderBrush}" BorderThickness="1">
                                                     <DockPanel>
-                                                        <Button DockPanel.Dock="Right" Height="30" Padding="12,0" CommandParameter="{Binding}"
-                                                                Command="{Binding $parent[Window].DataContext.RemoveTelegramChatCommand}"
-                                                                Content="{Binding $parent[Window].DataContext.L[TelegramRemove]}" />
-                                                        <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource EchoTextBrush}" Text="{Binding Display}" />
+                                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                                            <Button Height="30" Margin="8,0,0,0" Padding="12,0" CommandParameter="{Binding}" IsVisible="{Binding IsWorking}"
+                                                                    Command="{Binding $parent[Window].DataContext.TestTelegramChatCommand}"
+                                                                    ToolTip.Tip="{Binding $parent[Window].DataContext.L[TipTelegramTest]}"
+                                                                    Content="{Binding $parent[Window].DataContext.L[TelegramTest]}" />
+                                                            <Button Height="30" Margin="8,0,0,0" Padding="12,0" Classes="accent" CommandParameter="{Binding}" IsVisible="{Binding CanResume}"
+                                                                    Command="{Binding $parent[Window].DataContext.ResumeTelegramChatCommand}"
+                                                                    Content="{Binding $parent[Window].DataContext.L[TelegramResume]}" />
+                                                            <Button Height="30" Margin="8,0,0,0" Padding="12,0" CommandParameter="{Binding}"
+                                                                    Command="{Binding $parent[Window].DataContext.RemoveTelegramChatCommand}"
+                                                                    Content="{Binding $parent[Window].DataContext.L[TelegramRemove]}" />
+                                                        </StackPanel>
+                                                        <StackPanel VerticalAlignment="Center">
+                                                            <TextBlock FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource EchoTextBrush}" Text="{Binding Display}" />
+                                                            <TextBlock Margin="0,2,0,0" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource EchoSoftTextBrush}" Text="{Binding StateText}" />
+                                                        </StackPanel>
                                                     </DockPanel>
                                                 </Border>
                                             </DataTemplate>
@@ -3322,6 +3335,7 @@
                                                 Command="{Binding ConnectTelegramCommand}" Content="{Binding L[TelegramConnectPrivate]}" />
                                         <Button Height="34" Margin="0,0,8,6" Padding="14,0" Command="{Binding ConnectTelegramGroupCommand}" Content="{Binding L[TelegramConnectGroup]}" />
                                     </WrapPanel>
+                                    <TextBlock Margin="0,0,0,4" Classes="settingsHint" TextWrapping="Wrap" Text="{Binding TelegramAccountText}" IsVisible="{Binding HasTelegramAccountText}" />
                                     <Grid Margin="0,8,0,0" ColumnDefinitions="230,*" RowDefinitions="Auto,Auto" IsVisible="{Binding HasTelegramChats}">
                                         <TextBlock Margin="0,0,12,0" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource EchoSoftTextBrush}" Text="{Binding L[TelegramAfterMeetingLabel]}" />
                                         <ComboBox Grid.Column="1" MinWidth="260" MaxWidth="360" HorizontalAlignment="Left" DisplayMemberBinding="{Binding Title}"
