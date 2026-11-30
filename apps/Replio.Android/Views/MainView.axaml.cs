@@ -180,10 +180,6 @@ public partial class MainView : UserControl
         _chat.CollectionChanged += (_, _) => UpdateAssistEmpty();
         ResetChat();
         _ = new LongPress(this, OnLongPress);
-        // A row of the meeting list given to another meeting or a day heading is measured again before the list places
-        // it. Otherwise the list reads the height of what the row showed before, finds it wrong a moment later and
-        // re-makes every card on the screen, again and again while scrolling (2026-11-30, «подлагивает скроллинг»).
-        SessionsList.ContainerPrepared += (_, e) => e.Container.InvalidateMeasure();
         _ = new SheetDrag(DialogLayer, DialogCard, () => _dialogKind == Motion.Kind.Sheet, CloseDialog);
         _ = new SheetDrag(CallSetupSheet, CallSetupPanel, () => true, CloseCallSetup);
         SetUpLive();

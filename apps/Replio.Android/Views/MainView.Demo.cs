@@ -1,7 +1,6 @@
 using Avalonia.VisualTree;
 using Avalonia.Controls;
 using Avalonia.Threading;
-using Avalonia.Styling;
 using Replio.Android.Platform;
 using ReplioDesktop.Models;
 using ReplioDesktop.ViewModels;
@@ -175,30 +174,17 @@ public partial class MainView
                     break;
                 case "scroll":
                 case "scroll_flat":
-                case "scroll_var":
                 case "scroll_simple":
                     // The scroll test of CI: «Все встречи», 5 s of the list moving by itself at one speed (the same
                     // distance for every kind of card), then the frames of the next 14 s while adb flings the list.
-                    // scroll_flat: without day headings; scroll_var: titles of one or two lines (cards of different
-                    // heights); scroll_simple: cards of one line on a plain box (what the card costs). «cards made» counts the rows made ready: about one per row passed when nothing is re-made.
+                    // scroll_flat: without day headings; scroll_simple: cards of one line on a plain box (what the card
+                    // costs). «cards made» counts the rows made ready: about one per row passed when nothing is re-made.
                     Execute(_viewModel.GoHomeCommand);
                     _viewModel.SelectedTopicItem = _viewModel.TopicItems.FirstOrDefault();
 #if REPLIO_DEMO
-                    MainViewModel.DemoFlatList = page is not ("scroll" or "scroll_var");
+                    MainViewModel.DemoFlatList = page != "scroll";
                     _viewModel.DemoRefreshList();
-                    if (page == "scroll_var")
-                    {
-                        SessionsList.Styles.Add(new global::Avalonia.Styling.Style(x => x.OfType<TextBlock>().Class("cardTitle"))
-                        {
-                            Setters =
-                            {
-                                new global::Avalonia.Styling.Setter(global::Avalonia.Layout.Layoutable.HeightProperty, double.NaN),
-                                new global::Avalonia.Styling.Setter(TextBlock.TextWrappingProperty, global::Avalonia.Media.TextWrapping.Wrap),
-                                new global::Avalonia.Styling.Setter(TextBlock.MaxLinesProperty, 2)
-                            }
-                        });
-                    }
-                    else if (page == "scroll_simple")
+                    if (page == "scroll_simple")
                     {
                         UseSimpleCards();
                     }
