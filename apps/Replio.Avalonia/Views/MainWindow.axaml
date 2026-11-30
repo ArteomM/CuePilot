@@ -3367,7 +3367,8 @@
                                     </StackPanel>
                                     <StackPanel IsVisible="{Binding ShowCrmConnect}">
                                         <StackPanel Margin="0,10,0,0" Orientation="Horizontal">
-                                            <RadioButton GroupName="CrmKind" Classes="segment" IsChecked="{Binding IsCrmBitrixChoice, Mode=TwoWay}" Content="Битрикс24" />
+                                            <RadioButton GroupName="CrmKind" Classes="segment" IsChecked="{Binding IsCrmBitrixChoice, Mode=TwoWay}"
+                                                         IsEnabled="{Binding IsCrmBitrixEnabled}" Content="{Binding CrmBitrixLabel}" />
                                             <RadioButton GroupName="CrmKind" Classes="segment" IsChecked="{Binding IsCrmAmoChoice, Mode=TwoWay}" Content="amoCRM" />
                                         </StackPanel>
                                         <TextBlock Margin="0,10,0,4" FontWeight="SemiBold" Foreground="{DynamicResource EchoTextBrush}" Text="{Binding CrmAddressLabel}" />

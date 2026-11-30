@@ -794,6 +794,7 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(DeleteCheckedText));
         OnPropertyChanged(nameof(WhatsNewButtonText));
         OnPropertyChanged(nameof(WhatsNewTitle));
+        OnPropertyChanged(nameof(CrmBitrixLabel));
         OnMeetingCalendarLanguageChanged();
         OnPropertyChanged(nameof(TopicQuestionsSummary));
         OnPropertyChanged(nameof(RemoveCheckedQuestionsText));

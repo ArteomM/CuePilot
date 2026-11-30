@@ -236,6 +236,10 @@
             <Setter Property="Background" Value="{DynamicResource EchoSelectedTabBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource EchoAccentBrush}" />
         </Style>
+        <!-- «Битрикс24 (скоро)»: a choice not available yet is pale. -->
+        <Style Selector="RadioButton.pill:disabled">
+            <Setter Property="Opacity" Value="0.5" />
+        </Style>
         <!-- Hint dialog bubbles, like the overlay on the desktop. -->
         <Style Selector="Border.bubble">
             <Setter Property="Background" Value="{DynamicResource EchoSurfaceBrush}" />
@@ -1853,7 +1857,8 @@
                                         </StackPanel>
                                         <StackPanel IsVisible="{Binding ShowCrmConnect}">
                                             <StackPanel Margin="0,10,0,0" Orientation="Horizontal">
-                                                <RadioButton GroupName="CrmKind" Classes="pill" IsChecked="{Binding IsCrmBitrixChoice, Mode=TwoWay}" Content="Битрикс24" />
+                                                <RadioButton GroupName="CrmKind" Classes="pill" IsChecked="{Binding IsCrmBitrixChoice, Mode=TwoWay}"
+                                                             IsEnabled="{Binding IsCrmBitrixEnabled}" Content="{Binding CrmBitrixLabel}" />
                                                 <RadioButton GroupName="CrmKind" Classes="pill" IsChecked="{Binding IsCrmAmoChoice, Mode=TwoWay}" Content="amoCRM" />
                                             </StackPanel>
                                             <TextBlock Classes="label" Text="{Binding CrmAddressLabel}" />

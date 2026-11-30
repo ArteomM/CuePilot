@@ -275,6 +275,11 @@
         <Setter Property="Background" Value="{DynamicResource EchoAccentSoftBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource EchoAccentBrush}" />
     </Style>
+    <!-- «Битрикс24 (скоро)»: a choice not available yet is pale. -->
+    <Style Selector="RadioButton.segment:disabled">
+        <Setter Property="Opacity" Value="0.5" />
+        <Setter Property="Cursor" Value="Arrow" />
+    </Style>
 
     <!-- Настройки (SettingsNavStyle, SettingsCardStyle… в ReplioDesktop/MainWindow.xaml): меню разделов слева, карточки справа. -->
     <Style Selector="RadioButton.settingsNav">
