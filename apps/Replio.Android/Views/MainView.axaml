@@ -310,6 +310,18 @@
             <Setter Property="Height" Value="44" />
             <Setter Property="FontSize" Value="15" />
         </Style>
+        <Style Selector="Button.liveChip">
+            <Setter Property="Height" Value="40" />
+            <Setter Property="Padding" Value="6,0" />
+            <Setter Property="CornerRadius" Value="20" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{DynamicResource EchoBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
         <Style Selector="Button.quick">
             <Setter Property="Height" Value="48" />
             <Setter Property="Padding" Value="6,0" />
@@ -409,6 +421,44 @@
         <Style Selector="Button.banner /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="TextAlignment" Value="Left" />
         </Style>
+        <!-- «Найти или спросить»: a round field like Google's search bars; «Спросить» appears inside it once there is text. -->
+        <Style Selector="TextBox.search">
+            <Setter Property="MinHeight" Value="48" />
+            <Setter Property="CornerRadius" Value="24" />
+            <Setter Property="FontSize" Value="15.5" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.askInline">
+            <Setter Property="Height" Value="36" />
+            <Setter Property="MinHeight" Value="36" />
+            <Setter Property="Margin" Value="0,0,6,0" />
+            <Setter Property="Padding" Value="14,0" />
+            <Setter Property="CornerRadius" Value="18" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <!-- «Итоги дня» and «Задачи» over the list on «Все встречи»: two quiet tiles, a name and one line each. -->
+        <Style Selector="Button.homeTile">
+            <Setter Property="MinHeight" Value="58" />
+            <Setter Property="Padding" Value="14,8" />
+            <Setter Property="CornerRadius" Value="16" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Background" Value="{DynamicResource EchoAccentSoftBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource EchoAccentSoftBorderBrush}" />
+        </Style>
+        <Style Selector="TextBlock.tileTitle">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="{DynamicResource EchoTextBrush}" />
+        </Style>
+        <Style Selector="TextBlock.tileText">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="Foreground" Value="{DynamicResource EchoSoftTextBrush}" />
+        </Style>
         <!-- Hints of a recording: the answer is a big card, the request a small chip on the right. -->
         <Style Selector="Border.answer">
             <Setter Property="Background" Value="{DynamicResource EchoSurfaceBrush}" />
@@ -448,12 +498,30 @@
                     BorderBrush="{DynamicResource EchoBorderBrush}"
                     BorderThickness="0,0,0,1">
                 <Grid ColumnDefinitions="Auto,*,Auto">
+                    <!-- Home: the logo and the list shown, «Все встречи ▾»; a tap there chooses a group (no row of chips). -->
                     <StackPanel x:Name="HomeLogo"
                                 Orientation="Horizontal"
-                                Margin="10,0,0,0"
+                                Margin="8,0,0,0"
                                 VerticalAlignment="Center">
-                        <controls:EchoLogo Width="30" Height="30" Margin="-2,0,6,0" IsAnimating="{Binding IsCapturing}" />
-                        <TextBlock FontSize="20" FontWeight="ExtraBold" VerticalAlignment="Center" Foreground="{DynamicResource EchoTextBrush}"><Run Text="Repl" /><Run Foreground="{DynamicResource EchoAccentTextBrush}" Text="io" /></TextBlock>
+                        <controls:EchoLogo Width="28" Height="28" Margin="0,0,2,0" VerticalAlignment="Center" IsAnimating="{Binding IsCapturing}" />
+                        <Button x:Name="GroupTitleButton"
+                                Classes="ghost"
+                                MinHeight="44"
+                                Padding="8,0,8,0"
+                                VerticalAlignment="Center"
+                                AutomationProperties.Name="{Binding [ChooseGroup], Source={x:Static platform:MobileText.Instance}}"
+                                Click="GroupTitle_OnClick">
+                            <StackPanel Orientation="Horizontal" Spacing="7">
+                                <TextBlock MaxWidth="150"
+                                           FontSize="19"
+                                           FontWeight="ExtraBold"
+                                           VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis"
+                                           Foreground="{DynamicResource EchoTextBrush}"
+                                           Text="{Binding LibraryTitle}" />
+                                <Path Width="12" Height="8" VerticalAlignment="Center" Stretch="Uniform" Stroke="{DynamicResource EchoTextBrush}" StrokeThickness="2.2" StrokeLineCap="Round" StrokeJoin="Round" Data="M 1,1 L 6,6 L 11,1" />
+                            </StackPanel>
+                        </Button>
                     </StackPanel>
                     <Button x:Name="BackButton"
                             Classes="ghost icon"
@@ -495,139 +563,105 @@
                                 Click="SessionPageMenu_OnClick">
                             <TextBlock FontSize="22" FontWeight="Bold" Text="⋯" />
                         </Button>
-                        <!-- Settings and the account: a gear on Home instead of a bottom bar with only two places. -->
+                        <!-- «⋮» of the list shown: a recording from a file, select several, questions; a group's pages and actions. -->
+                        <Button x:Name="HomeMenuButton"
+                                Classes="ghost icon"
+                                AutomationProperties.Name="{Binding [More], Source={x:Static platform:MobileText.Instance}}"
+                                Click="ListMenu_OnClick">
+                            <StackPanel Spacing="3" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                <Ellipse Width="4.5" Height="4.5" Fill="{DynamicResource EchoTextBrush}" />
+                                <Ellipse Width="4.5" Height="4.5" Fill="{DynamicResource EchoTextBrush}" />
+                                <Ellipse Width="4.5" Height="4.5" Fill="{DynamicResource EchoTextBrush}" />
+                            </StackPanel>
+                        </Button>
+                        <!-- The account and the settings: a person in a circle, as in Google's apps. -->
                         <Button x:Name="SettingsButton"
                                 Classes="ghost icon"
-                                AutomationProperties.Name="{Binding [Settings], Source={x:Static platform:MobileText.Instance}}"
+                                AutomationProperties.Name="{Binding [AccountAndSettings], Source={x:Static platform:MobileText.Instance}}"
                                 Command="{Binding OpenSettingsCommand}">
-                            <!-- Material «settings» gear (a sun-like outline read as a theme switch). -->
-                            <Path Width="22" Height="22" Stretch="Uniform" Fill="{DynamicResource EchoTextBrush}"
-                                  Data="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.07-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.74,8.87C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.07,0.94l-2.03,1.58c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.47-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z" />
+                            <Path Width="26" Height="26" Stretch="Uniform" Fill="{DynamicResource EchoTextBrush}"
+                                  Data="M12,2C6.48,2 2,6.48 2,12s4.48,10 10,10 10-4.48 10-10S17.52,2 12,2zM12,6c1.93,0 3.5,1.57 3.5,3.5S13.93,13 12,13s-3.5-1.57-3.5-3.5S10.07,6 12,6zM12,20c-2.03,0-4.43-0.82-6.14-2.88C7.55,15.8 9.68,15 12,15s4.45,0.8 6.14,2.12C16.43,19.18 14.03,20 12,20z" />
                         </Button>
                     </StackPanel>
                 </Grid>
             </Border>
 
             <Panel Grid.Row="1">
-                <!-- ===== Home: groups as chips, the call setup while it is not finished, a group's pages, the sessions. ===== -->
+                <!-- ===== Home: the call setup while it is not finished, a group's three pages, «Найти или спросить», the
+                     meetings. The group is chosen from the title in the app bar, other pages from «⋮» and the tiles. ===== -->
                 <Grid x:Name="HomePage"
                       RowDefinitions="Auto,Auto,Auto,*,Auto"
                       IsVisible="{Binding SelectedMainPage, Converter={x:Static controls:EqualsConverter.Instance}, ConverterParameter=Home}">
-                    <!-- Groups: «Все сессии», «Без группы» and the user's groups. Press and hold a group for its actions. -->
-                    <Grid Margin="0,8,0,0" ColumnDefinitions="*,Auto">
-                        <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
-                            <ListBox x:Name="TopicChips"
-                                     Margin="12,0,0,0"
-                                     ItemsSource="{Binding TopicItems}"
-                                     SelectedItem="{Binding SelectedTopicItem, Mode=TwoWay}"
-                                     Background="Transparent"
-                                     BorderThickness="0"
-                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                                <ListBox.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <StackPanel Orientation="Horizontal" />
-                                    </ItemsPanelTemplate>
-                                </ListBox.ItemsPanel>
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate>
-                                        <Border Classes="topicChip longPress" Height="40" Padding="14,0" CornerRadius="20" BorderThickness="1">
-                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                <TextBlock MaxWidth="180"
-                                                           FontSize="14.5"
-                                                           FontWeight="SemiBold"
-                                                           VerticalAlignment="Center"
-                                                           TextTrimming="CharacterEllipsis"
-                                                           Foreground="{DynamicResource EchoTextBrush}"
-                                                           Text="{Binding Name}" />
-                                                <Ellipse Width="7" Height="7" Margin="7,0,0,0" VerticalAlignment="Center" Fill="{DynamicResource EchoAccentBrush}" IsVisible="{Binding IsStale}" />
-                                                <TextBlock Margin="8,0,0,0" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource EchoMutedBrush}" Text="{Binding SessionCount}" />
-                                            </StackPanel>
-                                        </Border>
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
-                            </ListBox>
-                        </ScrollViewer>
-                        <Button Grid.Column="1"
-                                Classes="ghost icon"
-                                Margin="2,0,6,0"
-                                ToolTip.Tip="{Binding [NewGroup], Source={x:Static platform:MobileText.Instance}}"
-                                AutomationProperties.Name="{Binding [NewGroupShort], Source={x:Static platform:MobileText.Instance}}"
-                                Command="{Binding CreateTopicCommand}">
-                            <Path Width="18" Height="18" Stretch="Uniform" Stroke="{DynamicResource EchoTextBrush}" StrokeThickness="2.4" StrokeLineCap="Round" Data="M 9,1 L 9,17 M 1,9 L 17,9" />
-                        </Button>
-                    </Grid>
-
-                    <!-- Calls are not set up yet: one slim card instead of the steps themselves. -->
+                    <!-- Calls are not set up yet: one slim line instead of the steps themselves, gone once they are done. -->
                     <Button x:Name="CallSetupBanner"
                             Grid.Row="1"
                             Classes="banner"
                             Margin="12,8,12,0"
+                            Padding="12,8"
                             IsVisible="False"
                             Click="CallSetup_OnClick">
-                        <Grid ColumnDefinitions="Auto,*,Auto">
-                            <Border Width="36" Height="36" CornerRadius="18" VerticalAlignment="Center" Background="{DynamicResource EchoAccentBrush}">
-                                <Path Width="16" Height="18" Stretch="Uniform" Stroke="{DynamicResource EchoAccentInkBrush}" StrokeThickness="2.2" StrokeLineCap="Round" StrokeJoin="Round"
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                            <Border Width="28" Height="28" CornerRadius="14" VerticalAlignment="Center" Background="{DynamicResource EchoAccentBrush}">
+                                <Path Width="13" Height="14" Stretch="Uniform" Stroke="{DynamicResource EchoAccentInkBrush}" StrokeThickness="2.2" StrokeLineCap="Round" StrokeJoin="Round"
                                       Data="M 3,1 L 7,1 L 9,6 L 6.5,7.5 C 7.5,10 9.5,12 12,13 L 13.5,10.5 L 18,12.5 L 18,16.5 C 18,17.5 17,18.5 16,18.5 C 8,18 2,12 1.5,4 C 1.5,2.5 2,1 3,1 Z" />
                             </Border>
-                            <StackPanel Grid.Column="1" Margin="12,0,8,0" VerticalAlignment="Center">
-                                <TextBlock x:Name="CallSetupBannerTitle" FontSize="15" FontWeight="Bold" TextWrapping="Wrap" Foreground="{DynamicResource EchoTextBrush}" />
-                                <TextBlock x:Name="CallSetupBannerText" Margin="0,2,0,0" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource EchoSoftTextBrush}" />
-                            </StackPanel>
-                            <Path Grid.Column="2" Width="8" Height="14" VerticalAlignment="Center" Stretch="Uniform" Stroke="{DynamicResource EchoSoftTextBrush}" StrokeThickness="2.2" StrokeLineCap="Round" StrokeJoin="Round" Data="M 1,1 L 7,7 L 1,13" />
+                            <TextBlock x:Name="CallSetupBannerTitle" Grid.Column="1" Margin="10,0,8,0" VerticalAlignment="Center" FontSize="14.5" FontWeight="Bold" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource EchoTextBrush}" />
+                            <TextBlock x:Name="CallSetupBannerText" Grid.Column="2" Margin="0,0,8,0" VerticalAlignment="Center" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource EchoSoftTextBrush}" />
+                            <Path Grid.Column="3" Width="7" Height="12" VerticalAlignment="Center" Stretch="Uniform" Stroke="{DynamicResource EchoSoftTextBrush}" StrokeThickness="2.2" StrokeLineCap="Round" StrokeJoin="Round" Data="M 1,1 L 7,7 L 1,13" />
                         </Grid>
                     </Button>
 
-                    <!-- Pages: «Встречи» and «Задачи» everywhere, the rest in a group; the row scrolls, a fade on the right edge says so. -->
-                    <Border Grid.Row="2"
+                    <!-- A group's pages: «Встречи», «Задачи», «Сводка». «Все встречи» has none (its «Итоги дня» and «Задачи»
+                         are tiles over the list); «База знаний», «Как помогать», «Граф» and «Вопросы» open from «⋮». -->
+                    <Border x:Name="GroupTabsBar"
+                            Grid.Row="2"
                             Margin="0,4,0,0"
+                            IsVisible="False"
                             BorderBrush="{DynamicResource EchoBorderBrush}"
                             BorderThickness="0,0,0,1">
-                        <Panel>
-                            <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
-                                <StackPanel Orientation="Horizontal" Margin="4,0,28,0">
-                                    <RadioButton GroupName="TopicTab" Classes="tab" IsChecked="{Binding IsTopicTabSessions, Mode=TwoWay}" Content="{Binding L[TopicTabSessions]}" />
-                                    <RadioButton GroupName="TopicTab" Classes="tab" IsChecked="{Binding IsTopicTabTasks, Mode=TwoWay}" Content="{Binding L[TopicTabTasks]}" />
-                                    <RadioButton GroupName="TopicTab" Classes="tab" IsChecked="{Binding IsTopicTabDay, Mode=TwoWay}" Content="{Binding L[TopicTabDay]}" IsVisible="{Binding HasDayTab}" />
-                                    <RadioButton GroupName="TopicTab" Classes="tab" IsChecked="{Binding IsTopicTabSummary, Mode=TwoWay}" Content="{Binding L[TopicTabSummary]}" IsVisible="{Binding HasGroupTabs}" />
-                                    <RadioButton GroupName="TopicTab" Classes="tab" IsChecked="{Binding IsTopicTabKnowledge, Mode=TwoWay}" Content="{Binding L[TopicTabKnowledge]}" IsVisible="{Binding HasGroupTabs}" />
-                                    <RadioButton GroupName="TopicTab" Classes="tab" IsChecked="{Binding IsTopicTabMeetings, Mode=TwoWay}" Content="{Binding L[TopicTabMeetings]}" IsVisible="{Binding HasGroupTabs}" />
-                                    <RadioButton GroupName="TopicTab" Classes="tab" IsChecked="{Binding IsTopicTabQuestions, Mode=TwoWay}" Content="{Binding L[TopicTabQuestions]}" IsVisible="{Binding HasQuestionsTab}" />
-                                    <RadioButton GroupName="TopicTab" Classes="tab" IsChecked="{Binding IsTopicTabGraph, Mode=TwoWay}" Content="{Binding L[TopicTabGraph]}" IsVisible="{Binding HasGroupTabs}" />
-                                </StackPanel>
-                            </ScrollViewer>
-                            <Border Width="36" HorizontalAlignment="Right" IsHitTestVisible="False" Background="{DynamicResource EchoBgBrush}">
-                                <Border.OpacityMask>
-                                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
-                                        <GradientStop Offset="0" Color="Transparent" />
-                                        <GradientStop Offset="1" Color="Black" />
-                                    </LinearGradientBrush>
-                                </Border.OpacityMask>
-                            </Border>
-                        </Panel>
+                        <UniformGrid Rows="1" Margin="4,0">
+                            <RadioButton GroupName="TopicTab" Classes="tab" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" IsChecked="{Binding IsTopicTabSessions, Mode=TwoWay}" Content="{Binding L[TopicTabSessions]}" />
+                            <RadioButton GroupName="TopicTab" Classes="tab" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" IsChecked="{Binding IsTopicTabTasks, Mode=TwoWay}" Content="{Binding L[TopicTabTasks]}" />
+                            <RadioButton GroupName="TopicTab" Classes="tab" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" IsChecked="{Binding IsTopicTabSummary, Mode=TwoWay}" Content="{Binding L[TopicTabSummary]}" />
+                        </UniformGrid>
                     </Border>
 
                     <Panel Grid.Row="3" Margin="12,8,12,0">
-                        <!-- Sessions: search and «⋯» (select several, the group's actions), then the cards. A tap opens a
-                             session, press and hold gives its actions. -->
-                        <Grid RowDefinitions="Auto,*" IsVisible="{Binding ShowSessionsPanel}">
-                            <Grid ColumnDefinitions="*,Auto">
-                                <TextBox Classes="search"
-                                         Watermark="{Binding [SearchPlaceholder], Source={x:Static platform:MobileText.Instance}}"
-                                         Text="{Binding SessionQuery}">
-                                    <TextBox.InnerLeftContent>
-                                        <Path Width="16" Height="16" Margin="12,0,2,0" VerticalAlignment="Center" Stretch="Uniform" Stroke="{DynamicResource EchoMutedBrush}" StrokeThickness="2" StrokeLineCap="Round"
-                                              Data="M 7,1 C 10.3,1 13,3.7 13,7 C 13,10.3 10.3,13 7,13 C 3.7,13 1,10.3 1,7 C 1,3.7 3.7,1 7,1 Z M 11.5,11.5 L 16,16" />
-                                    </TextBox.InnerLeftContent>
-                                </TextBox>
-                                <Button Grid.Column="1"
-                                        Classes="ghost icon"
-                                        Margin="4,0,0,0"
-                                        AutomationProperties.Name="{Binding [More], Source={x:Static platform:MobileText.Instance}}"
-                                        Click="ListMenu_OnClick">
-                                    <TextBlock FontSize="22" FontWeight="Bold" Text="⋯" />
+                        <!-- Meetings: «Найти или спросить» (typing filters the list, «Спросить» asks Replio about all of them),
+                             «Итоги дня» and «Задачи» as two tiles on «Все встречи», then the cards. A tap opens a meeting,
+                             press and hold gives its actions. -->
+                        <Grid RowDefinitions="Auto,Auto,*" IsVisible="{Binding ShowSessionsPanel}">
+                            <TextBox x:Name="SearchBox"
+                                     Classes="search"
+                                     Watermark="{Binding [FindOrAsk], Source={x:Static platform:MobileText.Instance}}"
+                                     Text="{Binding SessionQuery}">
+                                <TextBox.InnerLeftContent>
+                                    <Path Width="16" Height="16" Margin="14,0,2,0" VerticalAlignment="Center" Stretch="Uniform" Stroke="{DynamicResource EchoMutedBrush}" StrokeThickness="2" StrokeLineCap="Round"
+                                          Data="M 7,1 C 10.3,1 13,3.7 13,7 C 13,10.3 10.3,13 7,13 C 3.7,13 1,10.3 1,7 C 1,3.7 3.7,1 7,1 Z M 11.5,11.5 L 16,16" />
+                                </TextBox.InnerLeftContent>
+                                <TextBox.InnerRightContent>
+                                    <Button x:Name="AskFromSearchButton"
+                                            Classes="accent askInline"
+                                            IsVisible="False"
+                                            Click="AskFromSearch_OnClick"
+                                            Content="{Binding [AskReplio], Source={x:Static platform:MobileText.Instance}}" />
+                                </TextBox.InnerRightContent>
+                            </TextBox>
+                            <UniformGrid x:Name="HomeTiles" Grid.Row="1" Rows="1" Margin="0,10,0,0">
+                                <Button x:Name="DayTile" Classes="homeTile" Margin="0,0,5,0" IsVisible="{Binding HasDayTab}" Click="DayTile_OnClick">
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Classes="tileTitle" Text="{Binding L[TopicTabDay]}" />
+                                        <TextBlock Classes="tileText" Text="{Binding DigestDayTitle}" />
+                                    </StackPanel>
                                 </Button>
-                            </Grid>
-                            <ScrollViewer Grid.Row="1"
+                                <Button x:Name="TasksTile" Classes="homeTile" Margin="5,0,0,0" Click="TasksTile_OnClick">
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Classes="tileTitle" Text="{Binding L[TopicTabTasks]}" />
+                                        <TextBlock Classes="tileText" Text="{Binding TasksSummary}" />
+                                    </StackPanel>
+                                </Button>
+                            </UniformGrid>
+                            <ScrollViewer Grid.Row="2"
                                           HorizontalScrollBarVisibility="Disabled"
                                           IsVisible="{Binding VisibleSessionsCount, Converter={x:Static controls:IsZeroConverter.Instance}}">
                                 <StackPanel Margin="24,40,24,110" MaxWidth="340" HorizontalAlignment="Center">
@@ -640,7 +674,7 @@
                                 </StackPanel>
                             </ScrollViewer>
                             <ListBox x:Name="SessionsList"
-                                     Grid.Row="1"
+                                     Grid.Row="2"
                                      Margin="0,4,0,0"
                                      Padding="0,0,0,100"
                                      ItemsSource="{Binding CompletedSessionsView}"
@@ -674,7 +708,8 @@
                                                                MaxLines="2"
                                                                TextTrimming="CharacterEllipsis"
                                                                Text="{Binding Title}" />
-                                                    <Grid Margin="0,6,0,0" ColumnDefinitions="Auto,*">
+                                                    <!-- «10:05 · 24 мин · Продажи»: the group as a word in the line, only on «Все встречи». -->
+                                                    <StackPanel Margin="0,5,0,0" Orientation="Horizontal">
                                                         <TextBlock VerticalAlignment="Center" FontSize="13.5" Foreground="{DynamicResource EchoMutedBrush}">
                                                             <TextBlock.Text>
                                                                 <MultiBinding Converter="{x:Static views:SessionMetaConverter.Instance}">
@@ -684,24 +719,36 @@
                                                                 </MultiBinding>
                                                             </TextBlock.Text>
                                                         </TextBlock>
-                                                        <Border Grid.Column="1"
-                                                                Margin="10,0,0,0"
-                                                                Padding="9,2"
-                                                                HorizontalAlignment="Left"
-                                                                CornerRadius="10"
-                                                                BorderThickness="1"
-                                                                Background="{DynamicResource EchoAccentSoftBrush}"
-                                                                BorderBrush="{DynamicResource EchoAccentSoftBorderBrush}">
-                                                            <Border.IsVisible>
+                                                        <TextBlock MaxWidth="170"
+                                                                   VerticalAlignment="Center"
+                                                                   FontSize="13.5"
+                                                                   FontWeight="SemiBold"
+                                                                   TextTrimming="CharacterEllipsis"
+                                                                   Foreground="{DynamicResource EchoAccentTextBrush}"
+                                                                   Text="{Binding TopicName, StringFormat=' · {0}'}">
+                                                            <TextBlock.IsVisible>
                                                                 <MultiBinding Converter="{x:Static BoolConverters.And}">
                                                                     <Binding Path="TopicName" Converter="{x:Static StringConverters.IsNotNullOrEmpty}" />
                                                                     <Binding Path="$parent[UserControl].DataContext.IsTopicSelected" Converter="{x:Static BoolConverters.Not}" />
                                                                 </MultiBinding>
-                                                            </Border.IsVisible>
-                                                            <TextBlock FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource EchoBadgeTextBrush}" Text="{Binding TopicName}" />
-                                                        </Border>
-                                                    </Grid>
-                                                    <!-- Inside a group the badge would only repeat its name: what the meeting was about instead. -->
+                                                            </TextBlock.IsVisible>
+                                                        </TextBlock>
+                                                    </StackPanel>
+                                                    <!-- What the meeting was about: one line on «Все встречи», two inside a group. -->
+                                                    <TextBlock Margin="0,4,0,0"
+                                                               FontSize="13.5"
+                                                               LineHeight="19"
+                                                               MaxLines="1"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               Foreground="{DynamicResource EchoSoftTextBrush}"
+                                                               Text="{Binding SummaryText, Converter={x:Static views:SummaryPreviewConverter.Instance}}">
+                                                        <TextBlock.IsVisible>
+                                                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                                                <Binding Path="SummaryText" Converter="{x:Static StringConverters.IsNotNullOrEmpty}" />
+                                                                <Binding Path="$parent[UserControl].DataContext.IsTopicSelected" Converter="{x:Static BoolConverters.Not}" />
+                                                            </MultiBinding>
+                                                        </TextBlock.IsVisible>
+                                                    </TextBlock>
                                                     <TextBlock Margin="0,6,0,0"
                                                                FontSize="13.5"
                                                                LineHeight="19"
@@ -1425,7 +1472,7 @@
                         </Grid>
                     </Panel>
 
-                    <!-- Hint buttons under the thumb: one big «Что сказать», three small ones, a question on demand. -->
+                    <!-- Hint buttons under the thumb: three light chips, then one big «Что сказать»; a question on demand. -->
                     <Border x:Name="AskBar"
                             Grid.Row="3"
                             Padding="12,10,12,12"
@@ -1449,6 +1496,12 @@
                                     <Path Width="18" Height="18" Stretch="Uniform" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="2.2" StrokeLineCap="Round" StrokeJoin="Round" Data="M 9,17 L 9,1 M 2,8 L 9,1 L 16,8" />
                                 </Button>
                             </Grid>
+                            <!-- Three light chips over the one big button: what to ask, what it is about, an own question. -->
+                            <UniformGrid Columns="3">
+                                <Button x:Name="WhatToAskButton" Classes="liveChip" Margin="0,0,4,0" Tag="Next" Click="QuickAction_OnClick" Content="{Binding [ActWhatToAsk], Source={x:Static platform:MobileText.Instance}}" />
+                                <Button x:Name="RecapButton" Classes="liveChip" Margin="2,0" Tag="Recap" Click="QuickAction_OnClick" Content="{Binding [ActRecap], Source={x:Static platform:MobileText.Instance}}" />
+                                <Button x:Name="AskToggleButton" Classes="liveChip" Margin="4,0,0,0" Click="AskToggle_OnClick" Content="{Binding [ActAskOwn], Source={x:Static platform:MobileText.Instance}}" />
+                            </UniformGrid>
                             <Button x:Name="WhatToSayButton"
                                     Classes="accent"
                                     Tag="Reply"
@@ -1460,11 +1513,6 @@
                                     FontWeight="Bold"
                                     Click="QuickAction_OnClick"
                                     Content="{Binding [ActWhatToSay], Source={x:Static platform:MobileText.Instance}}" />
-                            <UniformGrid Columns="3">
-                                <Button x:Name="WhatToAskButton" Classes="secondary" Margin="0,0,4,0" Tag="Next" Click="QuickAction_OnClick" Content="{Binding [ActWhatToAsk], Source={x:Static platform:MobileText.Instance}}" />
-                                <Button x:Name="RecapButton" Classes="secondary" Margin="2,0" Tag="Recap" Click="QuickAction_OnClick" Content="{Binding [ActRecap], Source={x:Static platform:MobileText.Instance}}" />
-                                <Button x:Name="AskToggleButton" Classes="secondary" Margin="4,0,0,0" Click="AskToggle_OnClick" Content="{Binding [ActAsk], Source={x:Static platform:MobileText.Instance}}" />
-                            </UniformGrid>
                         </StackPanel>
                     </Border>
                 </Grid>
@@ -2017,6 +2065,25 @@
                             </Border>
                             <TextBlock x:Name="CallSetupStatus" FontSize="14.5" LineHeight="21" TextWrapping="Wrap" Foreground="{DynamicResource EchoSoftTextBrush}" />
                             <StackPanel x:Name="CallSetupList" Spacing="14" />
+                            <!-- «Подсказка на каждый вопрос»: chosen once here, so the menu on a call holds only actions. -->
+                            <Border Padding="16,10,10,10" CornerRadius="18" BorderThickness="1" Background="{DynamicResource EchoSurfaceAltBrush}" BorderBrush="{DynamicResource EchoBorderBrush}">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel VerticalAlignment="Center" Spacing="2">
+                                        <TextBlock x:Name="AutoHintsTitle" FontSize="16" FontWeight="Bold" TextWrapping="Wrap" Foreground="{DynamicResource EchoTextBrush}" />
+                                        <TextBlock x:Name="AutoHintsText" FontSize="13" LineHeight="18" TextWrapping="Wrap" Foreground="{DynamicResource EchoMutedBrush}" />
+                                    </StackPanel>
+                                    <ToggleSwitch x:Name="AutoHintsSwitch" Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center" OnContent="" OffContent="" IsCheckedChanged="AutoHints_OnChanged">
+                                        <ToggleSwitch.Resources>
+                                            <SolidColorBrush x:Key="ToggleSwitchFillOn" Color="#5EF0C1" />
+                                            <SolidColorBrush x:Key="ToggleSwitchFillOnPointerOver" Color="#5EF0C1" />
+                                            <SolidColorBrush x:Key="ToggleSwitchFillOnPressed" Color="#4AD9AC" />
+                                            <SolidColorBrush x:Key="ToggleSwitchKnobFillOn" Color="#0E1116" />
+                                            <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPointerOver" Color="#0E1116" />
+                                            <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPressed" Color="#0E1116" />
+                                        </ToggleSwitch.Resources>
+                                    </ToggleSwitch>
+                                </Grid>
+                            </Border>
                             <TextBlock x:Name="CallSpeakerNote" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource EchoMutedBrush}" />
                         </StackPanel>
                     </ScrollViewer>

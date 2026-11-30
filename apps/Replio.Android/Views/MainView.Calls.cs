@@ -102,6 +102,17 @@ public partial class MainView
         UpdateCallCard();
     }
 
+    /// <summary>«Подсказка на каждый вопрос» in the sheet (it left the menu on a call).</summary>
+    private void AutoHints_OnChanged(object? sender, global::Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (_fillingCallCard)
+        {
+            return;
+        }
+
+        CallAssistant.Instance.AutoHints = AutoHintsSwitch.IsChecked == true;
+    }
+
     private void FillCallCard()
     {
         _fillingCallCard = true;
@@ -128,6 +139,9 @@ public partial class MainView
         CallWatchTitle.Text = CallText.Get("SetupWatch");
         CallWatchText.Text = CallText.Get(assistant.WatchCalls ? "SetupWatchOn" : "SetupWatchOff");
         CallSetupList.Opacity = assistant.WatchCalls ? 1 : 0.5;
+        AutoHintsSwitch.IsChecked = assistant.AutoHints;
+        AutoHintsTitle.Text = CallText.Get("MenuAutoHints");
+        AutoHintsText.Text = MobileText.Get("AutoHintsText");
 
         // The steps that must be done, numbered; only the next one has the bright button, done ones a tick.
         CallSetupList.Children.Clear();
@@ -240,13 +254,20 @@ public partial class MainView
     }
 
     /// <summary>
-    /// The calls status in the app bar; not on a session page (it has its own timer) and not on Home while the
-    /// setup card there already says the same.
+    /// The calls status in the app bar: in Settings always; on Home only while recording (the timer that leads back to
+    /// the recording), so the bar there holds just the list's name, «⋮» and the account; not on a session page (it has
+    /// its own timer).
     /// </summary>
     private void UpdateCallPillVisibility()
     {
         string page = _viewModel.SelectedMainPage;
-        CallPill.IsVisible = page != "Session" && !(page == "Home" && CallSetupBanner.IsVisible);
+        bool recording = CallAssistant.Instance.IsRecording || _viewModel.IsCapturing;
+        CallPill.IsVisible = page switch
+        {
+            "Session" => false,
+            "Home" => recording,
+            _ => true
+        };
     }
 
     /// <summary>The app bar status: while recording it opens the recording, otherwise the call setup.</summary>

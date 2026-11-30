@@ -50,7 +50,6 @@ internal sealed class OverlayController
     private WindowManagerLayoutParams? _menuParams;
     private Action? _refreshMenu;
     private DateTime _menuClosedAt = DateTime.MinValue;
-    private DateTime _stopArmedUntil = DateTime.MinValue;
 
     private FrameLayout? _hint;
     private WindowManagerLayoutParams? _hintParams;
@@ -612,7 +611,6 @@ internal sealed class OverlayController
         p.Y = CallUi.Dp(context, 8);
         _menu = root;
         _menuParams = p;
-        _stopArmedUntil = DateTime.MinValue;
 
         // Drops in from the top edge.
         root.Alpha = 0f;
@@ -658,33 +656,22 @@ internal sealed class OverlayController
         head.AddView(collapse, new LinearLayout.LayoutParams(CallUi.Dp(context, 44), CallUi.Dp(context, 44)) { LeftMargin = CallUi.Dp(context, 8) });
         body.AddView(head, CallUi.Fill());
 
-        TextView? stop = null;
+        // While recording the card holds only actions (variant B, 2026-11-30): four tiles, the group, «Стоп» by holding.
+        // «Что сказать» is the pill's own half and «Подсказка на каждый вопрос» lives in the calls setup in the app.
         if (topics)
         {
             body.AddView(BuildTopicList(context));
+            body.AddView(BuildBottomRow(context, topics));
         }
         else if (rec)
         {
-            stop = BuildStop(context);
-            var stopParams = CallUi.Fill(CallUi.Dp(context, 48));
-            stopParams.TopMargin = CallUi.Dp(context, 12);
-            body.AddView(stop, stopParams);
-            // «Отметить важное»: one tap, the menu stays out of the way (MainViewModel.Marks.cs).
-            TextView mark = CallUi.Button(context, CallText.Get("MenuMark"), CallUi.Surface, CallUi.Mint, 16, CallUi.Border);
-            mark.Click += (_, _) =>
-            {
-                mark.PerformHapticFeedback(FeedbackConstants.VirtualKey);
-                HideMenu();
-                _assistant.MarkImportant();
-            };
-            CallUi.Pressable(mark, 16);
-            var markParams = CallUi.Fill(CallUi.Dp(context, 48));
-            markParams.TopMargin = CallUi.Dp(context, 8);
-            body.AddView(mark, markParams);
             var tilesParams = CallUi.Fill();
-            tilesParams.TopMargin = CallUi.Dp(context, 10);
+            tilesParams.TopMargin = CallUi.Dp(context, 12);
             body.AddView(BuildTiles(context), tilesParams);
-            body.AddView(BuildAutoHints(context));
+            body.AddView(BuildBottomRow(context, topics));
+            var stopParams = CallUi.Fill(CallUi.Dp(context, 52));
+            stopParams.TopMargin = CallUi.Dp(context, 8);
+            body.AddView(BuildHoldStop(context), stopParams);
         }
         else
         {
@@ -692,10 +679,8 @@ internal sealed class OverlayController
             TextView note = CallUi.Label(context, CallText.Get("MenuNotRecording"), 12.5f, CallUi.Muted, "Medium");
             note.SetPadding(CallUi.Dp(context, 4), CallUi.Dp(context, 8), CallUi.Dp(context, 4), 0);
             body.AddView(note);
-            body.AddView(BuildAutoHints(context));
+            body.AddView(BuildBottomRow(context, topics));
         }
-
-        body.AddView(BuildBottomRow(context, topics));
 
         var levels = Enumerable.Repeat(0.28f, 10).ToArray();
         bool dotOn = true;
@@ -718,14 +703,6 @@ internal sealed class OverlayController
             hearingIcon.SetImageResource(speaker ? Resource.Drawable.ic_rp_volume_up : Resource.Drawable.ic_rp_volume_off);
             hearingIcon.ImageTintList = global::Android.Content.Res.ColorStateList.ValueOf(problem ? CallUi.Amber : CallUi.Muted);
             hearingRow.Visibility = text.Length == 0 ? ViewStates.Gone : ViewStates.Visible;
-
-            if (stop != null)
-            {
-                bool armed = DateTime.Now < _stopArmedUntil;
-                stop.Text = CallText.Get(armed ? "MenuStopConfirm" : "MenuStop");
-                stop.Background = CallUi.Round(context, armed ? CallUi.Red : CallUi.Surface, 16, armed ? CallUi.Red : CallUi.Border);
-                stop.SetTextColor(armed ? Color.White : CallUi.Red);
-            }
 
             if (recording != rec && !topics && _menuBody != null && ReferenceEquals(_menuBody, body))
             {
@@ -764,27 +741,94 @@ internal sealed class OverlayController
         return button;
     }
 
-    /// <summary>Stopping takes two taps: the first turns the button red and asks once more for 3 s.</summary>
-    private TextView BuildStop(Context context)
+    /// <summary>
+    /// «Стоп» by holding (a pocket or a cheek never stops a call's recording): red fills the row in 0.8 s and the
+    /// recording stops; a short tap only says to hold. TalkBack's «double tap and hold» is the long click.
+    /// </summary>
+    private View BuildHoldStop(Context context)
     {
-        TextView stop = CallUi.Button(context, CallText.Get("MenuStop"), CallUi.Surface, CallUi.Red, 16, CallUi.Border);
-        stop.Click += (_, _) =>
+        const long holdMs = 800;
+        var frame = new FrameLayout(context) { Clickable = true, LongClickable = true, ClipToOutline = true };
+        frame.Background = CallUi.Round(context, CallUi.Surface, 16, CallUi.Border);
+        frame.ContentDescription = CallText.Get("MenuStopHold");
+        var fill = new View(context) { PivotX = 0, ScaleX = 0 };
+        fill.SetBackgroundColor(Color.Argb(120, CallUi.Red.R, CallUi.Red.G, CallUi.Red.B));
+        frame.AddView(fill, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
+
+        var content = new LinearLayout(context) { Orientation = Orientation.Horizontal };
+        content.SetGravity(GravityFlags.Center);
+        ImageView icon = CallUi.Icon(context, Resource.Drawable.ic_rp_stop, CallUi.Red);
+        content.AddView(icon, new LinearLayout.LayoutParams(CallUi.Dp(context, 20), CallUi.Dp(context, 20)));
+        TextView label = CallUi.Label(context, CallText.Get("MenuStopShort"), 16, CallUi.Red, "ExtraBold");
+        label.SetPadding(CallUi.Dp(context, 8), 0, 0, 0);
+        content.AddView(label);
+        TextView hint = CallUi.Label(context, CallText.Get("MenuStopHoldHint"), 13, CallUi.Muted, "SemiBold");
+        hint.SetPadding(CallUi.Dp(context, 10), 0, 0, 0);
+        content.AddView(hint);
+        frame.AddView(content, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.MatchParent));
+
+        bool stopped = false;
+        DateTime downAt = DateTime.MinValue;
+        void StopNow()
         {
-            if (DateTime.Now < _stopArmedUntil)
+            if (stopped)
             {
-                _stopArmedUntil = DateTime.MinValue;
-                HideMenu();
-                _assistant.Stop();
                 return;
             }
 
-            _stopArmedUntil = DateTime.Now.AddSeconds(3);
-            stop.PerformHapticFeedback(FeedbackConstants.VirtualKey);
-            Refresh();
-            _handler.PostDelayed(Refresh, 3100);
+            stopped = true;
+            frame.PerformHapticFeedback(FeedbackConstants.LongPress);
+            HideMenu();
+            _assistant.Stop();
+        }
+
+        void Paint(bool holding)
+        {
+            icon.ImageTintList = global::Android.Content.Res.ColorStateList.ValueOf(holding ? Color.White : CallUi.Red);
+            label.SetTextColor(holding ? Color.White : CallUi.Red);
+        }
+
+        frame.Touch += (_, e) =>
+        {
+            switch (e.Event?.ActionMasked)
+            {
+                case MotionEventActions.Down:
+                    downAt = DateTime.Now;
+                    frame.PerformHapticFeedback(FeedbackConstants.VirtualKey);
+                    Paint(holding: true);
+                    fill.Animate()?.Cancel();
+                    fill.Animate()?.ScaleX(1f).SetDuration(holdMs).SetInterpolator(new LinearInterpolator())
+                        ?.WithEndAction(new Java.Lang.Runnable(StopNow))?.Start();
+                    break;
+                case MotionEventActions.Up:
+                case MotionEventActions.Cancel:
+                    if (stopped)
+                    {
+                        break;
+                    }
+
+                    // Let go early (or the card was dragged away): the red runs back and nothing stops.
+                    fill.Animate()?.Cancel();
+                    fill.Animate()?.ScaleX(0f).SetDuration(180).SetInterpolator(new DecelerateInterpolator())?.Start();
+                    Paint(holding: false);
+                    if (e.Event?.ActionMasked == MotionEventActions.Up && DateTime.Now - downAt < TimeSpan.FromMilliseconds(400))
+                    {
+                        hint.Text = CallText.Get("MenuStopHoldLonger");
+                        hint.SetTextColor(CallUi.Amber);
+                        _handler.PostDelayed(() =>
+                        {
+                            hint.Text = CallText.Get("MenuStopHoldHint");
+                            hint.SetTextColor(CallUi.Muted);
+                        }, 2200);
+                    }
+
+                    break;
+            }
+
+            e.Handled = true;
         };
-        CallUi.Pressable(stop, 16);
-        return stop;
+        frame.LongClick += (_, _) => StopNow();
+        return frame;
     }
 
     /// <summary>Four tiles in one row under the thumb, a Material icon and a short name each.</summary>
@@ -795,10 +839,11 @@ internal sealed class OverlayController
         bool playing = PhoneAudioSource.HasProjection;
         View[] tiles =
         [
-            Tile(context, Resource.Drawable.ic_rp_quote, "MenuWhatToSay", primary: true, active: false, () =>
+            // «Отметить важное»: one tap, the moment goes into the summary (MainViewModel.Marks.cs).
+            Tile(context, Resource.Drawable.ic_rp_star, "MenuMarkShort", primary: false, active: false, () =>
             {
                 HideMenu();
-                _assistant.WhatToSay();
+                _assistant.MarkImportant();
             }),
             Tile(context, Resource.Drawable.ic_rp_notes, "MenuRecap", primary: false, active: false, () =>
             {
@@ -848,32 +893,6 @@ internal sealed class OverlayController
         tile.Click += (_, _) => click();
         CallUi.Pressable(tile, 18, light: !primary);
         return tile;
-    }
-
-    /// <summary>«Подсказка на каждый вопрос» with a switch: the whole row toggles it, the knob slides.</summary>
-    private View BuildAutoHints(Context context)
-    {
-        var row = new LinearLayout(context) { Orientation = Orientation.Horizontal, Clickable = true };
-        row.SetGravity(GravityFlags.CenterVertical);
-        row.SetPadding(CallUi.Dp(context, 14), CallUi.Dp(context, 6), CallUi.Dp(context, 8), CallUi.Dp(context, 6));
-        row.SetMinimumHeight(CallUi.Dp(context, 52));
-        row.Background = CallUi.Round(context, CallUi.Surface, 18, CallUi.Border);
-        string title = CallText.Get("MenuAutoHints");
-        row.AddView(CallUi.Label(context, title, 14.5f, CallUi.Text, "Bold"), CallUi.Weighted(1));
-
-        var toggle = new Switch(context) { Checked = _assistant.AutoHints, ContentDescription = title };
-        toggle.ThumbTintList = CallUi.Checked(CallUi.Mint, CallUi.Muted);
-        toggle.TrackTintList = CallUi.Checked(Color.Argb(110, 94, 240, 193), CallUi.Border);
-        toggle.CheckedChange += (_, e) => _assistant.AutoHints = e.IsChecked;
-        var toggleParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent) { LeftMargin = CallUi.Dp(context, 8) };
-        row.AddView(toggle, toggleParams);
-        row.Click += (_, _) => toggle.Toggle();
-        CallUi.Pressable(row, 18);
-
-        var p = CallUi.Fill();
-        p.TopMargin = CallUi.Dp(context, 10);
-        row.LayoutParameters = p;
-        return row;
     }
 
     /// <summary>The group (needed least on a call, so at the bottom) and «Открыть Replio».</summary>

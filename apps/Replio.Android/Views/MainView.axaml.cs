@@ -120,7 +120,17 @@ public partial class MainView : UserControl
                     break;
                 case nameof(MainViewModel.IsSelectionMode):
                 case nameof(MainViewModel.ShowSessionsPanel):
-                    OnUi(UpdateRecordButton);
+                    OnUi(() =>
+                    {
+                        UpdateRecordButton();
+                        UpdateHomeChrome();
+                    });
+                    break;
+                case nameof(MainViewModel.ShownTopicTab):
+                case nameof(MainViewModel.HasGroupTabs):
+                case nameof(MainViewModel.HasQuestionsTab):
+                case nameof(MainViewModel.LibraryTitle):
+                    OnUi(UpdateHomeChrome);
                     break;
                 case nameof(MainViewModel.CurrentSessionTitle):
                     OnUi(UpdatePageTitle);
@@ -130,11 +140,18 @@ public partial class MainView : UserControl
                     {
                         UpdateEmptyText();
                         UpdateRecordButton();
+                        UpdateHomeChrome();
                     });
                     break;
                 case nameof(MainViewModel.VisibleSessionsCount):
-                case nameof(MainViewModel.SessionQuery):
                     OnUi(UpdateEmptyText);
+                    break;
+                case nameof(MainViewModel.SessionQuery):
+                    OnUi(() =>
+                    {
+                        UpdateEmptyText();
+                        UpdateHomeChrome();
+                    });
                     break;
                 case nameof(MainViewModel.SelectedUiLanguage):
                     OnUi(() =>
@@ -258,7 +275,7 @@ public partial class MainView : UserControl
             return true;
         }
 
-        return false;
+        return HomeBack();
     }
 
     private static void Execute(System.Windows.Input.ICommand command, object? parameter = null)
@@ -301,13 +318,11 @@ public partial class MainView : UserControl
         }
 
         _shownPage = page;
-        // A session is a page inside Home: back arrow, no bottom bar (its own hint buttons are at the bottom).
-        BackButton.IsVisible = page != "Home";
-        HomeLogo.IsVisible = page == "Home";
-        SettingsButton.IsVisible = page == "Home";
+        // A session is a page inside Home: back arrow, no bottom bar (its own hint buttons are at the bottom). On Home the
+        // list's title with «⋮» and the account, or «Назад» on one of the list's pages (MainView.Home.cs).
+        UpdateHomeChrome();
         UpdateCallPillVisibility();
         SessionMenuButton.IsVisible = page == "Session";
-        UpdatePageTitle();
         UpdateRecordButton();
         KnowledgeSheet.IsVisible = false;
         UpdateSessionPanels();
@@ -321,11 +336,17 @@ public partial class MainView : UserControl
         {
             "Session" => _viewModel.CurrentSessionTitle,
             "Settings" => _viewModel.L["SettingsTab"],
-            _ => string.Empty
+            _ => IsHomeSubPage ? HomeSubPageTitle : string.Empty
         };
         DateTime? started = _viewModel.SelectedSession?.StartedAt;
         PageSubtitleText.Text = started is { } at ? at.ToString("d MMMM, HH:mm", System.Globalization.CultureInfo.CurrentCulture) : string.Empty;
         PageSubtitleText.IsVisible = page == "Session" && started != null && !IsLiveSession;
+        if (page == "Home" && IsHomeSubPage)
+        {
+            // «Задачи» over «Продажи»: whose page it is.
+            PageSubtitleText.Text = _viewModel.LibraryTitle;
+            PageSubtitleText.IsVisible = true;
+        }
     }
 
     /// <summary>Empty list: what to do, in two short lines; «Ничего не нашлось» for a search.</summary>
@@ -1204,30 +1225,6 @@ public partial class MainView : UserControl
         }, false));
         ShowActions(MobileText.Get("ChooseTopic"), actions);
     }
-
-    /// <summary>«⋯» next to the search: select several sessions; for a group also rename and delete it.</summary>
-    private void ListMenu_OnClick(object? sender, RoutedEventArgs e)
-    {
-        var actions = new List<(string, Action, bool)>
-        {
-            // An audio or video file from the phone becomes a meeting (MainViewModel.Import.cs).
-            (_viewModel.L["ImportRecording"], () => Execute(_viewModel.ImportRecordingCommand), false),
-            (_viewModel.L["SelectSessions"], () => Execute(_viewModel.ToggleSelectionModeCommand), false)
-        };
-        if (_viewModel.IsTopicSelected)
-        {
-            actions.AddRange(GroupActions());
-        }
-
-        ShowActions(_viewModel.LibraryTitle, actions);
-    }
-
-    private IEnumerable<(string, Action, bool)> GroupActions() =>
-    [
-        (_viewModel.L["TopicRename"], () => Execute(_viewModel.StartRenameTopicCommand), false),
-        (_viewModel.L["TopicTabMeetings"], () => _viewModel.IsTopicTabMeetings = true, false),
-        (_viewModel.L["TopicDelete"], () => RunConfirmable(() => Execute(_viewModel.DeleteTopicCommand)), true)
-    ];
 
     // ===== Press and hold =====
 

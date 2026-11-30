@@ -104,6 +104,8 @@ public partial class MainView
             CallSetupSheet.IsVisible = false;
             KnowledgeSheet.IsVisible = false;
             _demoLive = false;
+            _viewModel.SessionQuery = string.Empty;
+            _viewModel.IsTopicTabSessions = true;
             switch (page)
             {
                 case "settings":
@@ -120,6 +122,27 @@ public partial class MainView
                 case "group":
                     Execute(_viewModel.GoHomeCommand);
                     _viewModel.SelectedTopicItem = _viewModel.TopicItems.FirstOrDefault(i => i.IsTopic) ?? _viewModel.SelectedTopicItem;
+                    _viewModel.IsTopicTabSessions = true;
+                    break;
+                case "groups":
+                    Execute(_viewModel.GoHomeCommand);
+                    _viewModel.SelectedTopicItem = _viewModel.TopicItems.FirstOrDefault();
+                    ShowGroupPicker();
+                    break;
+                case "homemenu":
+                    Execute(_viewModel.GoHomeCommand);
+                    _viewModel.SelectedTopicItem = _viewModel.TopicItems.FirstOrDefault(i => i.IsTopic) ?? _viewModel.SelectedTopicItem;
+                    ListMenu_OnClick(null, new global::Avalonia.Interactivity.RoutedEventArgs());
+                    break;
+                case "tasks":
+                    Execute(_viewModel.GoHomeCommand);
+                    _viewModel.SelectedTopicItem = _viewModel.TopicItems.FirstOrDefault();
+                    _viewModel.IsTopicTabTasks = true;
+                    break;
+                case "search":
+                    Execute(_viewModel.GoHomeCommand);
+                    _viewModel.SelectedTopicItem = _viewModel.TopicItems.FirstOrDefault();
+                    _viewModel.SessionQuery = "поставк";
                     break;
                 case "session":
                     OpenDemoSession();

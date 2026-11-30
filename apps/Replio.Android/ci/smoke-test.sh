@@ -43,7 +43,9 @@ shot() {
 }
 
 shot home
-for page in group actions session live livetext setup settings about; do
+# groups: the group picker from the title; homemenu: «⋮» of a group; tasks: «Задачи» from its tile; search: the
+# field with words and «Спросить» in it.
+for page in group groups homemenu tasks search actions session live livetext setup settings about; do
   adb shell am start -n "$ACTIVITY" --es replio_demo "$page" > /dev/null
   sleep 5
   shot "$page"
