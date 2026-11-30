@@ -95,11 +95,9 @@ sleep 1
 # times its frames: «[perf] frames …» in the log (median, p90/p99, frames over 25/50 ms, garbage collections).
 adb shell am force-stop "$PACKAGE"
 sleep 1
-# scroll_flat: the same list without day headings; scroll_nofocus: cards that take no focus; scroll_lite: and a plain
-# box for the card's button; scroll_text: only the card's text; scroll_simple: one-line cards (what headings, focus,
-# the button, the text and the card cost). Each page first moves the list by itself for 5 s («[perf] <page> auto»),
-# the same distance for every kind of card.
-for page in scroll scroll_flat scroll_nofocus scroll_lite scroll_text scroll_simple; do
+# scroll_flat: the same list without day headings; scroll_simple: one-line cards (what headings and the card cost).
+# Each page first moves the list by itself for 5 s («[perf] <page> auto»), the same distance for every kind of card.
+for page in scroll scroll_flat scroll_simple; do
   if [ "$page" = scroll ]; then
     adb shell am start -n "$ACTIVITY" --ei replio_demo_many 150 --es replio_demo scroll > /dev/null
   else

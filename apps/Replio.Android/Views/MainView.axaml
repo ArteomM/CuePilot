@@ -691,8 +691,12 @@
                                      BorderThickness="0"
                                      Background="Transparent">
                                 <ListBox.DataTemplates>
+                                    <!-- Every row of the list has a fixed height: a day heading 40 px, a card one height per list.
+                                         Avalonia's virtualizing list places the rows it has not made yet by an average height and
+                                         re-makes the whole screen of cards when a made row's height turns out different, so rows that
+                                         keep their height scroll without re-making cards (2026-11-30, «подлагивает скроллинг»). -->
                                     <DataTemplate DataType="vm:SessionGroupHeader">
-                                        <TextBlock Margin="4,14,0,8" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource EchoMutedBrush}" Text="{Binding Name}" />
+                                        <TextBlock Height="18" Margin="4,14,0,8" FontSize="13" LineHeight="18" FontWeight="Bold" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource EchoMutedBrush}" Text="{Binding Name}" />
                                     </DataTemplate>
                                     <DataTemplate DataType="models:SessionSummary">
                                         <Grid Margin="0,0,0,8" ColumnDefinitions="Auto,*">
@@ -707,18 +711,19 @@
                                                     HorizontalContentAlignment="Stretch"
                                                     Padding="16,12"
                                                     Click="SessionCard_OnClick">
+                                                <!-- Title in one line, «10:05 · 24 мин · Продажи», then what the meeting was about: one
+                                                     line on «Все встречи», two inside a group. Each line has its height set, so a card
+                                                     is as tall as every other card of the list whatever its text. -->
                                                 <StackPanel>
-                                                    <TextBlock Foreground="{DynamicResource EchoTextBrush}"
+                                                    <TextBlock Height="22"
+                                                               Foreground="{DynamicResource EchoTextBrush}"
                                                                FontSize="16"
                                                                FontWeight="Bold"
                                                                LineHeight="22"
-                                                               TextWrapping="Wrap"
-                                                               MaxLines="2"
                                                                TextTrimming="CharacterEllipsis"
                                                                Text="{Binding Title}" />
-                                                    <!-- «10:05 · 24 мин · Продажи»: the group as a word in the line, only on «Все встречи». -->
-                                                    <Grid Margin="0,5,0,0" ColumnDefinitions="Auto,*">
-                                                        <TextBlock VerticalAlignment="Center" FontSize="13.5" TextWrapping="NoWrap" Foreground="{DynamicResource EchoMutedBrush}">
+                                                    <Grid Height="19" Margin="0,5,0,0" ColumnDefinitions="Auto,*">
+                                                        <TextBlock VerticalAlignment="Center" FontSize="13.5" LineHeight="19" Foreground="{DynamicResource EchoMutedBrush}">
                                                             <TextBlock.Text>
                                                                 <MultiBinding Converter="{x:Static views:SessionMetaConverter.Instance}">
                                                                     <Binding Path="StartedAt" />
@@ -727,11 +732,12 @@
                                                                 </MultiBinding>
                                                             </TextBlock.Text>
                                                         </TextBlock>
+                                                        <!-- The group as a word in the line, only on «Все встречи». -->
                                                         <TextBlock Grid.Column="1"
                                                                    VerticalAlignment="Center"
                                                                    FontSize="13.5"
+                                                                   LineHeight="19"
                                                                    FontWeight="SemiBold"
-                                                                   TextWrapping="NoWrap"
                                                                    TextTrimming="CharacterEllipsis"
                                                                    Foreground="{DynamicResource EchoAccentTextBrush}"
                                                                    Text="{Binding TopicName, StringFormat=' · {0}'}">
@@ -743,22 +749,17 @@
                                                             </TextBlock.IsVisible>
                                                         </TextBlock>
                                                     </Grid>
-                                                    <!-- What the meeting was about: one line on «Все встречи», two inside a group. -->
-                                                    <TextBlock Margin="0,4,0,0"
+                                                    <!-- Shown also while there is no summary yet (an empty line), so the card keeps its height. -->
+                                                    <TextBlock Height="19"
+                                                               Margin="0,4,0,0"
                                                                FontSize="13.5"
                                                                LineHeight="19"
-                                                               MaxLines="1"
                                                                TextTrimming="CharacterEllipsis"
                                                                Foreground="{DynamicResource EchoSoftTextBrush}"
-                                                               Text="{Binding SummaryText, Converter={x:Static views:SummaryPreviewConverter.Instance}}">
-                                                        <TextBlock.IsVisible>
-                                                            <MultiBinding Converter="{x:Static BoolConverters.And}">
-                                                                <Binding Path="SummaryText" Converter="{x:Static StringConverters.IsNotNullOrEmpty}" />
-                                                                <Binding Path="$parent[UserControl].DataContext.IsTopicSelected" Converter="{x:Static BoolConverters.Not}" />
-                                                            </MultiBinding>
-                                                        </TextBlock.IsVisible>
-                                                    </TextBlock>
-                                                    <TextBlock Margin="0,6,0,0"
+                                                               Text="{Binding SummaryText, Converter={x:Static views:SummaryPreviewConverter.Instance}}"
+                                                               IsVisible="{Binding $parent[UserControl].DataContext.IsTopicSelected, Converter={x:Static BoolConverters.Not}}" />
+                                                    <TextBlock Height="38"
+                                                               Margin="0,6,0,0"
                                                                FontSize="13.5"
                                                                LineHeight="19"
                                                                MaxLines="2"

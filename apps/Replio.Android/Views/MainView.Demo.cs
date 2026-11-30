@@ -1,7 +1,6 @@
 using Avalonia.VisualTree;
 using Avalonia.Controls;
 using Avalonia.Threading;
-using Avalonia.Styling;
 using Replio.Android.Platform;
 using ReplioDesktop.Models;
 using ReplioDesktop.ViewModels;
@@ -175,36 +174,17 @@ public partial class MainView
                     break;
                 case "scroll":
                 case "scroll_flat":
-                case "scroll_nofocus":
-                case "scroll_lite":
-                case "scroll_text":
                 case "scroll_simple":
                     // The scroll test of CI: «Все встречи», 5 s of the list moving by itself at one speed (the same
                     // distance for every kind of card), then the frames of the next 14 s while adb flings the list.
-                    // scroll_flat: without day headings; scroll_nofocus: cards that take no focus; scroll_lite: also a
-                    // plain box for the card's button (no hover layer, no transitions); scroll_text: the card's text
-                    // without its button and box; scroll_simple: cards of one line.
+                    // scroll_flat: without day headings; scroll_simple: cards of one line on a plain box (what the card
+                    // costs). «cards made» counts the rows made ready: about one per row passed when nothing is re-made.
                     Execute(_viewModel.GoHomeCommand);
                     _viewModel.SelectedTopicItem = _viewModel.TopicItems.FirstOrDefault();
 #if REPLIO_DEMO
                     MainViewModel.DemoFlatList = page != "scroll";
                     _viewModel.DemoRefreshList();
-                    if (page == "scroll_nofocus")
-                    {
-                        SessionsList.Styles.Add(new global::Avalonia.Styling.Style(x => x.OfType<Button>().Class("sessionCard"))
-                        {
-                            Setters = { new global::Avalonia.Styling.Setter(global::Avalonia.Input.InputElement.FocusableProperty, false) }
-                        });
-                    }
-                    else if (page == "scroll_lite")
-                    {
-                        UseLiteCardButtons();
-                    }
-                    else if (page == "scroll_text")
-                    {
-                        UseTextCards();
-                    }
-                    else if (page == "scroll_simple")
+                    if (page == "scroll_simple")
                     {
                         UseSimpleCards();
                     }
@@ -256,84 +236,6 @@ public partial class MainView
             Background = global::Avalonia.Media.Brushes.DimGray,
             Child = new TextBlock { [!TextBlock.TextProperty] = new global::Avalonia.Data.Binding(nameof(SessionSummary.Title)) }
         }));
-        object? items = SessionsList.ItemsSource;
-        SessionsList.ItemsSource = null;
-        SessionsList.ItemsSource = (System.Collections.IEnumerable?)items;
-    }
-
-    /// <summary>The real card in a button of one box and the content, no hover layer and no transitions.</summary>
-    private void UseLiteCardButtons()
-    {
-        SessionsList.Styles.Add(new global::Avalonia.Styling.Style(x => x.OfType<Button>().Class("sessionCard"))
-        {
-            Setters =
-            {
-                new global::Avalonia.Styling.Setter(global::Avalonia.Animation.Animatable.TransitionsProperty, null),
-                new global::Avalonia.Styling.Setter(Button.TemplateProperty, new global::Avalonia.Controls.Templates.FuncControlTemplate<Button>((_, scope) =>
-                {
-                    var presenter = new global::Avalonia.Controls.Presenters.ContentPresenter
-                    {
-                        Name = "PART_ContentPresenter",
-                        [!global::Avalonia.Controls.Presenters.ContentPresenter.ContentProperty] = new global::Avalonia.Data.TemplateBinding(Button.ContentProperty),
-                        [!global::Avalonia.Controls.Presenters.ContentPresenter.ContentTemplateProperty] = new global::Avalonia.Data.TemplateBinding(Button.ContentTemplateProperty),
-                        [!global::Avalonia.Controls.Presenters.ContentPresenter.PaddingProperty] = new global::Avalonia.Data.TemplateBinding(Button.PaddingProperty),
-                        HorizontalContentAlignment = global::Avalonia.Layout.HorizontalAlignment.Stretch
-                    };
-                    scope.Register(presenter.Name, presenter);
-                    return new Border
-                    {
-                        [!Border.BackgroundProperty] = new global::Avalonia.Data.TemplateBinding(Button.BackgroundProperty),
-                        [!Border.BorderBrushProperty] = new global::Avalonia.Data.TemplateBinding(Button.BorderBrushProperty),
-                        [!Border.BorderThicknessProperty] = new global::Avalonia.Data.TemplateBinding(Button.BorderThicknessProperty),
-                        [!Border.CornerRadiusProperty] = new global::Avalonia.Data.TemplateBinding(Button.CornerRadiusProperty),
-                        Child = presenter
-                    };
-                }))
-            }
-        });
-    }
-
-    /// <summary>
-    /// The card's text as in the real card (title of two lines, time and length, one line of the summary) on a plain
-    /// box: no button, check box or bindings to the page, to see what the text alone costs.
-    /// </summary>
-    private void UseTextCards()
-    {
-        SessionsList.DataTemplates.Clear();
-        SessionsList.DataTemplates.Add(new global::Avalonia.Controls.Templates.FuncDataTemplate<SessionSummary>((_, _) => new Border
-        {
-            Margin = new global::Avalonia.Thickness(0, 0, 0, 8),
-            Padding = new global::Avalonia.Thickness(16, 12),
-            CornerRadius = new global::Avalonia.CornerRadius(18),
-            Background = global::Avalonia.Media.Brushes.DimGray,
-            Child = new StackPanel
-            {
-                Children =
-                {
-                    new TextBlock
-                    {
-                        FontSize = 16, FontWeight = global::Avalonia.Media.FontWeight.Bold, LineHeight = 22,
-                        TextWrapping = global::Avalonia.Media.TextWrapping.Wrap, MaxLines = 2,
-                        TextTrimming = global::Avalonia.Media.TextTrimming.CharacterEllipsis,
-                        [!TextBlock.TextProperty] = new global::Avalonia.Data.Binding(nameof(SessionSummary.Title))
-                    },
-                    new TextBlock
-                    {
-                        Margin = new global::Avalonia.Thickness(0, 5, 0, 0), FontSize = 13.5,
-                        [!TextBlock.TextProperty] = new global::Avalonia.Data.Binding(nameof(SessionSummary.DurationBadgeText))
-                    },
-                    new TextBlock
-                    {
-                        Margin = new global::Avalonia.Thickness(0, 4, 0, 0), FontSize = 13.5, LineHeight = 19, MaxLines = 1,
-                        TextTrimming = global::Avalonia.Media.TextTrimming.CharacterEllipsis,
-                        [!TextBlock.TextProperty] = new global::Avalonia.Data.Binding(nameof(SessionSummary.SummaryText))
-                        {
-                            Converter = SummaryPreviewConverter.Instance
-                        }
-                    }
-                }
-            }
-        }, supportsRecycling: true));
         object? items = SessionsList.ItemsSource;
         SessionsList.ItemsSource = null;
         SessionsList.ItemsSource = (System.Collections.IEnumerable?)items;
