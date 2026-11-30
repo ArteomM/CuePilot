@@ -220,14 +220,14 @@ public partial class MainView
     private void UseSimpleCards()
     {
         SessionsList.DataTemplates.Clear();
-        SessionsList.DataTemplates.Add(new Avalonia.Controls.Templates.FuncDataTemplate<SessionSummary>((_, _) => new Border
+        SessionsList.DataTemplates.Add(new global::Avalonia.Controls.Templates.FuncDataTemplate<SessionSummary>((_, _) => new Border
         {
             Height = 96,
-            Margin = new Avalonia.Thickness(0, 0, 0, 8),
-            Padding = new Avalonia.Thickness(16, 12),
-            CornerRadius = new Avalonia.CornerRadius(18),
-            Background = Avalonia.Media.Brushes.DimGray,
-            Child = new TextBlock { [!TextBlock.TextProperty] = new Avalonia.Data.Binding(nameof(SessionSummary.Title)) }
+            Margin = new global::Avalonia.Thickness(0, 0, 0, 8),
+            Padding = new global::Avalonia.Thickness(16, 12),
+            CornerRadius = new global::Avalonia.CornerRadius(18),
+            Background = global::Avalonia.Media.Brushes.DimGray,
+            Child = new TextBlock { [!TextBlock.TextProperty] = new global::Avalonia.Data.Binding(nameof(SessionSummary.Title)) }
         }));
         object? items = SessionsList.ItemsSource;
         SessionsList.ItemsSource = null;
