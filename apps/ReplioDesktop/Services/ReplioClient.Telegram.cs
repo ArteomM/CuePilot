@@ -19,6 +19,9 @@ public sealed record TelegramChat(int Id, string Title, string Kind)
 
     public DateTime? LastSent { get; init; }
 
+    /// <summary>When the chat was linked (again): a chat that was already in the list and is linked anew counts as connected.</summary>
+    public DateTime? Linked { get; init; }
+
     /// <summary>As the list shows it: «Анна», «Отдел продаж (группа)» (set by the view model in the interface language).</summary>
     public string Display { get; init; } = Title;
 
@@ -123,10 +126,15 @@ public sealed partial class ReplioClient
             {
                 Paused = Json.Bool(chat, "paused"),
                 Blocked = Json.Bool(chat, "blocked"),
-                LastSent = DateTime.TryParse(Json.Text(chat, "last_sent"), CultureInfo.InvariantCulture,
-                    DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out DateTime sent) ? sent : null
+                LastSent = Utc(Json.Text(chat, "last_sent")),
+                Linked = Utc(Json.Text(chat, "linked"))
             })
             .Where(chat => chat.Id > 0)
             .ToList();
     }
+
+    private static DateTime? Utc(string? text) =>
+        DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out DateTime time)
+            ? time
+            : null;
 }

@@ -416,7 +416,8 @@ public partial class MainViewModel
         try
         {
             TelegramLink link = await Task.Run(() => _replioClient.LinkTelegramAsync(key, CancellationToken.None));
-            HashSet<int> before = TelegramChats.Select(c => c.Id).ToHashSet();
+            // A chat that was already connected and is linked again (the same chat, a new code) also ends the wait.
+            Dictionary<int, DateTime?> before = TelegramChats.ToDictionary(c => c.Id, c => c.Linked);
             _telegramBot = link.Bot;
             _telegramCode = link.Code;
             _telegramGroupLink = group;
@@ -428,7 +429,8 @@ public partial class MainViewModel
             {
                 await Task.Delay(TimeSpan.FromSeconds(3), wait.Token);
                 IReadOnlyList<TelegramChat> chats = await Task.Run(() => _replioClient.GetTelegramChatsAsync(key, wait.Token), wait.Token);
-                TelegramChat? added = chats.FirstOrDefault(c => !before.Contains(c.Id));
+                TelegramChat? added = chats.FirstOrDefault(c =>
+                    !before.TryGetValue(c.Id, out DateTime? linked) || (c.Linked != null && c.Linked != linked));
                 if (added != null)
                 {
                     SetTelegramChats(chats);
