@@ -188,7 +188,7 @@ public partial class MainView
         DialogContent.Children.Add(new ScrollViewer
         {
             MaxHeight = Math.Max(220, Bounds.Height * 0.55),
-            HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
+            HorizontalScrollBarVisibility = global::Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
             Content = rows
         });
 
