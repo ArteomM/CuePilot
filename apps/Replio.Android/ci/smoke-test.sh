@@ -95,10 +95,9 @@ sleep 1
 # times its frames: «[perf] frames …» in the log (median, p90/p99, frames over 25/50 ms, garbage collections).
 adb shell am force-stop "$PACKAGE"
 sleep 1
-# scroll_flat: the same list without day headings; scroll_rebuild: the same with a new card for every meeting scrolled
-# in (as before MeetingList); scroll_simple: one-line cards (what headings and the card cost).
+# scroll_flat: the same list without day headings; scroll_simple: one-line cards (what headings and the card cost).
 # Each page first moves the list by itself for 5 s («[perf] <page> auto»), the same distance for every kind of card.
-for page in scroll scroll_flat scroll_rebuild scroll_simple; do
+for page in scroll scroll_flat scroll_simple; do
   if [ "$page" = scroll ]; then
     adb shell am start -n "$ACTIVITY" --ei replio_demo_many 150 --es replio_demo scroll > /dev/null
   else
