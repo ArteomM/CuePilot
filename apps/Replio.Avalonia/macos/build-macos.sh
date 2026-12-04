@@ -4,7 +4,8 @@
 #
 #   apps/Replio.Avalonia/macos/build-macos.sh [arm64|x64]     (default: arm64, Apple Silicon)
 #
-# Result: dist/macos/Replio-<version>-mac-<arch>.zip with an ad-hoc signed (not notarized) Replio.app.
+# Result: dist/macos/Replio-<version>-mac-<arch>.zip with a signed (not notarized) Replio.app: Replio's own
+# certificate when MAC_SIGN_IDENTITY is set (CI, see ci-signing.sh), otherwise an ad-hoc signature.
 set -euo pipefail
 
 ARCH="${1:-arm64}"
@@ -67,10 +68,24 @@ iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/Replio.icns"
 chmod +x "$APP/Contents/MacOS/Replio" "$APP/Contents/MacOS/DesktopCapture" "$APP/Contents/MacOS/replio-audio" \
   "$APP/Contents/MacOS/replio-cli" "$APP/Contents/MacOS/whisper-cli" "$APP/Contents/MacOS/whisper-server"
 
-# Ad-hoc signature: Apple Silicon refuses to run unsigned code. Not notarized, so the first launch needs
+# Signature (Apple Silicon refuses to run unsigned code). macOS remembers the microphone and screen permissions
+# together with the signature's requirement. An ad-hoc one is new in every build, so after an update System Settings
+# showed Replio allowed while macOS refused it. CI therefore signs with Replio's own certificate (ci-signing.sh,
+# MAC_SIGN_IDENTITY = its SHA-1): the requirement stays «identifier app.replio.desktop + this certificate» from
+# version to version. A local build without it is signed ad hoc. Either way not notarized, so the first launch needs
 # System Settings → Privacy & Security → «Open Anyway» (see README-tester.md).
-codesign --force --deep --sign - "$APP"
+SIGN_IDENTITY="${MAC_SIGN_IDENTITY:--}"
+if [ "$SIGN_IDENTITY" = "-" ]; then
+  codesign --force --deep --sign - "$APP"
+else
+  codesign --force --deep --timestamp=none --sign "$SIGN_IDENTITY" "$APP"
+fi
 codesign --verify --deep --strict "$APP"
+REQUIREMENT="$(codesign -d -r- "$APP" 2>&1 | sed -n 's/.*designated => //p')"
+echo "[build] signature requirement: $REQUIREMENT"
+if [ -n "${GITHUB_ACTIONS:-}" ]; then
+  echo "::notice title=Signature ($ARCH)::$REQUIREMENT"
+fi
 
 ZIP="$ROOT/dist/macos/Replio-$VERSION-mac-$ARCH.zip"
 rm -f "$ZIP"

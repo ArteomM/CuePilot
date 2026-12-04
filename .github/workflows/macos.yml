@@ -28,6 +28,13 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "8.0.x"
+      # Replio's own certificate, the same for every build: macOS keeps the microphone and screen permissions after
+      # an update only while the signature stays the same (apps/Replio.Avalonia/macos/ci-signing.sh).
+      - name: Signing certificate
+        env:
+          MAC_SIGNING_P12: ${{ secrets.MAC_SIGNING_P12 }}
+        run: bash apps/Replio.Avalonia/macos/ci-signing.sh
+        timeout-minutes: 5
       - name: Build Replio.app
         run: bash apps/Replio.Avalonia/macos/build-macos.sh ${{ matrix.arch }} 2>&1 | tee build.log
         shell: bash -o pipefail {0}

@@ -210,9 +210,10 @@ jobs:
     # The latest APK on the «android-latest» release page, only after it started on the emulator without a crash.
     # Only an APK signed with the key the phones have. The UX-audit and the Plaud/Pin branches never publish: their
     # cached debug keys are not the phones' one (c3qvh6 signs with d3a1b277…, the phones have fe68f883…), so their
-    # work reaches android-latest through the Android branch (claude/project-thread-ow6mwb).
+    # work reaches android-latest through the Android branch (claude/project-thread-ow6mwb). The Mac permissions branch
+    # (fn1vq9) changes no Android code and never publishes either.
     needs: [build, smoke]
-    if: needs.build.outputs.known_key == 'true' && github.ref_name != 'claude/project-thread-uxbmbt' && github.ref_name != 'claude/project-thread-c3qvh6'
+    if: needs.build.outputs.known_key == 'true' && github.ref_name != 'claude/project-thread-uxbmbt' && github.ref_name != 'claude/project-thread-c3qvh6' && github.ref_name != 'claude/project-thread-fn1vq9'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4

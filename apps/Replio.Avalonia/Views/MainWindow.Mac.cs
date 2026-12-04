@@ -19,9 +19,22 @@ public partial class MainWindow
     // Clear, move and tab keys: they work only inside Replio's windows (see HotkeyIds.IsGlobal), so ⌥←/→ keep
     // moving by word in every other app.
     private Dictionary<int, MacHotkeyGesture> _localHotkeys = [];
+    // Clearing the permissions an older build left behind (MacPermissions.ResetStaleGrantsAfterUpdate), started at launch.
+    private Task? _macStaleGrantsReset;
+    // Permissions the user was sent to System Settings for in this run, and the ones already cleared once after that.
+    private readonly HashSet<string> _macPermissionsSentToSettings = [];
+    private readonly HashSet<string> _macPermissionsCleared = [];
+
+    private static string MacAudioHelperPath => Path.Combine(AppContext.BaseDirectory, "replio-audio");
 
     private void InitializeMacIntegration(AppSettings settings)
     {
+        if (OperatingSystem.IsMacOS())
+        {
+            // After an update the old grants no longer match Replio's signature: cleared before the first recording.
+            _macStaleGrantsReset = Task.Run(() => MacPermissions.ResetStaleGrantsAfterUpdate(LogFromAnyThread));
+        }
+
         InitializeMacAppMenu();
         MacScreenShareProtection.Initialize(settings.ShowInScreenShare);
         _viewModel.HotkeysChanged += () => OnUi(RegisterHotkeys);
@@ -75,18 +88,29 @@ public partial class MainWindow
 
     /// <summary>
     /// Before each recording: asks for the microphone the first time, then explains what is missing.
-    /// Screen &amp; System Audio Recording is needed for the other side of the call; macOS applies it after a restart.
+    /// Screen &amp; System Audio Recording is needed for the other side of the call.
     /// </summary>
     private bool CheckMacPermissions()
     {
+        // The clean-up after an update must be over before the state is read (it takes a moment after launch).
+        WaitFor(_macStaleGrantsReset);
+
+        // Still off after the user was sent to System Settings: the switch may be on for an entry macOS no longer
+        // matches to Replio (left by an older build). Cleared once, so macOS asks again and the new answer sticks.
+        if (MacPermissions.Microphone is MacPermissions.MicrophoneState.Denied && ShouldClearAfterSettings(MacPermissions.MicrophoneService))
+        {
+            WaitFor(Task.Run(() => MacPermissions.ResetGrant(MacPermissions.MicrophoneService, LogFromAnyThread)));
+        }
+
         if (MacPermissions.Microphone == MacPermissions.MicrophoneState.NotDetermined)
         {
-            WaitForExit(MacPermissions.StartMicrophoneRequest(Path.Combine(AppContext.BaseDirectory, "replio-audio")));
+            WaitForExit(MacPermissions.StartMicrophoneRequest(MacAudioHelperPath));
         }
 
         if (MacPermissions.Microphone is MacPermissions.MicrophoneState.Denied or MacPermissions.MicrophoneState.Restricted)
         {
             _viewModel.AppendLog("[permissions] Microphone access is off.");
+            _macPermissionsSentToSettings.Add(MacPermissions.MicrophoneService);
             if (EchoDialog.Ask(this, _viewModel.L, _viewModel.L["MacPermissionsTitle"], _viewModel.L["MacPermissionMicDenied"], _viewModel.L["MacPermissionOpenSettings"]))
             {
                 MacPermissions.OpenMicrophoneSettings();
@@ -95,11 +119,12 @@ public partial class MainWindow
             return false;
         }
 
-        if (!MacPermissions.ScreenCaptureGranted)
+        if (!ScreenCaptureAllowed())
         {
             _viewModel.AppendLog("[permissions] Screen & System Audio Recording is off.");
-            // The first request shows the system prompt and adds Replio to the list in System Settings.
-            MacPermissions.RequestScreenCapture();
+            // The request shows the system prompt and puts Replio on the list in System Settings.
+            MacPermissions.RequestScreenCaptureThroughHelper(MacAudioHelperPath);
+            _macPermissionsSentToSettings.Add(MacPermissions.ScreenCaptureService);
             if (EchoDialog.Ask(this, _viewModel.L, _viewModel.L["MacPermissionsTitle"], _viewModel.L["MacPermissionScreenDenied"], _viewModel.L["MacPermissionOpenSettings"]))
             {
                 MacPermissions.OpenScreenCaptureSettings();
@@ -111,12 +136,27 @@ public partial class MainWindow
         return true;
     }
 
-    /// <summary>Waits for the macOS prompt without freezing the window: the UI keeps running in a nested frame.</summary>
-    private static void WaitForExit(Process? process)
+    /// <summary>
+    /// Replio's own answer stays as it was at launch until a restart; the helper that records the call asks macOS anew,
+    /// so a switch turned on a moment ago counts without restarting Replio.
+    /// </summary>
+    private static bool ScreenCaptureAllowed() =>
+        MacPermissions.ScreenCaptureGranted || WaitForExit(MacPermissions.StartScreenCaptureCheck(MacAudioHelperPath)) == 0;
+
+    private bool ShouldClearAfterSettings(string service) =>
+        _macPermissionsSentToSettings.Contains(service) && _macPermissionsCleared.Add(service);
+
+    private void LogFromAnyThread(string line) => OnUi(() => _viewModel.AppendLog(line));
+
+    /// <summary>
+    /// Waits for the macOS prompt without freezing the window: the UI keeps running in a nested frame.
+    /// Returns the helper's exit code, or null when it did not start or gave no answer in two minutes.
+    /// </summary>
+    private static int? WaitForExit(Process? process)
     {
         if (process == null)
         {
-            return;
+            return null;
         }
 
         using (process)
@@ -124,16 +164,29 @@ public partial class MainWindow
             var frame = new DispatcherFrame();
             process.EnableRaisingEvents = true;
             process.Exited += (_, _) => Dispatcher.UIThread.Post(() => frame.Continue = false);
-            if (process.HasExited)
+            if (!process.HasExited)
             {
-                return;
+                // After two minutes without an answer the recording start goes on and the state is read as it is.
+                var timeout = DispatcherTimer.RunOnce(() => frame.Continue = false, TimeSpan.FromMinutes(2));
+                Dispatcher.UIThread.PushFrame(frame);
+                timeout.Dispose();
             }
 
-            // After two minutes without an answer the recording start goes on and the state is read as it is.
-            var timeout = DispatcherTimer.RunOnce(() => frame.Continue = false, TimeSpan.FromMinutes(2));
-            Dispatcher.UIThread.PushFrame(frame);
-            timeout.Dispose();
+            return process.HasExited ? process.ExitCode : null;
         }
+    }
+
+    /// <summary>Waits for background work without freezing the window (a nested frame, as for the prompts).</summary>
+    private static void WaitFor(Task? task)
+    {
+        if (task == null || task.IsCompleted)
+        {
+            return;
+        }
+
+        var frame = new DispatcherFrame();
+        task.ContinueWith(_ => Dispatcher.UIThread.Post(() => frame.Continue = false), TaskScheduler.Default);
+        Dispatcher.UIThread.PushFrame(frame);
     }
 
     private IEnumerable<Window> AllWindows() =>
