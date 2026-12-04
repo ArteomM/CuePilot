@@ -61,4 +61,5 @@ if ! TEST_OUTPUT="$(codesign --force --timestamp=none --sign "$IDENTITY" "$WORK/
 fi
 
 echo "MAC_SIGN_IDENTITY=$IDENTITY" >> "${GITHUB_ENV:-/dev/null}"
-echo "[signing] identity $IDENTITY"
+# The run's page shows which certificate signed it: Replio's own is 69ACA015219D92AD1DB5523F21154479BE4FEE36.
+echo "::notice title=Signing certificate::$IDENTITY${MAC_SIGNING_P12:+ (from the MAC_SIGNING_P12 secret)}"
