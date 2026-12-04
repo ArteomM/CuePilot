@@ -31,6 +31,9 @@ public class MainActivity : AvaloniaMainActivity<App>
     /// <summary>A meeting to open (the «Итоги встречи готовы» notification).</summary>
     public const string OpenSessionExtra = "replio_open_session";
 
+    /// <summary>«Replio на звонках» to open (a tap on «Телефон заглушил микрофон» over a call).</summary>
+    public const string OpenCallSetupExtra = "replio_open_calls";
+
     private const int PermissionRequestCode = 4101;
     private TaskCompletionSource<bool>? _permissionRequest;
     private bool _returnToCall;
@@ -127,6 +130,12 @@ public class MainActivity : AvaloniaMainActivity<App>
         {
             intent.RemoveExtra(OpenSessionExtra);
             Views.MainView.OpenSessionFromOutside(session);
+        }
+
+        if (intent.GetBooleanExtra(OpenCallSetupExtra, false))
+        {
+            intent.RemoveExtra(OpenCallSetupExtra);
+            Views.MainView.OpenCallSetupFromOutside();
         }
     }
 

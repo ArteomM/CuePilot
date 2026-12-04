@@ -2616,7 +2616,7 @@ public partial class MainViewModel : ObservableObject
         return RunAssistAsync(
             L["ActionAsk"],
             prompt,
-            (session, options) => _conversationAssistService.BuildWhatShouldISayAsync(session, prompt, options),
+            (session, options) => _conversationAssistService.BuildWhatShouldISayAsync(session, prompt, options, lookUpWeb: !string.IsNullOrWhiteSpace(promptInput)),
             _ => L["WhatShouldISayFallback"],
             (session, reply) =>
             {

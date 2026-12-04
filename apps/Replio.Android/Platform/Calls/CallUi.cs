@@ -75,14 +75,21 @@ internal static class CallUi
 
     /// <summary>
     /// Makes the text a little smaller when its longest word is wider than the label, so a narrow tile shows
-    /// «Звук / приложений» on two lines instead of breaking the word in the middle.
+    /// «Звук / приложений» on two lines instead of breaking the word in the middle. The floor is in dp, not sp: with
+    /// the phone's large text a 10 sp floor was still too wide and gave «Звук прил / ожений» (2026-12-04).
     /// </summary>
-    public static void FitWords(TextView label, float minSp = 10f)
+    public static void FitWords(TextView label, float minDp = 8.5f) =>
+        Fit(label, minDp, text => text.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+
+    /// <summary>The same for a one-line button: the whole label fits («Другой вариант», not «Другой вари…»).</summary>
+    public static void FitLine(TextView label, float minDp = 10f) => Fit(label, minDp, text => [text]);
+
+    private static void Fit(TextView label, float minDp, Func<string, string[]> pieces)
     {
-        float minPx = TypedValue.ApplyDimension(ComplexUnitType.Sp, minSp, label.Resources!.DisplayMetrics);
+        float minPx = TypedValue.ApplyDimension(ComplexUnitType.Dip, minDp, label.Resources!.DisplayMetrics);
         label.LayoutChange += (_, _) =>
         {
-            int width = label.Width - label.PaddingLeft - label.PaddingRight;
+            int width = label.Width - label.CompoundPaddingLeft - label.CompoundPaddingRight;
             Paint? paint = label.Paint;
             if (width <= 0 || paint == null)
             {
@@ -90,9 +97,9 @@ internal static class CallUi
             }
 
             float widest = 0;
-            foreach (string word in (label.Text ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            foreach (string piece in pieces(label.Text ?? string.Empty))
             {
-                widest = Math.Max(widest, paint.MeasureText(word));
+                widest = Math.Max(widest, paint.MeasureText(piece));
             }
 
             if (widest <= width)
@@ -100,7 +107,7 @@ internal static class CallUi
                 return;
             }
 
-            float size = Math.Max(minPx, label.TextSize * width / widest * 0.97f);
+            float size = Math.Max(minPx, label.TextSize * width / widest * 0.95f);
             if (size < label.TextSize - 0.5f)
             {
                 label.Post(() => label.SetTextSize(ComplexUnitType.Px, size));

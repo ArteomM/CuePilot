@@ -282,11 +282,22 @@ public partial class MainView
         CallSetup_OnClick(sender, e);
     }
 
-    private void CallSetup_OnClick(object? sender, global::Avalonia.Interactivity.RoutedEventArgs e)
+    private void CallSetup_OnClick(object? sender, global::Avalonia.Interactivity.RoutedEventArgs e) => OpenCallSetup();
+
+    private void OpenCallSetup()
     {
         UpdateCallCard();
         CallSetupPanel.MaxHeight = Math.Max(320, Bounds.Height * 0.85);
         Motion.Show(CallSetupSheet, CallSetupPanel, Motion.Kind.Sheet);
+    }
+
+    /// <summary>The status under the timer: «Телефон заглушил микрофон…» opens the calls setup with the ways around it.</summary>
+    private void LiveStatus_OnTapped(object? sender, global::Avalonia.Input.TappedEventArgs e)
+    {
+        if (CallAssistant.Instance.MicMuted)
+        {
+            OpenCallSetup();
+        }
     }
 
     private void CloseCallSetup() => Motion.Hide(CallSetupSheet, CallSetupPanel, Motion.Kind.Sheet);

@@ -32,7 +32,10 @@ public static class CallText
         ["MenuOpenApp"] = ("Открыть Replio", "Open Replio"),
         ["HearBoth"] = ("Громкая связь: слышу обоих", "Speakerphone: I hear both sides"),
         ["HearMe"] = ("Слышу только вас. Включите громкую связь, чтобы Replio слышал собеседника", "I hear only you. Turn on the speakerphone so Replio hears the other side"),
-        ["HearNothing"] = ("Android не даёт микрофон во время звонка. Включите «Слушать звонок» в Replio", "Android blocks the microphone during the call. Turn on «Listen to calls» in Replio"),
+        // Only when the phone really mutes Replio's microphone (pure silence, or Android says so), never just because
+        // «Слушать звонок» is off: on many phones the microphone works on a call without it (2026-12-04).
+        ["HearNothing"] = ("Телефон заглушил микрофон Replio. Нажмите, чтобы включить «Слушать звонок»", "The phone muted Replio's microphone. Tap to turn on «Listen to calls»"),
+        ["HearBlocked"] = ("Телефон не даёт микрофон на звонке. Нажмите: Replio может взять запись звонка из телефона", "The phone keeps the microphone on a call. Tap: Replio can take the phone's call recording"),
         ["HintIdle"] = ("Включите громкую связь, чтобы Replio слышал собеседника", "Turn on the speakerphone so Replio hears the other side"),
         ["HintNotStarted"] = ("Запись ещё не идёт", "Not recording yet"),
         ["HintThinking"] = ("Думаю…", "Thinking…"),
@@ -42,6 +45,7 @@ public static class CallText
         ["HintAnother"] = ("Другой вариант", "Another option"),
         ["HintShorter"] = ("Короче", "Shorter"),
         ["HintShorterPrompt"] = ("Скажи то же самое короче, одной фразой.", "Say the same, shorter, in one sentence."),
+        ["HintShorterOf"] = ("Скажи это короче, одной фразой: «{0}»", "Say this shorter, in one sentence: «{0}»"),
         ["SnapshotDone"] = ("Снимок сохранён", "Screenshot saved"),
         ["SnapshotFailed"] = ("Снимок не получился", "Screenshot failed"),
         ["CallEndedStopped"] = ("Звонок закончился, запись остановлена. Когда итоги будут готовы, придёт уведомление.", "The call ended, recording stopped. A notification comes when the summary is ready."),

@@ -1276,10 +1276,13 @@
                                     </StackPanel>
                                 </Button>
                             </StackPanel>
+                            <!-- «Телефон заглушил микрофон…» is tapped to open «Replio на звонках». -->
                             <TextBlock x:Name="LiveStatusText"
                                        Grid.Row="1"
                                        Grid.ColumnSpan="2"
                                        Margin="0,6,0,0"
+                                       Background="Transparent"
+                                       Tapped="LiveStatus_OnTapped"
                                        Classes="liveStatus"
                                        FontSize="15"
                                        FontWeight="SemiBold"

@@ -91,6 +91,19 @@ done
 adb shell input keyevent KEYCODE_BACK
 sleep 1
 
+# The same over a call with the phone's text made large (Arteom's phone, 2026-12-04: «Другой вари…», «Звук прил
+# ожений», «Группа:…»): big_callmenu, big_callhint and big_callmuted (the phone muted the microphone: a tap line).
+adb shell settings put system font_scale 1.3
+sleep 2
+for page in callmenu callhint callmuted; do
+  adb shell am start -n "$ACTIVITY" --es replio_demo "$page" > /dev/null
+  sleep 5
+  shot "big_$page"
+done
+adb shell settings put system font_scale 1.0
+adb shell input keyevent KEYCODE_BACK
+sleep 1
+
 # scroll: 150 more meetings with long transcripts (a phone used for a while), then flings of the list while the app
 # times its frames: «[perf] frames …» in the log (median, p90/p99, frames over 25/50 ms, garbage collections).
 adb shell am force-stop "$PACKAGE"

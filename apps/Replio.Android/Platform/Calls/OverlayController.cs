@@ -79,6 +79,9 @@ internal sealed class OverlayController
     /// <summary>The hint card is up and shows an answer someone may be reading (not «Думаю…», not an error).</summary>
     public bool HintShowsAnswer => _hint != null && !_hintThinking && !_hintError;
 
+    /// <summary>The answer on the card now («Короче» shortens it); empty while thinking or after an error.</summary>
+    public string ShownHintText => HintShowsAnswer ? _hintText?.Text?.Trim() ?? string.Empty : string.Empty;
+
     public bool HintVisible => _hint != null;
 
     private static ISharedPreferences Prefs =>
@@ -648,6 +651,15 @@ internal sealed class OverlayController
         hearingRow.AddView(hearingIcon, new LinearLayout.LayoutParams(CallUi.Dp(context, 16), CallUi.Dp(context, 16)) { RightMargin = CallUi.Dp(context, 6) });
         TextView hearing = CallUi.Label(context, string.Empty, 13, CallUi.Muted, "SemiBold");
         hearingRow.AddView(hearing, CallUi.Weighted(1));
+        // «Телефон заглушил микрофон… Нажмите»: Replio opens on «Replio на звонках».
+        hearingRow.Click += (_, _) =>
+        {
+            if (_assistant.MicMuted)
+            {
+                HideMenu();
+                _assistant.FixMutedMicrophone();
+            }
+        };
         var hearingParams = CallUi.Fill();
         hearingParams.TopMargin = CallUi.Dp(context, 2);
         status.AddView(hearingRow, hearingParams);
@@ -703,6 +715,8 @@ internal sealed class OverlayController
             hearingIcon.SetImageResource(speaker ? Resource.Drawable.ic_rp_volume_up : Resource.Drawable.ic_rp_volume_off);
             hearingIcon.ImageTintList = global::Android.Content.Res.ColorStateList.ValueOf(problem ? CallUi.Amber : CallUi.Muted);
             hearingRow.Visibility = text.Length == 0 ? ViewStates.Gone : ViewStates.Visible;
+            hearingRow.Clickable = _assistant.MicMuted;
+            hearing.PaintFlags = _assistant.MicMuted ? hearing.PaintFlags | PaintFlags.UnderlineText : hearing.PaintFlags & ~PaintFlags.UnderlineText;
 
             if (recording != rec && !topics && _menuBody != null && ReferenceEquals(_menuBody, body))
             {
@@ -904,7 +918,8 @@ internal sealed class OverlayController
         topic.SetGravity(GravityFlags.CenterVertical);
         topic.SetPadding(CallUi.Dp(context, 12), 0, CallUi.Dp(context, 8), 0);
         topic.AddView(CallUi.Icon(context, Resource.Drawable.ic_rp_folder, CallUi.Muted), new LinearLayout.LayoutParams(CallUi.Dp(context, 18), CallUi.Dp(context, 18)));
-        TextView topicName = CallUi.Label(context, CallText.Format("MenuTopic", _assistant.CurrentTopicName), 13.5f, CallUi.Text, "SemiBold");
+        // The name alone: «Группа: Без группы» was cut to «Группа:…» on a phone with large text (2026-12-04).
+        TextView topicName = CallUi.Label(context, _assistant.CurrentTopicName, 13.5f, CallUi.Text, "SemiBold");
         topicName.SetPadding(CallUi.Dp(context, 8), 0, CallUi.Dp(context, 4), 0);
         topicName.SetMaxLines(1);
         topicName.Ellipsize = global::Android.Text.TextUtils.TruncateAt.End;
@@ -912,7 +927,7 @@ internal sealed class OverlayController
         ImageView chevron = CallUi.Icon(context, Resource.Drawable.ic_rp_expand, CallUi.Muted);
         chevron.Rotation = topics ? 180 : 0;
         topic.AddView(chevron, new LinearLayout.LayoutParams(CallUi.Dp(context, 20), CallUi.Dp(context, 20)));
-        topic.ContentDescription = topicName.Text;
+        topic.ContentDescription = CallText.Format("MenuTopic", _assistant.CurrentTopicName);
         topic.Click += (_, _) => ShowMenu(topics: !topics);
         CallUi.Pressable(topic, 14);
         row.AddView(topic, CallUi.Weighted(1, CallUi.Dp(context, 44)));
@@ -921,6 +936,7 @@ internal sealed class OverlayController
         open.SetGravity(GravityFlags.CenterVertical);
         open.SetPadding(CallUi.Dp(context, 10), 0, CallUi.Dp(context, 10), 0);
         TextView openLabel = CallUi.Label(context, CallText.Get("MenuOpenApp"), 13.5f, CallUi.Mint, "Bold");
+        openLabel.SetMaxLines(1);
         open.AddView(openLabel);
         open.AddView(CallUi.Icon(context, Resource.Drawable.ic_rp_open, CallUi.Mint), new LinearLayout.LayoutParams(CallUi.Dp(context, 16), CallUi.Dp(context, 16)) { LeftMargin = CallUi.Dp(context, 6) });
         open.Click += (_, _) =>
@@ -1116,16 +1132,20 @@ internal sealed class OverlayController
 
         _hintText = CallUi.Label(context, string.Empty, Prefs.GetFloat("hint_size", 17f), CallUi.Text, "SemiBold");
         _hintText.SetPadding(0, 0, CallUi.Dp(context, 8), 0);
-        var scroll = new ScrollView(context);
+        var scroll = new ScrollView(context) { VerticalFadingEdgeEnabled = true };
+        // A long answer fades out at the cut instead of showing half a line: the rest is a scroll away.
+        scroll.SetFadingEdgeLength(CallUi.Dp(context, 28));
         scroll.AddView(_hintText);
         _hintScroll = scroll;
         card.AddView(scroll, CallUi.Fill());
 
         var buttons = new LinearLayout(context) { Orientation = Orientation.Horizontal };
         TextView another = CallUi.Button(context, CallText.Get("HintAnother"), CallUi.Alt, CallUi.Text, 14);
+        CallUi.FitLine(another);
         another.Click += (_, _) => _assistant.Another();
         CallUi.Pressable(another, 14);
         TextView shorter = CallUi.Button(context, CallText.Get("HintShorter"), CallUi.Alt, CallUi.Text, 14);
+        CallUi.FitLine(shorter);
         shorter.Click += (_, _) => _assistant.Shorter();
         CallUi.Pressable(shorter, 14);
         buttons.AddView(another, CallUi.Weighted(1, CallUi.Dp(context, 48)));

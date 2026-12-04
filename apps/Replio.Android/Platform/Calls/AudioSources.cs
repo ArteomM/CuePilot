@@ -18,7 +18,10 @@ public static class AudioSourceStatus
     /// <summary>The sound of other apps (video, broadcasts) is mixed in.</summary>
     public static bool Playback => _playback;
 
-    /// <summary>Every microphone mode gave pure digital silence: Android blocks it (a call without «Слушать звонок»).</summary>
+    /// <summary>
+    /// Android mutes Replio's microphone: it said so (Android 10+), or every microphone mode gave pure digital silence.
+    /// That is how a call takes the microphone from ordinary apps; «Слушать звонок» is the way around it.
+    /// </summary>
     public static bool Silenced => _silenced;
 
     public static event Action? Changed;
@@ -91,6 +94,7 @@ public sealed class PhoneAudioSource : IPcmSource
     private short[] _playbackBuffer = [];
     private int _mode;
     private int _silentReads;
+    private int _reads;
     private bool _started;
 
     public PhoneAudioSource()
@@ -161,6 +165,13 @@ public sealed class PhoneAudioSource : IPcmSource
         }
 
         CheckSilence(buffer, read);
+        // About once a second: Android itself says whether it mutes this recording (Android 10+), which is quicker
+        // and surer than waiting for 15 s of zeros through every microphone mode.
+        if (++_reads % 10 == 0)
+        {
+            CheckClientSilenced(mic);
+        }
+
         if (playback != null)
         {
             if (_playbackBuffer.Length < read)
@@ -255,6 +266,30 @@ public sealed class PhoneAudioSource : IPcmSource
 
         // Every mode is silenced: back to the first one on the next round, and the user is told why.
         AudioSourceStatus.Set(silenced: true);
+    }
+
+    private static void CheckClientSilenced(AudioRecord mic)
+    {
+        if (Build.VERSION.SdkInt < BuildVersionCodes.Q)
+        {
+            return;
+        }
+
+        try
+        {
+#pragma warning disable CA1416 // Checked above: Android 10+.
+            bool silenced = mic.ActiveRecordingConfiguration?.IsClientSilenced == true;
+#pragma warning restore CA1416
+            if (silenced && !AudioSourceStatus.Silenced)
+            {
+                PhonePlatform.Log("[audio] Android mutes the microphone of Replio now.");
+                AudioSourceStatus.Set(silenced: true);
+            }
+        }
+        catch (Exception)
+        {
+            // Released meanwhile or not reported by this phone: the silence check still works.
+        }
     }
 
     private static AudioRecord? Open(int mode)

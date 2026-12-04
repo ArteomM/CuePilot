@@ -15,6 +15,7 @@ public partial class MainView
 {
     private static string? _pendingDemo;
     private static string? _pendingSession;
+    private static bool _pendingCallSetup;
     private bool _readyLogged;
     private bool _demoLive;
 
@@ -39,6 +40,12 @@ public partial class MainView
                 {
                     _pendingSession = null;
                     OpenSessionById(session);
+                }
+
+                if (_pendingCallSetup)
+                {
+                    _pendingCallSetup = false;
+                    OpenCallSetup();
                 }
 
                 if (_pendingDemo is { } page)
@@ -73,6 +80,19 @@ public partial class MainView
         else
         {
             _pendingSession = sessionId;
+        }
+    }
+
+    /// <summary>«Телефон заглушил микрофон» was tapped over a call: «Replio на звонках» opens (once the screen exists).</summary>
+    public static void OpenCallSetupFromOutside()
+    {
+        if (Current is { _readyLogged: true } view)
+        {
+            Dispatcher.UIThread.Post(view.OpenCallSetup);
+        }
+        else
+        {
+            _pendingCallSetup = true;
         }
     }
 
@@ -170,6 +190,7 @@ public partial class MainView
                 case "callhint":
                 case "callstart":
                 case "callmenuidle":
+                case "callmuted":
                     Execute(_viewModel.GoHomeCommand);
                     break;
                 case "scroll":

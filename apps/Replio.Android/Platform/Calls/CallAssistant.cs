@@ -44,6 +44,7 @@ public sealed class CallAssistant
     private DateTime _lastAutoHint = DateTime.MinValue;
 #if REPLIO_DEMO
     private bool _demoRecording;
+    private bool _demoMuted;
 #endif
 
     private CallAssistant()
@@ -150,10 +151,10 @@ public sealed class CallAssistant
             return _monitor?.StatusText ?? string.Empty;
         }
 
-        if (AudioSourceStatus.Silenced || ReplioAccessibilityService.Instance == null)
+        if (AudioSourceStatus.Silenced)
         {
             problem = true;
-            return CallText.Get("HearNothing");
+            return MutedText();
         }
 
         if (_watcher?.IsSpeakerOn() == true)
@@ -178,7 +179,7 @@ public sealed class CallAssistant
         if (_demoRecording)
         {
             problem = true;
-            return CallText.Get("HearMeShort");
+            return _demoMuted ? MutedText() : CallText.Get("HearMeShort");
         }
 #endif
         if (!InCall)
@@ -193,10 +194,10 @@ public sealed class CallAssistant
             return _monitor?.StatusText ?? string.Empty;
         }
 
-        if (AudioSourceStatus.Silenced || ReplioAccessibilityService.Instance == null)
+        if (AudioSourceStatus.Silenced)
         {
             problem = true;
-            return CallText.Get("HearNothing");
+            return MutedText();
         }
 
         if (_watcher?.IsSpeakerOn() == true)
@@ -207,6 +208,38 @@ public sealed class CallAssistant
 
         problem = true;
         return CallText.Get("HearMeShort");
+    }
+
+    /// <summary>
+    /// The phone mutes Replio's microphone on this call (pure silence, or Android said so). Until 1.1.5 the warning also
+    /// came whenever «Слушать звонок» was off, even with the microphone working (Arteom's call, 2026-12-04).
+    /// </summary>
+    public bool MicMuted =>
+#if REPLIO_DEMO
+        _demoMuted ||
+#endif
+        (InCall && IsRecording && AudioSourceStatus.Silenced);
+
+    /// <summary>What a tap on the muted warning leads to: «Слушать звонок» while it is off, else the phone's own call recordings.</summary>
+    private static string MutedText() =>
+        CallText.Get(ReplioAccessibilityService.IsEnabled(global::Android.App.Application.Context) ? "HearBlocked" : "HearNothing");
+
+    /// <summary>A tap on the muted warning: Replio opens on «Replio на звонках», where both ways around it are.</summary>
+    public void FixMutedMicrophone()
+    {
+        PhonePlatform.Log("[calls] Muted microphone: opening the calls setup.");
+        Context context = global::Android.App.Application.Context;
+        var intent = new Intent(context, typeof(MainActivity));
+        intent.PutExtra(MainActivity.OpenCallSetupExtra, true);
+        intent.AddFlags(ActivityFlags.NewTask | ActivityFlags.ReorderToFront | ActivityFlags.SingleTop);
+        try
+        {
+            (ReplioAccessibilityService.Instance as Context ?? context).StartActivity(intent);
+        }
+        catch (Exception ex)
+        {
+            PhonePlatform.Log("[calls] Calls setup could not be opened: " + ex.Message);
+        }
     }
 
     public string CurrentTopicName => _viewModel?.SelectedTopic?.Name is { Length: > 0 } name ? name : CallText.Get("MenuNoTopic");
@@ -548,7 +581,15 @@ public sealed class CallAssistant
 
     public void Another() => RunHint(new HintRequest(null, vm => vm.SuggestReplyCommand, null));
 
-    public void Shorter() => RunHint(new HintRequest(CallText.Get("HintShorterPrompt"), vm => vm.WhatShouldISayCommand, null));
+    /// <summary>«Короче»: the hint on the card, said in one phrase (the model does not see earlier answers otherwise).</summary>
+    public void Shorter()
+    {
+        string shown = _overlay.ShownHintText;
+        RunHint(new HintRequest(
+            shown.Length == 0 ? CallText.Get("HintShorterPrompt") : CallText.Format("HintShorterOf", shown),
+            vm => vm.WhatShouldISayCommand,
+            null));
+    }
 
     public void Recap() => RunHint(new HintRequest(null, vm => vm.RecapCommand, "HintTitleRecap"));
 
@@ -581,7 +622,8 @@ public sealed class CallAssistant
     public void DemoOverlay(string page)
     {
         _overlay.HideAll();
-        _demoRecording = page is "callmenu" or "callhint";
+        _demoRecording = page is "callmenu" or "callhint" or "callmuted";
+        _demoMuted = page == "callmuted";
         if (_viewModel?.IsCapturing != true)
         {
             IsRecording = _demoRecording;
@@ -605,6 +647,11 @@ public sealed class CallAssistant
                 _overlay.ShowBubble(withTip: true);
                 break;
             case "callmenuidle":
+                _overlay.ShowBubble(withTip: false);
+                _overlay.ShowMenu();
+                break;
+            case "callmuted":
+                // The phone muted the microphone on a call: the line under the timer is a tap that leads to the setup.
                 _overlay.ShowBubble(withTip: false);
                 _overlay.ShowMenu();
                 break;
