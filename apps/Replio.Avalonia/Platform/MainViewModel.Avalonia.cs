@@ -109,6 +109,20 @@ public partial class MainViewModel
 
     private partial bool ValidateHotkeys(out List<string> errors) => TryBuildHotkeyMap(out _, out errors);
 
+    /// <summary>Telegram for Mac (App Store or telegram.org) in Applications: it opens tg:// links.</summary>
+    private partial bool HasTelegramApp()
+    {
+        if (!OperatingSystem.IsMacOS())
+        {
+            return false;
+        }
+
+        string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        return new[] { "/Applications", Path.Combine(home, "Applications") }
+            .SelectMany(dir => new[] { Path.Combine(dir, "Telegram.app"), Path.Combine(dir, "Telegram Desktop.app") })
+            .Any(Directory.Exists);
+    }
+
     /// <summary>The same checks as on Windows, with macOS key codes (see MacHotkeyGesture for the modifier mapping).</summary>
     public bool TryBuildHotkeyMap(out Dictionary<int, MacHotkeyGesture> map, out List<string> errors)
     {

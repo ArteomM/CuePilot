@@ -149,8 +149,8 @@ public partial class MainViewModel
 
     /// <summary>
     /// The AI endpoint with «X-Replio-Purpose» for the Replio gateway: «prompter» (translations of the prompter),
-    /// «record» (a meeting made from a file: its hours count at half, MainViewModel.Import.cs). Other services get
-    /// the usual endpoint.
+    /// «record» (a meeting made from a file: its hours count at half, MainViewModel.Import.cs), «light» (group «Сводка»
+    /// and graph, «Итоги дня», email: answered by Claude Haiku, AssistModelTier.Light). Other services get the usual endpoint.
     /// </summary>
     private LlmEndpoint EndpointWithPurpose(string purpose)
     {

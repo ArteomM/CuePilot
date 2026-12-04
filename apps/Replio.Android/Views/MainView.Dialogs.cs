@@ -182,14 +182,21 @@ public partial class MainView
         DialogContent.Children.Add(TitleBlock(title));
         if (!string.IsNullOrWhiteSpace(message))
         {
-            DialogContent.Children.Add(new TextBlock
+            // A long text («Что нового» of several versions) scrolls inside the card instead of running off the screen.
+            DialogContent.Children.Add(new ScrollViewer
             {
-                Text = message,
                 Margin = new Thickness(0, 10, 0, 0),
-                FontSize = 14.5,
-                LineHeight = 21,
-                TextWrapping = TextWrapping.Wrap,
-                Foreground = Brush("EchoSoftTextBrush")
+                MaxHeight = Math.Max(240, Bounds.Height * 0.6),
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                Content = new TextBlock
+                {
+                    Text = message,
+                    FontSize = 14.5,
+                    LineHeight = 21,
+                    TextWrapping = TextWrapping.Wrap,
+                    Foreground = Brush("EchoSoftTextBrush")
+                }
             });
         }
 

@@ -264,18 +264,10 @@
             </TextBlock>
         </DockPanel>
     </Border>
-    <Border x:Name="Bar" Margin="4" MinWidth="338" HorizontalAlignment="Left" Background="#EB171B22" BorderBrush="#2A313C" BorderThickness="1" CornerRadius="16" Padding="6">
+    <!-- Narrow by default (Arteom 2026-11-30): the logo, «Открыть чат» and Stop; «›» opens ⭐, 📷, the microphone and «Суфлёр». -->
+    <Border x:Name="Bar" Margin="4" HorizontalAlignment="Left" Background="#EB171B22" BorderBrush="#2A313C" BorderThickness="1" CornerRadius="16" Padding="6">
         <Grid>
-        <Grid>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-
+        <StackPanel Orientation="Horizontal">
             <Button Width="52"
                     Height="34"
                     Name="HomeButton"
@@ -284,44 +276,38 @@
                 <controls:EchoLogo x:Name="HomeLogo" Width="26" Height="26" IsHitTestVisible="False" />
             </Button>
 
-            <!-- The main action during a call: «Что сказать» answers at once and shows the answer (UX audit 2026-11-27, №7).
-                 «Открыть чат» / «Скрыть» next to it only shows or hides the window with hints. -->
-            <Grid Grid.Column="1" Margin="8,0,8,0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <Button Name="WhatToSayButton"
-                        Height="34"
-                        Margin="0,0,6,0"
-                        Padding="12,0"
-                        FontSize="13"
-                        Style="{StaticResource EchoAccentButtonStyle}"
-                        Content="Что сказать"
-                        Click="WhatToSayButton_OnClick" />
-                <!-- Wide enough for «Открыть чат»: the bar keeps its width when the label turns into «Скрыть». -->
-                <Button Grid.Column="1"
-                        Name="HideAskButton"
-                        MinWidth="104"
-                        Style="{StaticResource IndicatorButtonStyle}"
-                        Content="Hide"
-                        Click="HideAskButton_OnClick" />
-            </Grid>
+            <!-- «Открыть чат» / «Скрыть» shows or hides the window with hints; wide enough for «Открыть чат», so the bar keeps
+                 its width when the label turns into «Скрыть». A notice in its place is cut, not widening the bar much. -->
+            <Button Name="HideAskButton"
+                    Margin="8,0,8,0"
+                    MinWidth="104"
+                    MaxWidth="170"
+                    Style="{StaticResource IndicatorButtonStyle}"
+                    Content="Hide"
+                    Click="HideAskButton_OnClick" />
 
-            <Button Grid.Column="2"
-                    Width="42"
+            <Button Width="42"
                     Height="34"
-                    Margin="0,0,8,0"
                     Name="StopButton"
                     Style="{StaticResource IndicatorButtonStyle}"
                     Content="■"
                     Click="StopButton_OnClick" />
 
-            <!-- ⭐ «Важно»: the moment goes into the summary's «Отмечено важным» block (MainViewModel.Marks.cs); 📷 a screenshot. -->
-            <StackPanel Grid.Column="3" Orientation="Horizontal">
+            <Button Width="30"
+                    Height="34"
+                    Margin="6,0,0,0"
+                    Name="MoreButton"
+                    Style="{StaticResource IndicatorButtonStyle}"
+                    Padding="0"
+                    FontSize="17"
+                    Content="›"
+                    Click="MoreButton_OnClick" />
+
+            <StackPanel x:Name="ExtrasPanel" Orientation="Horizontal" Visibility="Collapsed">
+                <!-- ⭐ «Важно»: the moment goes into the summary's «Отмечено важным» block (MainViewModel.Marks.cs); 📷 a screenshot. -->
                 <Button Width="42"
                         Height="34"
-                        Margin="0,0,6,0"
+                        Margin="6,0,0,0"
                         Name="MarkButton"
                         Style="{StaticResource IndicatorButtonStyle}"
                         Padding="0"
@@ -329,37 +315,36 @@
                         Click="MarkButton_OnClick" />
                 <Button Width="42"
                         Height="34"
+                        Margin="6,0,0,0"
                         Name="CaptureButton"
                         Style="{StaticResource IndicatorButtonStyle}"
                         Padding="0"
                         Content="📷"
                         Click="CaptureButton_OnClick" />
+
+                <!-- Quick choice of the microphone and of the output device, also during a recording. -->
+                <Button Width="38"
+                        Height="34"
+                        Margin="6,0,0,0"
+                        Name="DevicesButton"
+                        Style="{StaticResource IndicatorButtonStyle}"
+                        Padding="0"
+                        Click="DevicesButton_OnClick">
+                    <Path Width="12" Height="17" Stretch="Uniform" Fill="#E9EEF5"
+                          Data="M6,0 C7.7,0 9,1.3 9,3 L9,9 C9,10.7 7.7,12 6,12 C4.3,12 3,10.7 3,9 L3,3 C3,1.3 4.3,0 6,0 Z M0,8 L1.4,8 C1.4,10.6 3.5,12.6 6,12.6 C8.5,12.6 10.6,10.6 10.6,8 L12,8 C12,11 9.8,13.5 6.8,13.9 L6.8,17 L5.2,17 L5.2,13.9 C2.2,13.5 0,11 0,8 Z" />
+                </Button>
+
+                <!-- «Суфлёр»: translated subtitles and the phrase in the other side's language (PrompterViewModel). -->
+                <ToggleButton x:Name="PrompterToggle"
+                              Height="34"
+                              Margin="6,0,0,0"
+                              Style="{StaticResource IndicatorToggleStyle}"
+                              IsChecked="{Binding IsEnabled, Mode=TwoWay}"
+                              Visibility="{Binding IsAvailable, Converter={StaticResource BoolToVisibility}}"
+                              Content="{Binding L[PrompterToggle]}"
+                              ToolTip="{Binding L[TipPrompterToggle]}" />
             </StackPanel>
-
-            <!-- Quick choice of the microphone and of the output device, also during a recording. -->
-            <Button Grid.Column="4"
-                    Width="38"
-                    Height="34"
-                    Margin="6,0,0,0"
-                    Name="DevicesButton"
-                    Style="{StaticResource IndicatorButtonStyle}"
-                    Padding="0"
-                    Click="DevicesButton_OnClick">
-                <Path Width="12" Height="17" Stretch="Uniform" Fill="#E9EEF5"
-                      Data="M6,0 C7.7,0 9,1.3 9,3 L9,9 C9,10.7 7.7,12 6,12 C4.3,12 3,10.7 3,9 L3,3 C3,1.3 4.3,0 6,0 Z M0,8 L1.4,8 C1.4,10.6 3.5,12.6 6,12.6 C8.5,12.6 10.6,10.6 10.6,8 L12,8 C12,11 9.8,13.5 6.8,13.9 L6.8,17 L5.2,17 L5.2,13.9 C2.2,13.5 0,11 0,8 Z" />
-            </Button>
-
-            <!-- «Суфлёр»: translated subtitles and the phrase in the other side's language (PrompterViewModel). -->
-            <ToggleButton x:Name="PrompterToggle"
-                          Grid.Column="5"
-                          Height="34"
-                          Margin="6,0,0,0"
-                          Style="{StaticResource IndicatorToggleStyle}"
-                          IsChecked="{Binding IsEnabled, Mode=TwoWay}"
-                          Visibility="{Binding IsAvailable, Converter={StaticResource BoolToVisibility}}"
-                          Content="{Binding L[PrompterToggle]}"
-                          ToolTip="{Binding L[TipPrompterToggle]}" />
-        </Grid>
+        </StackPanel>
 
         <!-- What is left of the plan's limit, once it is 20 % or less (MainViewModel.Limits.cs). -->
         <Grid x:Name="LimitLine" Height="3" Margin="10,0,10,-5" VerticalAlignment="Bottom" Visibility="Collapsed">

@@ -300,6 +300,9 @@ public partial class MainViewModel
         return true;
     }
 
+    /// <summary>On the phone the t.me link goes to Telegram by itself.</summary>
+    private partial bool HasTelegramApp() => false;
+
     /// <summary>Filtered copy of the source list with a day header before each day, like the grouped list on Windows.</summary>
 #if REPLIO_DEMO
     /// <summary>The scroll test of CI: the list without day headings, to see what the headings cost.</summary>

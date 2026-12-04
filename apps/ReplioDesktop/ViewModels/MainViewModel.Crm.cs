@@ -17,7 +17,7 @@ public partial class MainViewModel
 {
     private bool _crmBusy;
     private string _crmStatus = string.Empty;
-    private string _crmKindChoice = CrmClient.Bitrix24;
+    private string _crmKindChoice = CrmBitrixSoon ? CrmClient.AmoCrm : CrmClient.Bitrix24;
     private string _crmAddressInput = string.Empty;
     private string _crmTokenInput = string.Empty;
     private string _crmDealSearch = string.Empty;
@@ -45,10 +45,20 @@ public partial class MainViewModel
 
     public bool ShowCrmConnect => IsCrmAvailable && !IsCrmConnected;
 
+    /// <summary>
+    /// Битрикс24 is not tried on a real portal yet (Arteom 2026-11-30): in 1.1.5 it shows «Битрикс24 (скоро)» and cannot
+    /// be chosen; amoCRM is the one to connect. A portal connected before keeps working.
+    /// </summary>
+    public const bool CrmBitrixSoon = true;
+
+    public bool IsCrmBitrixEnabled => !CrmBitrixSoon;
+
+    public string CrmBitrixLabel => CrmBitrixSoon ? L["CrmBitrixSoon"] : "Битрикс24";
+
     public bool IsCrmBitrixChoice
     {
         get => _crmKindChoice == CrmClient.Bitrix24;
-        set { if (value) SetCrmKindChoice(CrmClient.Bitrix24); }
+        set { if (value && !CrmBitrixSoon) SetCrmKindChoice(CrmClient.Bitrix24); }
     }
 
     public bool IsCrmAmoChoice

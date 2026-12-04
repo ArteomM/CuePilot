@@ -321,6 +321,25 @@ public class SessionSummary : ObservableObject
     public string SummaryText { get; set; } = string.Empty;
     /// <summary>When the summary was last written; older ones count as made at the end of the meeting.</summary>
     public DateTime? SummaryUpdatedAt { get; set; }
+
+    /// <summary>
+    /// The recording has ended but its AI summary (and the name and the group's update after it) is still to be made.
+    /// The meeting is already in the list; when the app closes or falls before the summary is ready, the next launch
+    /// makes it (MainViewModel.PendingSummary.cs). False once done; not written then, so older files stay as they were.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool SummaryPending { get; set; }
+
+    /// <summary>Summaries started for <see cref="SummaryPending"/>: one that keeps failing (or taking the app down) is not retried forever.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int SummaryAttempts { get; set; }
+
+    /// <summary>
+    /// The device that recorded it (AppSettings.ReplioDeviceId). A data folder shared with another computer can hold a
+    /// recording still going on there: only this device's unfinished recordings are ended on launch. Null in older files.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? RecordedOn { get; set; }
     /// <summary>Meeting type it was recorded with (MeetingStyle.cs); older sessions have «General»/«Default» here.</summary>
     public string ModeName { get; set; } = AppSettings.GeneralModeName;
     public string ModeRealtimePrompt { get; set; } = string.Empty;

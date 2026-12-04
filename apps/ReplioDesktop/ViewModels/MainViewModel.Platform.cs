@@ -39,4 +39,7 @@ public partial class MainViewModel
 
     /// <summary>Checks that every hotkey text parses on this platform and that none repeat.</summary>
     private partial bool ValidateHotkeys(out List<string> errors);
+
+    /// <summary>Telegram for the computer is installed and opens tg:// links (false on the phone: Telegram takes t.me links there).</summary>
+    private partial bool HasTelegramApp();
 }

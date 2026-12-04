@@ -176,11 +176,6 @@ public partial class MainWindow : Window
 
         _indicatorWindow.HideRequested += HideAssistOverlay;
         _indicatorWindow.AskRequested += ShowAssistOverlay;
-        _indicatorWindow.WhatToSayRequested += () =>
-        {
-            ShowAssistOverlay();
-            _viewModel.HandleHotkey(HotkeyIds.Ask);
-        };
         _indicatorWindow.ToggleCaptureRequested += () => Execute(_viewModel.ToggleCaptureCommand);
         // Not through the command: with screenshots off it cannot run and the button would stay silent.
         _indicatorWindow.SnapshotRequested += _viewModel.TakeSnapshot;

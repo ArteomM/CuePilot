@@ -34,7 +34,6 @@ public partial class IndicatorWindow : Window
     public event Action? HideRequested;
     public event Action? AskRequested;
     /// <summary>«Что сказать» on the bar: the answer now, without opening the window first.</summary>
-    public event Action? WhatToSayRequested;
     public event Action? ToggleCaptureRequested;
     public event Action? SnapshotRequested;
     /// <summary>⭐ «Важно»: mark the moment for the summary.</summary>
@@ -230,11 +229,7 @@ public partial class IndicatorWindow : Window
             }
         };
         HideAskButton.Click += (_, _) => HideAskButton_OnClick();
-        WhatToSayButton.Click += (_, _) =>
-        {
-            WhatToSayRequested?.Invoke();
-            SetOverlayHidden(false);
-        };
+        MoreButton.Click += (_, _) => ToggleExtras();
         StopButton.Click += (_, _) =>
         {
             ToggleCaptureRequested?.Invoke();
@@ -288,6 +283,22 @@ public partial class IndicatorWindow : Window
         SetCaptureState(false);
     }
 
+    // The window's width for the narrow bar and with ⭐, 📷 and the microphone open (the bar's own widths plus margins).
+    private const double CollapsedWidth = 274;
+    private const double ExpandedWidth = 414;
+
+    private bool ExtrasOpen => ExtrasPanel.IsVisible;
+
+    /// <summary>«›» opens ⭐, 📷 and the microphone next to the bar, «‹» folds them again (as on Windows).</summary>
+    private void ToggleExtras()
+    {
+        ExtrasPanel.IsVisible = !ExtrasPanel.IsVisible;
+        MoreButton.Content = ExtrasOpen ? "‹" : "›";
+        ToolTip.SetTip(MoreButton, _localizer[ExtrasOpen ? "TipIndicatorLess" : "TipIndicatorMore"]);
+        Width = ExtrasOpen ? ExpandedWidth : CollapsedWidth;
+        ApplyAnchor();
+    }
+
     /// <summary>The 📷 button answers at once: ⋯ while the screen is taken, ✓ and the number when saved, ✕ when not.</summary>
     public void SetSnapshotStage(SnapshotStage stage, int number)
     {
@@ -304,6 +315,12 @@ public partial class IndicatorWindow : Window
             default:
                 Paint("✕", FailedBackground, FailedBorder, FailedText);
                 break;
+        }
+
+        if (!ExtrasOpen)
+        {
+            // 📷 is folded away (the snapshot key was pressed): the answer goes in place of «Открыть чат» for a moment.
+            ShowNotice(_localizer[stage == SnapshotStage.Saved ? "IndicatorSnapshotSavedNotice" : "IndicatorSnapshotFailedNotice"]);
         }
 
         _snapshotResetTimer.Start();
@@ -359,8 +376,7 @@ public partial class IndicatorWindow : Window
 
         HideAskButton.Content = _overlayHidden ? _localizer["IndicatorAsk"] : _localizer["IndicatorHide"];
         ToolTip.SetTip(HideAskButton, _overlayHidden ? _localizer["TipIndicatorAsk"] : _localizer["TipIndicatorHide"]);
-        WhatToSayButton.Content = _localizer["IndicatorWhatToSay"];
-        ToolTip.SetTip(WhatToSayButton, _localizer["TipIndicatorWhatToSay"]);
+        ToolTip.SetTip(MoreButton, _localizer[ExtrasOpen ? "TipIndicatorLess" : "TipIndicatorMore"]);
         ToolTip.SetTip(HomeButton, _localizer["IndicatorHomeHint"] + (_speechOnComputer ? Environment.NewLine + _localizer["IndicatorSpeechOnComputer"] : string.Empty));
         ToolTip.SetTip(DevicesButton, _devicesTip ?? _localizer["TipIndicatorDevices"]);
         ToolTip.SetTip(CaptureButton, _localizer["IndicatorSnapshotHint"]);
@@ -393,6 +409,12 @@ public partial class IndicatorWindow : Window
         if (number <= 0)
         {
             return;
+        }
+
+        if (!ExtrasOpen)
+        {
+            // ⭐ is folded away (the mark key was pressed): the answer goes in place of «Открыть чат» for a moment.
+            ShowNotice(string.Format(_localizer["IndicatorMarkNotice"], number));
         }
 
         _markResetTimer.Stop();

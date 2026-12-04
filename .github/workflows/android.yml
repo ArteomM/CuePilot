@@ -213,7 +213,7 @@ jobs:
     # work reaches android-latest through the Android branch (claude/project-thread-ow6mwb).
     # A push whose last commit says «[no release]» is a test build: built and checked on the emulator, never published.
     needs: [build, smoke]
-    if: needs.build.outputs.known_key == 'true' && github.ref_name != 'claude/project-thread-uxbmbt' && github.ref_name != 'claude/project-thread-c3qvh6' && !contains(github.event.head_commit.message, '[no release]')
+    if: needs.build.outputs.known_key == 'true' && github.ref_name != 'claude/project-thread-uxbmbt' && github.ref_name != 'claude/project-thread-c3qvh6' && github.ref_name != 'claude/project-thread-6376kt' && github.ref_name != 'claude/project-thread-fn1vq9' && !contains(github.event.head_commit.message, '[no release]')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4

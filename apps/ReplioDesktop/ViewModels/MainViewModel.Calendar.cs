@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.IO;
 using System.Net.Http;
 using System.Text.RegularExpressions;
 using ReplioDesktop.Models;
@@ -240,6 +241,8 @@ public partial class MainViewModel
 
     private void RebuildCalendarLinks()
     {
+        // The meetings read anew also change the planned ones on the meetings calendar.
+        QueueMeetingCalendarRebuild();
         CalendarLinks.Clear();
         DateTime now = DateTime.Now;
         foreach (string link in _settings.CalendarLinks)

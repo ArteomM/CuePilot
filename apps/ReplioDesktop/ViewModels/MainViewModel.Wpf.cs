@@ -157,6 +157,20 @@ public partial class MainViewModel
 
     private partial bool ValidateHotkeys(out List<string> errors) => TryBuildHotkeyMap(out _, out errors);
 
+    /// <summary>Telegram Desktop registers the tg: link type (for the user or for the whole computer).</summary>
+    private partial bool HasTelegramApp()
+    {
+        try
+        {
+            using RegistryKey? key = Registry.ClassesRoot.OpenSubKey(@"tg\shell\open\command");
+            return key?.GetValue(null) is string command && command.Length > 0;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
     public bool TryBuildHotkeyMap(out Dictionary<int, HotkeyGesture> map, out List<string> errors)
     {
         map = new Dictionary<int, HotkeyGesture>();

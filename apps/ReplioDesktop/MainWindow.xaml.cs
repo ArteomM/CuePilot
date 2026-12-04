@@ -190,11 +190,6 @@ public partial class MainWindow : Window
 
         _indicatorWindow.HideRequested += HideAssistOverlay;
         _indicatorWindow.AskRequested += ShowAssistOverlay;
-        _indicatorWindow.WhatToSayRequested += () =>
-        {
-            ShowAssistOverlay();
-            _viewModel.HandleHotkey(HotkeyIds.Ask);
-        };
         // A press on a floating window takes the focus from this one: remember first whether this window was in front.
         _indicatorWindow.PreviewMouseLeftButtonDown += (_, _) => RememberFrontStateAtAuxPress();
         _assistOverlayWindow.PreviewMouseLeftButtonDown += (_, _) => RememberFrontStateAtAuxPress();

@@ -35,8 +35,6 @@ public partial class IndicatorWindow : Window
 
     public event Action? HideRequested;
     public event Action? AskRequested;
-    /// <summary>«Что сказать» on the bar: the answer now, without opening the window first.</summary>
-    public event Action? WhatToSayRequested;
     public event Action? ToggleCaptureRequested;
     public event Action? SnapshotRequested;
     /// <summary>⭐ «Важно»: mark the moment for the summary.</summary>
@@ -172,7 +170,7 @@ public partial class IndicatorWindow : Window
     /// <summary>The bar itself (without the prompter panel above it), with its margin.</summary>
     private (double Width, double Height) BarSize()
     {
-        double width = Bar.ActualWidth > 0 ? Bar.ActualWidth + Bar.Margin.Left + Bar.Margin.Right : 362;
+        double width = Bar.ActualWidth > 0 ? Bar.ActualWidth + Bar.Margin.Left + Bar.Margin.Right : 268;
         double height = Bar.ActualHeight > 0 ? Bar.ActualHeight + Bar.Margin.Top + Bar.Margin.Bottom : 54;
         return (width, height);
     }
@@ -275,6 +273,12 @@ public partial class IndicatorWindow : Window
                 break;
         }
 
+        if (!ExtrasOpen)
+        {
+            // 📷 is folded away (the snapshot key was pressed): the answer goes in place of «Открыть чат» for a moment.
+            ShowNotice(_localizer[stage == SnapshotStage.Saved ? "IndicatorSnapshotSavedNotice" : "IndicatorSnapshotFailedNotice"]);
+        }
+
         _snapshotResetTimer.Start();
     }
 
@@ -328,8 +332,7 @@ public partial class IndicatorWindow : Window
 
         HideAskButton.Content = _overlayHidden ? _localizer["IndicatorAsk"] : _localizer["IndicatorHide"];
         HideAskButton.ToolTip = _overlayHidden ? _localizer["TipIndicatorAsk"] : _localizer["TipIndicatorHide"];
-        WhatToSayButton.Content = _localizer["IndicatorWhatToSay"];
-        WhatToSayButton.ToolTip = _localizer["TipIndicatorWhatToSay"];
+        MoreButton.ToolTip = _localizer[ExtrasOpen ? "TipIndicatorLess" : "TipIndicatorMore"];
         HomeButton.ToolTip = _localizer["IndicatorHomeHint"] + (_speechOnComputer ? Environment.NewLine + _localizer["IndicatorSpeechOnComputer"] : string.Empty);
         DevicesButton.ToolTip = _devicesTip ?? _localizer["TipIndicatorDevices"];
         CaptureButton.ToolTip = _localizer["IndicatorSnapshotHint"];
@@ -362,10 +365,14 @@ public partial class IndicatorWindow : Window
         SetCaptureState(!_captureRunning);
     }
 
-    private void WhatToSayButton_OnClick(object sender, RoutedEventArgs e)
+    private bool ExtrasOpen => ExtrasPanel.Visibility == Visibility.Visible;
+
+    /// <summary>«›» opens ⭐, 📷, the microphone and «Суфлёр» next to the bar, «‹» folds them again (Arteom 2026-11-30: the bar was too wide).</summary>
+    private void MoreButton_OnClick(object sender, RoutedEventArgs e)
     {
-        WhatToSayRequested?.Invoke();
-        SetOverlayHidden(false);
+        ExtrasPanel.Visibility = ExtrasOpen ? Visibility.Collapsed : Visibility.Visible;
+        MoreButton.Content = ExtrasOpen ? "‹" : "›";
+        MoreButton.ToolTip = _localizer[ExtrasOpen ? "TipIndicatorLess" : "TipIndicatorMore"];
     }
 
     private void CaptureButton_OnClick(object sender, RoutedEventArgs e)
@@ -384,6 +391,12 @@ public partial class IndicatorWindow : Window
         if (number <= 0)
         {
             return;
+        }
+
+        if (!ExtrasOpen)
+        {
+            // ⭐ is folded away (the key Ctrl+Shift+B marks too): the answer goes in place of «Открыть чат» for a moment.
+            ShowNotice(string.Format(_localizer["IndicatorMarkNotice"], number));
         }
 
         _markResetTimer.Stop();

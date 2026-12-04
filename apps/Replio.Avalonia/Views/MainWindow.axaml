@@ -170,9 +170,9 @@
                                 </Border.Transitions>
                             </Border>
                             <StackPanel Orientation="Horizontal" Margin="{TemplateBinding Padding}" VerticalAlignment="Center">
-                                <Ellipse Width="7" Height="7" Fill="{DynamicResource EchoAccentBrush}" VerticalAlignment="Center" />
-                                <ContentPresenter Margin="9,0,0,0"
-                                                  VerticalAlignment="Center"
+                                <Ellipse Width="7" Height="7" Margin="0,0,9,0" Fill="{DynamicResource EchoAccentBrush}" VerticalAlignment="Center"
+                                         IsVisible="{Binding IsWhatsNewUnseen}" />
+                                <ContentPresenter VerticalAlignment="Center"
                                                   Content="{TemplateBinding Content}"
                                                   Foreground="{TemplateBinding Foreground}" />
                             </StackPanel>
@@ -186,6 +186,28 @@
         </Style>
         <Style Selector="Button#WhatsNewButton:pointerover /template/ Border#HoverLayer">
             <Setter Property="Opacity" Value="0.05" />
+        </Style>
+        <!-- Meetings calendar (MainViewModel.MeetingCalendar.cs): day cells and meeting chips. -->
+        <Style Selector="Border.calendarDay">
+            <Setter Property="BorderBrush" Value="{DynamicResource EchoBorderBrush}" />
+        </Style>
+        <Style Selector="Border.calendarDay.today">
+            <Setter Property="BorderBrush" Value="{DynamicResource EchoAccentBrush}" />
+        </Style>
+        <Style Selector="Button.calendarEntry">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Name="Chip" CornerRadius="6" Background="{DynamicResource EchoAccentSoftBrush}" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter Content="{TemplateBinding Content}" HorizontalContentAlignment="Stretch" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="Button.calendarEntry:pointerover /template/ Border#Chip">
+            <Setter Property="Background" Value="{DynamicResource EchoHoverBrush}" />
         </Style>
         <!-- Topic rows: drop target and the «Все сессии» / «Без темы» rows. -->
         <Style Selector="Border.topicRow.dropTarget">
@@ -563,7 +585,6 @@
                                 FontSize="13"
                                 Foreground="{DynamicResource EchoSoftTextBrush}"
                                 ToolTip.Tip="{Binding L[TipWhatsNew]}"
-                                IsVisible="{Binding ShowWhatsNewButton}"
                                 Command="{Binding ToggleWhatsNewCommand}">
                             <TextBlock FontWeight="SemiBold" Text="{Binding WhatsNewButtonText}" />
                         </Button>
@@ -593,12 +614,15 @@
                                                    FontWeight="ExtraBold"
                                                    Text="{Binding WhatsNewTitle}" />
                                     </DockPanel>
-                                    <TextBlock Margin="0,12,0,0"
-                                               Foreground="{Binding SecondaryTextBrush}"
-                                               FontSize="14"
-                                               LineHeight="22"
-                                               TextWrapping="Wrap"
-                                               Text="{Binding L[WhatsNewBody]}" />
+                                    <!-- The notes of several versions are long: they scroll inside the card. -->
+                                    <ScrollViewer Margin="0,12,0,0" MaxHeight="460" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                        <TextBlock Margin="0,0,8,0"
+                                                   Foreground="{Binding SecondaryTextBrush}"
+                                                   FontSize="14"
+                                                   LineHeight="22"
+                                                   TextWrapping="Wrap"
+                                                   Text="{Binding L[WhatsNewBody]}" />
+                                    </ScrollViewer>
                                 </StackPanel>
                             </Border>
                         </Popup>
@@ -885,8 +909,41 @@
 
                         <!-- «Сессии»: the session list (also the whole view for «Все сессии» and «Без темы»). -->
                         <Grid Grid.Row="2" RowDefinitions="Auto,*" IsVisible="{Binding ShowSessionsPanel}">
-                            <!-- «Выбрать несколько»: selection and bulk actions, in the list's own row (not in the header). -->
-                            <StackPanel Grid.Row="0" Margin="0,10,0,0" HorizontalAlignment="Right" Orientation="Horizontal" IsVisible="{Binding ShowSessionsPanel}">
+                            <!-- «Календарь» / «Списком» with the month under the calendar (MainViewModel.MeetingCalendar.cs);
+                                 «Выбрать несколько»: selection and bulk actions of the list, in the list's own row (not in the header). -->
+                            <DockPanel Grid.Row="0" Margin="0,10,0,0" LastChildFill="False">
+                                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+                                    <Button Height="34"
+                                            Padding="14,0"
+                                            Command="{Binding ToggleSessionsCalendarCommand}"
+                                            ToolTip.Tip="{Binding SessionsViewToggleTip}"
+                                            Content="{Binding SessionsViewToggleText}" />
+                                    <StackPanel Margin="14,0,0,0" Orientation="Horizontal" IsVisible="{Binding IsSessionsCalendar}">
+                                        <Button Width="34" Height="34" Padding="0" FontSize="17"
+                                                HorizontalContentAlignment="Center"
+                                                Command="{Binding PreviousCalendarMonthCommand}"
+                                                ToolTip.Tip="{Binding L[TipMeetingCalendarPrevious]}"
+                                                Content="‹" />
+                                        <TextBlock MinWidth="150"
+                                                   Margin="10,0"
+                                                   VerticalAlignment="Center"
+                                                   TextAlignment="Center"
+                                                   FontSize="15"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource EchoTextBrush}"
+                                                   Text="{Binding MeetingCalendarMonthTitle}" />
+                                        <Button Width="34" Height="34" Padding="0" FontSize="17"
+                                                HorizontalContentAlignment="Center"
+                                                Command="{Binding NextCalendarMonthCommand}"
+                                                ToolTip.Tip="{Binding L[TipMeetingCalendarNext]}"
+                                                Content="›" />
+                                        <Button Height="34" Margin="10,0,0,0" Padding="14,0"
+                                                Command="{Binding CalendarThisMonthCommand}"
+                                                IsVisible="{Binding !IsMeetingCalendarThisMonth}"
+                                                Content="{Binding L[MeetingCalendarToday]}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" IsVisible="{Binding IsSessionsList}">
                                 <StackPanel Orientation="Horizontal" IsVisible="{Binding !IsSelectionMode}">
                                     <Button Height="34"
                                             Padding="14,0"
@@ -926,8 +983,9 @@
                                             Content="{Binding L[SelectDone]}" />
                                 </StackPanel>
                             </StackPanel>
-                            <TextBlock Grid.Row="1"
-                                       Margin="2,24,0,0"
+                            </DockPanel>
+                            <Grid Grid.Row="1" IsVisible="{Binding IsSessionsList}">
+                            <TextBlock Margin="2,24,0,0"
                                        MaxWidth="520"
                                        HorizontalAlignment="Left"
                                        FontSize="14"
@@ -937,7 +995,6 @@
                                        IsVisible="{Binding VisibleSessionsCount, Converter={x:Static controls:IsZeroConverter.Instance}}" />
 
                             <ListBox x:Name="SessionsList"
-                                     Grid.Row="1"
                                      Margin="0,0,0,0"
                                      ItemsSource="{Binding CompletedSessionsView}"
                                      controls:ItemContainer.Classes="plain"
@@ -1071,6 +1128,76 @@
                                     </DataTemplate>
                                 </ListBox.DataTemplates>
                             </ListBox>
+                            </Grid>
+
+                            <!-- «Календарь» (MainViewModel.MeetingCalendar.cs): the month from Monday, each day with the time and name of
+                                 its meetings; planned ones from the connected calendar are pale. A click opens the meeting. -->
+                            <ScrollViewer Grid.Row="1"
+                                          Margin="0,12,0,0"
+                                          VerticalScrollBarVisibility="Auto"
+                                          HorizontalScrollBarVisibility="Disabled"
+                                          IsVisible="{Binding IsSessionsCalendar}">
+                                <StackPanel Margin="0,0,6,12">
+                                    <ItemsControl ItemsSource="{Binding MeetingCalendarWeekdays}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <UniformGrid Columns="7" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Margin="9,0,0,6" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource EchoMutedBrush}" Text="{Binding}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <ItemsControl ItemsSource="{Binding MeetingCalendarDays}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <UniformGrid Columns="7" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Classes="calendarDay"
+                                                        Classes.today="{Binding IsToday}"
+                                                        Margin="2"
+                                                        MinHeight="96"
+                                                        Padding="6,5"
+                                                        CornerRadius="10"
+                                                        BorderThickness="1"
+                                                        Background="{DynamicResource EchoSurfaceBrush}">
+                                                    <StackPanel>
+                                                        <TextBlock Margin="3,0,0,4"
+                                                                   FontSize="12"
+                                                                   FontWeight="SemiBold"
+                                                                   Opacity="{Binding DayOpacity}"
+                                                                   Foreground="{DynamicResource EchoSoftTextBrush}"
+                                                                   Text="{Binding DayText}" />
+                                                        <ItemsControl ItemsSource="{Binding Entries}">
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate>
+                                                                    <Button Classes="calendarEntry"
+                                                                            Margin="0,0,0,3"
+                                                                            Padding="5,3"
+                                                                            Opacity="{Binding EntryOpacity}"
+                                                                            Command="{Binding $parent[Window].DataContext.OpenCalendarEntryCommand}"
+                                                                            CommandParameter="{Binding}"
+                                                                            ToolTip.Tip="{Binding Tooltip}">
+                                                                        <TextBlock FontSize="12" TextTrimming="CharacterEllipsis">
+                                                                            <Run FontWeight="SemiBold" Foreground="{DynamicResource EchoAccentTextBrush}" Text="{Binding TimeText}" />
+                                                                            <Run Foreground="{DynamicResource EchoTextBrush}" Text="{Binding Title}" />
+                                                                        </TextBlock>
+                                                                    </Button>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </ScrollViewer>
                         </Grid>
 
                         <!-- «Задачи»: what was asked and promised in the meetings of the list, newest meeting first (MainViewModel.Tasks.cs). -->
@@ -3164,15 +3291,40 @@
                                         <controls:EchoThinkingDots DockPanel.Dock="Left" Margin="0,0,8,0" VerticalAlignment="Center" IsVisible="{Binding IsTelegramWaiting}" />
                                         <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource EchoTextBrush}" Text="{Binding TelegramStateText}" />
                                     </DockPanel>
+                                    <!-- The link did not open Telegram: «/start код» to send the bot by hand. -->
+                                    <Border Margin="0,8,0,0" Padding="12,8" CornerRadius="8" Background="{DynamicResource EchoSurfaceAltBrush}" BorderBrush="{DynamicResource EchoBorderBrush}" BorderThickness="1"
+                                            IsVisible="{Binding HasTelegramManual}">
+                                        <StackPanel>
+                                            <TextBlock TextWrapping="Wrap" Classes="settingsHint" Text="{Binding TelegramManualText}" />
+                                            <DockPanel Margin="0,6,0,0">
+                                                <Button DockPanel.Dock="Right" Height="30" Margin="8,0,0,0" Padding="12,0" Command="{Binding CopyTelegramCodeCommand}" Content="{Binding L[CopyText]}" />
+                                                <TextBox Classes="readOnlyText" VerticalAlignment="Center" Background="Transparent" BorderThickness="0" Padding="0" FontSize="14" FontWeight="SemiBold" IsReadOnly="True"
+                                                         Foreground="{DynamicResource EchoTextBrush}" Text="{Binding TelegramManualCommand, Mode=OneWay}" />
+                                            </DockPanel>
+                                        </StackPanel>
+                                    </Border>
                                     <ItemsControl Margin="0,4,0,0" ItemsSource="{Binding TelegramChats}" IsVisible="{Binding HasTelegramChats}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
+                                                <!-- A chat: its name, whether it works (last message, paused, the bot stopped) and «Проверить» / «Продолжить» / «Отключить». -->
                                                 <Border Margin="0,6,0,0" Padding="12,6" CornerRadius="8" Background="{DynamicResource EchoSurfaceAltBrush}" BorderBrush="{DynamicResource EchoBorderBrush}" BorderThickness="1">
                                                     <DockPanel>
-                                                        <Button DockPanel.Dock="Right" Height="30" Padding="12,0" CommandParameter="{Binding}"
-                                                                Command="{Binding $parent[Window].DataContext.RemoveTelegramChatCommand}"
-                                                                Content="{Binding $parent[Window].DataContext.L[TelegramRemove]}" />
-                                                        <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource EchoTextBrush}" Text="{Binding Display}" />
+                                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                                            <Button Height="30" Margin="8,0,0,0" Padding="12,0" CommandParameter="{Binding}" IsVisible="{Binding IsWorking}"
+                                                                    Command="{Binding $parent[Window].DataContext.TestTelegramChatCommand}"
+                                                                    ToolTip.Tip="{Binding $parent[Window].DataContext.L[TipTelegramTest]}"
+                                                                    Content="{Binding $parent[Window].DataContext.L[TelegramTest]}" />
+                                                            <Button Height="30" Margin="8,0,0,0" Padding="12,0" Classes="accent" CommandParameter="{Binding}" IsVisible="{Binding CanResume}"
+                                                                    Command="{Binding $parent[Window].DataContext.ResumeTelegramChatCommand}"
+                                                                    Content="{Binding $parent[Window].DataContext.L[TelegramResume]}" />
+                                                            <Button Height="30" Margin="8,0,0,0" Padding="12,0" CommandParameter="{Binding}"
+                                                                    Command="{Binding $parent[Window].DataContext.RemoveTelegramChatCommand}"
+                                                                    Content="{Binding $parent[Window].DataContext.L[TelegramRemove]}" />
+                                                        </StackPanel>
+                                                        <StackPanel VerticalAlignment="Center">
+                                                            <TextBlock FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource EchoTextBrush}" Text="{Binding Display}" />
+                                                            <TextBlock Margin="0,2,0,0" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource EchoSoftTextBrush}" Text="{Binding StateText}" />
+                                                        </StackPanel>
                                                     </DockPanel>
                                                 </Border>
                                             </DataTemplate>
@@ -3183,6 +3335,7 @@
                                                 Command="{Binding ConnectTelegramCommand}" Content="{Binding L[TelegramConnectPrivate]}" />
                                         <Button Height="34" Margin="0,0,8,6" Padding="14,0" Command="{Binding ConnectTelegramGroupCommand}" Content="{Binding L[TelegramConnectGroup]}" />
                                     </WrapPanel>
+                                    <TextBlock Margin="0,0,0,4" Classes="settingsHint" TextWrapping="Wrap" Text="{Binding TelegramAccountText}" IsVisible="{Binding HasTelegramAccountText}" />
                                     <Grid Margin="0,8,0,0" ColumnDefinitions="230,*" RowDefinitions="Auto,Auto" IsVisible="{Binding HasTelegramChats}">
                                         <TextBlock Margin="0,0,12,0" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource EchoSoftTextBrush}" Text="{Binding L[TelegramAfterMeetingLabel]}" />
                                         <ComboBox Grid.Column="1" MinWidth="260" MaxWidth="360" HorizontalAlignment="Left" DisplayMemberBinding="{Binding Title}"
@@ -3240,7 +3393,8 @@
                                     </StackPanel>
                                     <StackPanel IsVisible="{Binding ShowCrmConnect}">
                                         <StackPanel Margin="0,10,0,0" Orientation="Horizontal">
-                                            <RadioButton GroupName="CrmKind" Classes="segment" IsChecked="{Binding IsCrmBitrixChoice, Mode=TwoWay}" Content="Битрикс24" />
+                                            <RadioButton GroupName="CrmKind" Classes="segment" IsChecked="{Binding IsCrmBitrixChoice, Mode=TwoWay}"
+                                                         IsEnabled="{Binding IsCrmBitrixEnabled}" Content="{Binding CrmBitrixLabel}" />
                                             <RadioButton GroupName="CrmKind" Classes="segment" IsChecked="{Binding IsCrmAmoChoice, Mode=TwoWay}" Content="amoCRM" />
                                         </StackPanel>
                                         <TextBlock Margin="0,10,0,4" FontWeight="SemiBold" Foreground="{DynamicResource EchoTextBrush}" Text="{Binding CrmAddressLabel}" />
