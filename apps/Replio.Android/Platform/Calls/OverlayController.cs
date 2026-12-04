@@ -923,6 +923,8 @@ internal sealed class OverlayController
         topicName.SetPadding(CallUi.Dp(context, 8), 0, CallUi.Dp(context, 4), 0);
         topicName.SetMaxLines(1);
         topicName.Ellipsize = global::Android.Text.TextUtils.TruncateAt.End;
+        // «Без группы» whole even next to «Открыть Replio» with large text; a long name still ends with «…».
+        CallUi.FitLine(topicName, minDp: 11f);
         topic.AddView(topicName, CallUi.Weighted(1));
         ImageView chevron = CallUi.Icon(context, Resource.Drawable.ic_rp_expand, CallUi.Muted);
         chevron.Rotation = topics ? 180 : 0;
