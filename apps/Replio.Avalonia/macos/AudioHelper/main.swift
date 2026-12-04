@@ -4,6 +4,8 @@
 //   replio-audio mic [UID]   the microphone with this device UID (Settings), else the default one, via AVAudioEngine
 //   replio-audio list-devices   the microphones: «[device]<TAB>input<TAB>1|0 (default)<TAB>UID<TAB>name» per line
 //   replio-audio request-mic   asks for microphone access (the macOS prompt) and exits: 0 allowed, 2 not
+//   replio-audio check-screen   «Screen & System Audio Recording» as macOS sees it now: 0 allowed, 2 not
+//   replio-audio request-screen   asks for it (the macOS prompt, Replio on the list in System Settings) and exits
 //   replio-audio decode <media> <out.wav>   the sound of an audio or video file (mp3, m4a, wav, aiff, mp4, mov…)
 //                                             as a 16 kHz mono 16-bit WAV, via AVFoundation; exit 4 = no sound track
 //
@@ -405,7 +407,7 @@ NSApplication.shared.setActivationPolicy(.prohibited)
 
 let arguments = CommandLine.arguments
 guard arguments.count >= 2 else {
-    log("usage: replio-audio system|mic|request-mic")
+    log("usage: replio-audio system|mic|request-mic|check-screen|request-screen")
     exit(64)
 }
 
@@ -416,6 +418,17 @@ if arguments[1] == "list-devices" {
 if arguments[1] == "request-mic" {
     requestMicrophone()
     dispatchMain()
+}
+
+// «Screen & System Audio Recording» as macOS sees it now. Replio's own check keeps the answer it got at launch, while
+// this helper is a new process every time, the same kind that records the call: 0 = allowed, 2 = not allowed.
+if arguments[1] == "check-screen" {
+    exit(CGPreflightScreenCaptureAccess() ? 0 : 2)
+}
+
+// Shows the macOS prompt and puts Replio on the list in System Settings (also after its old entry was cleared).
+if arguments[1] == "request-screen" {
+    exit(CGRequestScreenCaptureAccess() ? 0 : 2)
 }
 
 if arguments[1] == "decode" {
@@ -440,7 +453,7 @@ case "system":
 case "mic":
     startMicrophone(deviceUID: arguments.count >= 3 ? arguments[2] : "")
 default:
-    log("usage: replio-audio system|mic|request-mic")
+    log("usage: replio-audio system|mic|request-mic|check-screen|request-screen")
     exit(64)
 }
 

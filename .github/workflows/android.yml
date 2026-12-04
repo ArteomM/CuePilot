@@ -210,7 +210,8 @@ jobs:
     # The latest APK on the «android-latest» release page, only after it started on the emulator without a crash.
     # Only an APK signed with the key the phones have. The UX-audit and the Plaud/Pin branches never publish: their
     # cached debug keys are not the phones' one (c3qvh6 signs with d3a1b277…, the phones have fe68f883…), so their
-    # work reaches android-latest through the Android branch (claude/project-thread-ow6mwb).
+    # work reaches android-latest through the Android branch (claude/project-thread-ow6mwb). The Windows microphone
+    # (6376kt) and Mac permissions (fn1vq9) branches change no Android code and never publish either.
     # A push whose last commit says «[no release]» is a test build: built and checked on the emulator, never published.
     needs: [build, smoke]
     if: needs.build.outputs.known_key == 'true' && github.ref_name != 'claude/project-thread-uxbmbt' && github.ref_name != 'claude/project-thread-c3qvh6' && github.ref_name != 'claude/project-thread-6376kt' && github.ref_name != 'claude/project-thread-fn1vq9' && !contains(github.event.head_commit.message, '[no release]')
