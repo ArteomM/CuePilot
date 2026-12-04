@@ -38,34 +38,41 @@ public partial class ConversationAssistService
         _openAiClient = openAiClient;
     }
 
+    /// <param name="lookUpWeb">
+    /// Look the request up on the web too: only for a short question the user typed. «Что мне сказать», «Короче» with
+    /// the hint to shorten and the automatic hint are not search queries, and the lookup holds a live hint up to 4 s.
+    /// </param>
     public async Task<AssistResult> BuildWhatShouldISayAsync(
         SessionSummary session,
         string userPrompt,
         AssistOptions options,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool lookUpWeb = true)
     {
         bool smartModeEnabled = options.SmartModeEnabled;
         AppSettings settings = options.Settings;
 
         string transcriptContext = BuildTranscriptContext(session, userPrompt, 26);
-        string webContext = await BuildWebContextAsync(userPrompt, cancellationToken);
+        string webContext = lookUpWeb && userPrompt.Length <= 80 ? await BuildWebContextAsync(userPrompt, cancellationToken) : NoWebContext;
         string visualContext = BuildVisualContext(session, settings, out List<AssistImageInput> images);
         string systemPrompt = HintSystemPrompt(
             options,
-            "You are a meeting copilot assistant. Answer the user's question using session context first, then web context if relevant. Think carefully and return only the final answer.");
+            "You are a meeting copilot assistant. Answer the user's question from the meeting itself (the transcript, the group notes, the screenshots)" +
+            (IsEmptyContext(webContext) ? string.Empty : ", and from the web notes when they help") +
+            ". Think carefully and return only the final answer.");
         string fullPrompt =
             $"Session title: {session.Title}\n" +
             MeetingTypeLine(options) +
             $"User request: {userPrompt}\n" +
             $"Transcript context:\n{transcriptContext}\n\n" +
             TopicHintContext.PromptBlock(options.TopicContext) +
-            $"Visual context:\n{visualContext}\n\n" +
-            $"Web context:\n{webContext}\n\n" +
+            ContextBlock("Visual context", visualContext) +
+            ContextBlock("Web notes", webContext) +
             "Rules: 2-4 short sentences max, answer only in Russian, no markdown, no hallucinations. " +
-            "If web context is missing or weak, say this briefly and continue with session context only.";
+            ServiceNotesRule;
 
         LlmResponse response = await CompleteAsync(options, AssistModelTier.Fast, systemPrompt, fullPrompt, images, cancellationToken);
-        return AssistResult.From(response, LimitSentenceCount(response.Text, 3));
+        return AssistResult.From(response, LimitSentenceCount(WithoutServiceNotes(response.Text), 3));
     }
 
     /// <summary>Ready-to-say phrases for the user's next turn, based on the latest remarks.</summary>
@@ -87,7 +94,7 @@ public partial class ConversationAssistService
             $"User is speaker \"{settings.MicParticipantName}\" (MIC), the other side is \"{(string.IsNullOrWhiteSpace(session.InterlocutorName) ? settings.SystemParticipantName : session.InterlocutorName)}\" (SYSTEM).\n" +
             $"Transcript context (latest lines last):\n{transcriptContext}\n\n" +
             TopicHintContext.PromptBlock(options.TopicContext) +
-            $"Visual context:\n{visualContext}\n\n" +
+            ContextBlock("Visual context", visualContext) +
             "Task: react to the latest remarks of the other side and give the user a reply to say out loud now. " +
             (string.IsNullOrWhiteSpace(options.ReplyLanguage)
                 ? "Return 1-2 short variants in Russian, each on its own line starting with \"- \", "
@@ -95,10 +102,11 @@ public partial class ConversationAssistService
                 : $"Return 1-2 short variants in {options.ReplyLanguage}, each on its own line starting with \"- \", " +
                   "and right under each variant a line starting with \"↳ \" with its Russian translation; ") +
             "each up to 2 sentences, in first person, natural spoken language, no markdown headers, no explanations. " +
-            "If the context is too thin, suggest a polite clarifying reply.";
+            "If the context is too thin, suggest a polite clarifying reply. " +
+            ServiceNotesRule;
 
         LlmResponse response = await CompleteAsync(options, AssistModelTier.Fast, systemPrompt, fullPrompt, images, cancellationToken);
-        return AssistResult.From(response, response.Text.Trim());
+        return AssistResult.From(response, WithoutServiceNotes(response.Text).Trim());
     }
 
     public async Task<AssistResult> BuildNextQuestionSuggestionAsync(
@@ -119,13 +127,14 @@ public partial class ConversationAssistService
             $"Session title: {session.Title}\n" +
             $"Transcript context:\n{transcriptContext}\n\n" +
             TopicHintContext.PromptBlock(options.TopicContext) +
-            $"Visual context:\n{visualContext}\n\n" +
-            $"Web context:\n{webContext}\n\n" +
+            ContextBlock("Visual context", visualContext) +
+            ContextBlock("Web notes", webContext) +
             "Return exactly one question in Russian, no markdown. " +
-            "Do not ask about what the group context already settles; prefer open points from earlier meetings when they fit.";
+            "Do not ask about what the group context already settles; prefer open points from earlier meetings when they fit. " +
+            ServiceNotesRule;
 
         LlmResponse response = await CompleteAsync(options, AssistModelTier.Fast, systemPrompt, fullPrompt, images, cancellationToken);
-        return AssistResult.From(response, NormalizeSingleQuestion(response.Text));
+        return AssistResult.From(response, NormalizeSingleQuestion(WithoutServiceNotes(response.Text)));
     }
 
     public async Task<AssistResult> BuildFollowUpQuestionsAsync(
@@ -747,11 +756,48 @@ public partial class ConversationAssistService
         return question;
     }
 
+    private const string NoWebContext = "(no web context)";
+
+    // Live hints are said out loud or read in a glance: the model must not talk about its inputs.
+    private const string ServiceNotesRule =
+        "Speak only to the point: never mention the transcript, web search, context, sources or what data is missing.";
+
+    // A first sentence about the inputs the model may still write («Веб-контекст отсутствует, опираюсь только на
+    // текущую сессию.», 2026-12-04): cut before the hint is shown.
+    private static readonly Regex ServiceNote = new(
+        @"^\s*[^.!?\n]*(?:веб[- ]?контекст|web context|контекст[а-я]* из (?:сети|интернета)|данных из (?:сети|интернета) нет|опираюсь (?:только )?на|основываясь (?:только )?на (?:текущей )?(?:сесси|стенограмм|транскрипт))[^.!?\n]*[.!?…]+\s*",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    /// <summary>The answer without leading sentences about the context it was made from.</summary>
+    internal static string WithoutServiceNotes(string? text)
+    {
+        string result = text ?? string.Empty;
+        for (int i = 0; i < 2; i++)
+        {
+            Match note = ServiceNote.Match(result);
+            if (!note.Success || note.Length >= result.Trim().Length)
+            {
+                break;
+            }
+
+            result = result[note.Length..];
+        }
+
+        return result.Length > 0 && char.IsLower(result[0]) ? char.ToUpperInvariant(result[0]) + result[1..] : result;
+    }
+
+    private static bool IsEmptyContext(string value) =>
+        string.IsNullOrWhiteSpace(value) || value.StartsWith("(no ", StringComparison.Ordinal);
+
+    /// <summary>A titled block of the request; nothing at all when there is nothing in it (no «(no web context)» to talk about).</summary>
+    private static string ContextBlock(string title, string value) =>
+        IsEmptyContext(value) ? string.Empty : $"{title}:\n{value}\n\n";
+
     private static async Task<string> BuildWebContextAsync(string? query, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(query))
         {
-            return "(no web context)";
+            return NoWebContext;
         }
 
         try
@@ -761,7 +807,7 @@ public partial class ConversationAssistService
             using HttpResponseMessage response = await WebHttpClient.GetAsync(url, cancellationToken);
             if (!response.IsSuccessStatusCode)
             {
-                return "(no web context)";
+                return NoWebContext;
             }
 
             string json = await response.Content.ReadAsStringAsync(cancellationToken);
@@ -833,14 +879,14 @@ public partial class ConversationAssistService
 
             if (snippets.Count == 0)
             {
-                return "(no web context)";
+                return NoWebContext;
             }
 
             return string.Join(Environment.NewLine, snippets.Select(s => "- " + LimitWords(s, 28)));
         }
         catch
         {
-            return "(no web context)";
+            return NoWebContext;
         }
     }
 }

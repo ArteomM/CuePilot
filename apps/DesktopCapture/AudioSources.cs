@@ -32,6 +32,12 @@ namespace DesktopCapture
         public static string CurrentOutputId { get; private set; } = string.Empty;
         public static string CurrentOutputName { get; private set; } = string.Empty;
 
+        /// <summary>
+        /// The last try to open a microphone failed because Windows refused it (privacy settings, the consent prompt for
+        /// desktop apps, an antivirus guarding the microphone): the recording keeps retrying it often (Program.cs).
+        /// </summary>
+        public static bool LastMicRefused { get; private set; }
+
         public static IWaveIn CreateSystemCapture()
         {
 #if WINDOWS
@@ -60,7 +66,7 @@ namespace DesktopCapture
                     }
                     catch (Exception ex)
                     {
-                        Console.WriteLine("[system-error] " + device.FriendlyName + ": " + ex.Message);
+                        Console.WriteLine("[system-error] " + device.FriendlyName + ": " + MicAccess.Describe(ex));
                     }
                 }
 
@@ -77,13 +83,15 @@ namespace DesktopCapture
         /// headset whose microphone cannot connect (0x800704D6, busy with a phone or another app) used to crash
         /// the whole recording on start. With no microphone at all the caller records the computer's sound only.
         /// </summary>
-        public static IWaveIn CreateMicCapture()
+        /// <param name="quiet">The device follower retrying a refused microphone: no «[mic-error]» line for each try.</param>
+        public static IWaveIn CreateMicCapture(bool quiet = false)
         {
 #if WINDOWS
             using (var enumerator = new MMDeviceEnumerator())
             {
                 List<MMDevice> candidates = MicCandidates(enumerator, PreferredMicId);
                 Exception last = null;
+                bool refused = false;
                 foreach (MMDevice device in candidates)
                 {
                     try
@@ -101,16 +109,22 @@ namespace DesktopCapture
 
                         CurrentMicId = device.ID;
                         CurrentMicName = device.FriendlyName;
+                        LastMicRefused = false;
                         return new WasapiCapture(device);
                     }
                     catch (Exception ex)
                     {
                         last = ex;
-                        Console.WriteLine("[mic-error] " + device.FriendlyName + ": " + ex.Message);
+                        refused |= MicAccess.IsAccessDenied(ex);
+                        if (!quiet)
+                        {
+                            Console.WriteLine("[mic-error] " + device.FriendlyName + ": " + MicAccess.Describe(ex));
+                        }
                     }
                 }
 
-                throw new InvalidOperationException("no microphone could be opened", last);
+                LastMicRefused = refused;
+                throw new InvalidOperationException(candidates.Count == 0 ? "no microphone is connected" : "no microphone could be opened", last);
             }
 #else
             return new HelperProcessCapture("mic", PreferredMicId);

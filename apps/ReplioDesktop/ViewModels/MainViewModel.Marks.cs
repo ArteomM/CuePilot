@@ -69,8 +69,9 @@ public partial class MainViewModel
         }
 
         AppendLog($"[mark] Important moment {mark} marked.");
-        OverlayNoticeRequested?.Invoke(string.Format(L["MarkSavedNotice"], mark));
+        // ⭐ answers first: with ⭐ open on the floating bar its «✓ N» is enough, and the notice is not repeated there.
         MarkAdded?.Invoke(mark);
+        OverlayNoticeRequested?.Invoke(string.Format(L["MarkSavedNotice"], mark));
         return mark;
     }
 }

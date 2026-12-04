@@ -13,7 +13,7 @@
     <RootNamespace>ReplioCli</RootNamespace>
     <AssemblyName>replio</AssemblyName>
     <InvariantGlobalization>false</InvariantGlobalization>
-    <Version>1.1.5</Version>
+    <Version>1.1.6</Version>
     <Company>ИП Макаров Артём Павлович</Company>
     <Copyright>© 2026 ИП Макаров Артём Павлович</Copyright>
     <Description>Replio — команда для ИИ-агентов</Description>

@@ -17,6 +17,8 @@ public partial class IndicatorWindow : Window
     private readonly DispatcherTimer _snapshotResetTimer = new() { Interval = TimeSpan.FromSeconds(2.5) };
     private readonly DispatcherTimer _noticeTimer = new() { Interval = TimeSpan.FromSeconds(3.5) };
     private readonly DispatcherTimer _markResetTimer = new() { Interval = TimeSpan.FromSeconds(1.6) };
+    // ⭐ or 📷 answered on its own button (the extras are open): the same news is not repeated in place of «Открыть чат».
+    private DateTime _buttonAnsweredAt = DateTime.MinValue;
 
     private static readonly IBrush SavedBackground = Brush.Parse("#14302A");
     private static readonly IBrush SavedBorder = Brush.Parse("#245446");
@@ -274,11 +276,7 @@ public partial class IndicatorWindow : Window
         });
         _keepOnScreenTimer.Tick += (_, _) => KeepOnScreen();
         _snapshotResetTimer.Tick += (_, _) => ResetSnapshotButton();
-        _noticeTimer.Tick += (_, _) =>
-        {
-            _noticeTimer.Stop();
-            RefreshOverlayToggleLabel();
-        };
+        _noticeTimer.Tick += (_, _) => EndNotice();
         SetOverlayHidden(true);
         SetCaptureState(false);
     }
@@ -322,22 +320,51 @@ public partial class IndicatorWindow : Window
             // 📷 is folded away (the snapshot key was pressed): the answer goes in place of «Открыть чат» for a moment.
             ShowNotice(_localizer[stage == SnapshotStage.Saved ? "IndicatorSnapshotSavedNotice" : "IndicatorSnapshotFailedNotice"]);
         }
+        else if (stage == SnapshotStage.Saved)
+        {
+            // «✓ N» on 📷 says it all: «Снимок N сохранён» that follows for the hidden chat window is not put on the bar.
+            _buttonAnsweredAt = DateTime.UtcNow;
+        }
 
         _snapshotResetTimer.Start();
     }
 
-    /// <summary>A short message in place of «Спросить» for a few seconds: the overlay with its notices is hidden.</summary>
+    /// <summary>
+    /// A short message in place of «Открыть чат» for a few seconds: the overlay with its notices is hidden. As on Windows
+    /// (Arteom 2026-12-04) nothing on the bar moves: the text takes two small lines, cut with «…», and the whole of it is
+    /// in the hint.
+    /// </summary>
     public void ShowNotice(string text)
     {
-        if (string.IsNullOrWhiteSpace(text))
+        if (string.IsNullOrWhiteSpace(text) || DateTime.UtcNow - _buttonAnsweredAt < TimeSpan.FromSeconds(1))
         {
             return;
         }
 
         _noticeTimer.Stop();
-        HideAskButton.Content = new TextBlock { Text = text, TextTrimming = TextTrimming.CharacterEllipsis };
+        HideAskButton.Padding = NoticePadding;
+        HideAskButton.Content = new TextBlock
+        {
+            Text = text,
+            FontSize = 11.5,
+            LineHeight = 14,
+            MaxLines = 2,
+            TextWrapping = TextWrapping.Wrap,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            TextAlignment = TextAlignment.Center
+        };
         ToolTip.SetTip(HideAskButton, text);
         _noticeTimer.Start();
+    }
+
+    private static readonly Thickness NoticePadding = new(6, 1, 6, 1);
+
+    /// <summary>The notice is over: «Открыть чат» or «Скрыть» again.</summary>
+    private void EndNotice()
+    {
+        _noticeTimer.Stop();
+        HideAskButton.ClearValue(PaddingProperty);
+        RefreshOverlayToggleLabel();
     }
 
     public void SetOverlayHidden(bool hidden)
@@ -386,7 +413,7 @@ public partial class IndicatorWindow : Window
 
     private void HideAskButton_OnClick()
     {
-        _noticeTimer.Stop();
+        EndNotice();
         if (OverlayShown != null)
         {
             _overlayHidden = !OverlayShown();
@@ -415,6 +442,10 @@ public partial class IndicatorWindow : Window
         {
             // ⭐ is folded away (the mark key was pressed): the answer goes in place of «Открыть чат» for a moment.
             ShowNotice(string.Format(_localizer["IndicatorMarkNotice"], number));
+        }
+        else
+        {
+            _buttonAnsweredAt = DateTime.UtcNow;
         }
 
         _markResetTimer.Stop();

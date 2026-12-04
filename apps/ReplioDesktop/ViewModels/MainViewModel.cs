@@ -2016,6 +2016,7 @@ public partial class MainViewModel : ObservableObject
 
     private void OnRunningStateChanged(bool running)
     {
+        ResetMicAccessNotice();
         if (running)
         {
             StopSoundCheckForCapture();
@@ -2056,11 +2057,17 @@ public partial class MainViewModel : ObservableObject
     /// <summary>Lines of DesktopCapture that the user should know about: no microphone, another one used, a crash.</summary>
     private void OnCaptureProblemLine(string line)
     {
+        if (OnMicAccessLine(line))
+        {
+            // Windows refused the microphone or it is silent: the bar says what to do (MainViewModel.MicAccess.cs).
+            return;
+        }
+
         if (line.StartsWith("[mic-fallback]", StringComparison.Ordinal))
         {
             OverlayNoticeRequested?.Invoke(string.Format(L["MicFallbackNotice"], line["[mic-fallback]".Length..].Trim()));
         }
-        else if (line.StartsWith("Microphone capture is unavailable", StringComparison.Ordinal))
+        else if (line.StartsWith("Microphone capture is unavailable", StringComparison.Ordinal) && !_micRefusedShown)
         {
             OverlayNoticeRequested?.Invoke(L["MicUnavailableNotice"]);
         }
@@ -2646,7 +2653,7 @@ public partial class MainViewModel : ObservableObject
         return RunAssistAsync(
             L["ActionAsk"],
             prompt,
-            (session, options) => _conversationAssistService.BuildWhatShouldISayAsync(session, prompt, options),
+            (session, options) => _conversationAssistService.BuildWhatShouldISayAsync(session, prompt, options, lookUpWeb: !string.IsNullOrWhiteSpace(promptInput)),
             _ => L["WhatShouldISayFallback"],
             (session, reply) =>
             {

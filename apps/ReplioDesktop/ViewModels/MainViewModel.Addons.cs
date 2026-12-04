@@ -19,6 +19,14 @@ public partial class MainViewModel
     private static readonly TimeSpan ForeignSpeechBeforeHint = TimeSpan.FromMinutes(2);
     private const int ForeignLinesBeforeHint = 6;
 
+    /// <summary>
+    /// «Суфлёр» is hidden for now (Arteom 2026-12-04: «пока скроем функцию суфлёр везде, сосредоточимся на основном»): no
+    /// switch on the floating bar, no panel, no key, no hints and no offers, on every platform and whatever the plan says.
+    /// The code stays; false brings it all back. «Микрофон Replio для звонков» stays in «Речь» only while it is on (a call
+    /// may be using it), so whoever turned it on can still turn it off.
+    /// </summary>
+    public static bool PrompterHidden => true;
+
     private bool _prompterRefusedThisRecording;
     private ReplioAccountInfo? _deferredAccount;
     private DateTime? _foreignSpeechSince;
@@ -65,7 +73,7 @@ public partial class MainViewModel
     /// The plan has the prompter: features.prompter, or a server that does not report add-ons yet, developer mode or no
     /// account (then nothing changes against before).
     /// </summary>
-    public bool IsPrompterAllowed => IsDeveloperMode || !IsSignedIn || _account == null || !Addons.Known || Addons.Prompter;
+    public bool IsPrompterAllowed => !PrompterHidden && (IsDeveloperMode || !IsSignedIn || _account == null || !Addons.Known || Addons.Prompter);
 
     /// <summary>Allowed and not refused by the server during this recording: the switch, the panel and the key.</summary>
     public bool IsPrompterAvailable => IsPrompterAllowed && !_prompterRefusedThisRecording;
@@ -81,7 +89,7 @@ public partial class MainViewModel
     /// The prompter exists in this app (Windows; the Mac prompter is a later stage): its hints and «Суфлёр отключён» are not
     /// shown where it would sell or end something that is not there.
     /// </summary>
-    private static bool PrompterOnThisPlatform => OperatingSystem.IsWindows();
+    private static bool PrompterOnThisPlatform => !PrompterHidden && OperatingSystem.IsWindows();
 
     /// <summary>«Речь»: «Суфлёр для звонков на других языках подключается в тарифе. Подробнее».</summary>
     public bool ShowPrompterAddonHint => PrompterOnThisPlatform && CanOfferAddons && !IsPrompterAllowed && !IsAddonHintHidden("prompter");
@@ -245,7 +253,7 @@ public partial class MainViewModel
     /// <summary>«Суфлёр отключён…» once, on the bar of the first recording after the prompter ended.</summary>
     private void ShowPendingPrompterEndedNotice()
     {
-        if (!_settings.PrompterEndedNoticePending || IsPrompterAllowed || IsPrivatePlan)
+        if (PrompterHidden || !_settings.PrompterEndedNoticePending || IsPrompterAllowed || IsPrivatePlan)
         {
             return;
         }

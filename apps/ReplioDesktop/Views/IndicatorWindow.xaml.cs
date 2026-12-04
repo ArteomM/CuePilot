@@ -19,6 +19,8 @@ public partial class IndicatorWindow : Window
     private readonly DispatcherTimer _snapshotResetTimer = new() { Interval = TimeSpan.FromSeconds(2.5) };
     private readonly DispatcherTimer _noticeTimer = new() { Interval = TimeSpan.FromSeconds(3.5) };
     private readonly DispatcherTimer _markResetTimer = new() { Interval = TimeSpan.FromSeconds(1.6) };
+    // ⭐ or 📷 answered on its own button (the extras are open): the same news is not repeated in place of «Открыть чат».
+    private DateTime _buttonAnsweredAt = DateTime.MinValue;
 
     private static readonly Brush SavedBackground = Frozen("#14302A");
     private static readonly Brush SavedBorder = Frozen("#245446");
@@ -63,11 +65,7 @@ public partial class IndicatorWindow : Window
             MarkButton.ClearValue(BorderBrushProperty);
             MarkButton.ClearValue(ForegroundProperty);
         };
-        _noticeTimer.Tick += (_, _) =>
-        {
-            _noticeTimer.Stop();
-            RefreshOverlayToggleLabel();
-        };
+        _noticeTimer.Tick += (_, _) => EndNotice();
         SetOverlayHidden(true);
         SetCaptureState(false);
         // The bar keeps the place the user gave it: the prompter panel and longer labels grow the window, never move the bar.
@@ -278,22 +276,58 @@ public partial class IndicatorWindow : Window
             // 📷 is folded away (the snapshot key was pressed): the answer goes in place of «Открыть чат» for a moment.
             ShowNotice(_localizer[stage == SnapshotStage.Saved ? "IndicatorSnapshotSavedNotice" : "IndicatorSnapshotFailedNotice"]);
         }
+        else if (stage == SnapshotStage.Saved)
+        {
+            // «✓ N» on 📷 says it all: «Снимок N сохранён» that follows for the hidden chat window is not put on the bar.
+            _buttonAnsweredAt = DateTime.UtcNow;
+        }
 
         _snapshotResetTimer.Start();
     }
 
-    /// <summary>A short message in place of «Спросить» for a few seconds: the overlay with its notices is hidden.</summary>
+    /// <summary>
+    /// A short message in place of «Открыть чат» for a few seconds: the overlay with its notices is hidden. The button keeps
+    /// its width (Arteom 2026-12-04: «📷 Снимок 3 сохранён» widened it, the bar jerked and a quick second press on 📷 hit
+    /// ⭐ instead): the text takes two small lines, cut with «…», and the whole of it is in the hint.
+    /// </summary>
     public void ShowNotice(string text)
     {
-        if (string.IsNullOrWhiteSpace(text))
+        if (string.IsNullOrWhiteSpace(text) || DateTime.UtcNow - _buttonAnsweredAt < TimeSpan.FromSeconds(1))
         {
             return;
         }
 
+        if (!_noticeTimer.IsEnabled && HideAskButton.ActualWidth > 0)
+        {
+            HideAskButton.Width = HideAskButton.ActualWidth;
+        }
+
         _noticeTimer.Stop();
-        HideAskButton.Content = new TextBlock { Text = text, TextTrimming = TextTrimming.CharacterEllipsis };
+        HideAskButton.Padding = NoticePadding;
+        HideAskButton.Content = new TextBlock
+        {
+            Text = text,
+            FontSize = 11.5,
+            LineHeight = 14,
+            LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
+            MaxHeight = 28,
+            TextWrapping = TextWrapping.Wrap,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            TextAlignment = TextAlignment.Center
+        };
         HideAskButton.ToolTip = text;
         _noticeTimer.Start();
+    }
+
+    private static readonly Thickness NoticePadding = new(6, 1, 6, 1);
+
+    /// <summary>The notice is over: «Открыть чат» or «Скрыть» again, at the same width as before.</summary>
+    private void EndNotice()
+    {
+        _noticeTimer.Stop();
+        HideAskButton.ClearValue(WidthProperty);
+        HideAskButton.ClearValue(PaddingProperty);
+        RefreshOverlayToggleLabel();
     }
 
     public void SetOverlayHidden(bool hidden)
@@ -342,7 +376,7 @@ public partial class IndicatorWindow : Window
 
     private void HideAskButton_OnClick(object sender, RoutedEventArgs e)
     {
-        _noticeTimer.Stop();
+        EndNotice();
         if (OverlayShown != null)
         {
             _overlayHidden = !OverlayShown();
@@ -367,7 +401,7 @@ public partial class IndicatorWindow : Window
 
     private bool ExtrasOpen => ExtrasPanel.Visibility == Visibility.Visible;
 
-    /// <summary>«›» opens ⭐, 📷, the microphone and «Суфлёр» next to the bar, «‹» folds them again (Arteom 2026-11-30: the bar was too wide).</summary>
+    /// <summary>«›» opens ⭐, 📷 and the microphone next to the bar, «‹» folds them again (Arteom 2026-11-30: the bar was too wide).</summary>
     private void MoreButton_OnClick(object sender, RoutedEventArgs e)
     {
         ExtrasPanel.Visibility = ExtrasOpen ? Visibility.Collapsed : Visibility.Visible;
@@ -397,6 +431,10 @@ public partial class IndicatorWindow : Window
         {
             // ⭐ is folded away (the key Ctrl+Shift+B marks too): the answer goes in place of «Открыть чат» for a moment.
             ShowNotice(string.Format(_localizer["IndicatorMarkNotice"], number));
+        }
+        else
+        {
+            _buttonAnsweredAt = DateTime.UtcNow;
         }
 
         _markResetTimer.Stop();

@@ -104,11 +104,16 @@ public partial class MainViewModel
                 _soundCheckSystemMax = Math.Max(_soundCheckSystemMax, system);
             });
             _soundCheck.Finished += () => RunOnUi(FinishSoundCheck);
-            _soundCheck.LogLine += line => RunOnUi(() => AppendLog(line));
+            _soundCheck.LogLine += line => RunOnUi(() =>
+            {
+                AppendLog(line);
+                OnSoundCheckMicLine(line);
+            });
         }
 
         _soundCheckMicMax = _soundCheckSystemMax = 0;
         SoundCheckMicLevel = SoundCheckSystemLevel = 0;
+        ResetSoundCheckMicAccess();
         AudioHealthMessage = string.Empty;
         SoundCheckStatus = L["SoundCheckRunningHint"];
         IsSoundCheckRunning = true;
@@ -127,7 +132,7 @@ public partial class MainViewModel
         bool computer = _soundCheckSystemMax >= SoundHeardLevel;
         bool voice = _soundCheckMicMax >= VoiceHeardLevel;
         SoundCheckStatus = string.Join(" ",
-            L[voice ? "SoundCheckMicOk" : "SoundCheckMicSilent"],
+            voice ? L["SoundCheckMicOk"] : SoundCheckMicSilentVerdict(),
             L[computer ? "SoundCheckSystemOk" : "SoundCheckSystemSilent"]);
         AppendLog($"[sound-check] Done: mic peak {_soundCheckMicMax:0.000}, computer peak {_soundCheckSystemMax:0.000}.");
     }
