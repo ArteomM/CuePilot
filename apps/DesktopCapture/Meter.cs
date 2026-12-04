@@ -22,6 +22,8 @@ namespace DesktopCapture
         private static int RunMeter(int seconds, string playFile, bool cable = false)
         {
             float systemPeak = 0, micPeak = 0;
+            // Any sample above zero from the microphone: a refused or muted one sends digital zeros (or nothing).
+            bool micHeardAny = false;
             IDisposable player = null;
             object gate = new object();
             var stop = new ManualResetEvent(false);
@@ -50,12 +52,14 @@ namespace DesktopCapture
                 try
                 {
                     mic = AudioSources.CreateMicCapture();
-                    mic.DataAvailable += (_, e) => { float p = Peak(e.Buffer, e.BytesRecorded, mic.WaveFormat); lock (gate) { micPeak = Math.Max(micPeak, p); } };
+                    mic.DataAvailable += (_, e) => { float p = Peak(e.Buffer, e.BytesRecorded, mic.WaveFormat); lock (gate) { micPeak = Math.Max(micPeak, p); micHeardAny |= p > 0f; } };
                     mic.StartRecording();
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine("[level-error] mic " + ex.Message);
+                    Console.WriteLine("[level-error] mic " + MicAccess.Describe(ex));
+                    // «[mic-denied]»: Windows refused the microphone; the app says where to allow it.
+                    MicAccess.ReportIfDenied(AudioSources.LastMicRefused || MicAccess.IsAccessDenied(ex));
                     mic = null;
                 }
 
@@ -73,7 +77,8 @@ namespace DesktopCapture
                     stop.Set();
                 }) { IsBackground = true }.Start();
 
-                DateTime until = DateTime.UtcNow.AddSeconds(Math.Clamp(seconds, 1, 120));
+                DateTime started = DateTime.UtcNow;
+                DateTime until = started.AddSeconds(Math.Clamp(seconds, 1, 120));
                 while (DateTime.UtcNow < until && !stop.WaitOne(100))
                 {
                     float s, m;
@@ -85,6 +90,19 @@ namespace DesktopCapture
                     }
 
                     Console.WriteLine(string.Format(CultureInfo.InvariantCulture, cable ? "[level] cable={0:0.000} mic={1:0.000}" : "[level] system={0:0.000} mic={1:0.000}", s, m));
+                }
+
+                bool heard;
+                lock (gate)
+                {
+                    heard = micHeardAny;
+                }
+
+                if (mic != null && !heard && DateTime.UtcNow - started > TimeSpan.FromSeconds(3))
+                {
+                    // Opened, yet not one sample above zero: muted in the system or silenced by a privacy switch.
+                    Console.WriteLine("[mic-zero] " + AudioSources.CurrentMicName);
+                    MicAccess.ReportIfDenied(false);
                 }
 
                 return 0;

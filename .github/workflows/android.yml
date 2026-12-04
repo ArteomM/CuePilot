@@ -212,7 +212,7 @@ jobs:
     # cached debug keys are not the phones' one (c3qvh6 signs with d3a1b277…, the phones have fe68f883…), so their
     # work reaches android-latest through the Android branch (claude/project-thread-ow6mwb).
     needs: [build, smoke]
-    if: needs.build.outputs.known_key == 'true' && github.ref_name != 'claude/project-thread-uxbmbt' && github.ref_name != 'claude/project-thread-c3qvh6'
+    if: needs.build.outputs.known_key == 'true' && github.ref_name != 'claude/project-thread-uxbmbt' && github.ref_name != 'claude/project-thread-c3qvh6' && github.ref_name != 'claude/project-thread-6376kt'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4

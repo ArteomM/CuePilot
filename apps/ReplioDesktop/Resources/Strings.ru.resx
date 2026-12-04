@@ -984,6 +984,13 @@
   <data name="CaptureFailedToStart" xml:space="preserve"><value>Запись не началась: {0}</value></data>
   <data name="MicFallbackNotice" xml:space="preserve"><value>Основной микрофон недоступен, пишу с другого: {0}</value></data>
   <data name="MicUnavailableNotice" xml:space="preserve"><value>Микрофон недоступен: записываю только звук компьютера. Проверьте микрофон в «Настройки → Речь → Проверить звук».</value></data>
+  <data name="MicDeniedNotice" xml:space="preserve"><value>Windows не даёт Replio микрофон, поэтому ваш голос не записывается. В настройках микрофона включите доступ для классических приложений (и для Replio, если он есть в списке) или разрешите Replio микрофон в антивирусе. Запись продолжается: микрофон подключится сам.</value></data>
+  <data name="MicZeroNotice" xml:space="preserve"><value>Микрофон «{0}» присылает полную тишину: он выключен в Windows или Windows не даёт Replio к нему доступ. Проверьте настройки микрофона, а в «Параметры → Звук» его громкость. Запись продолжается.</value></data>
+  <data name="MicZeroUnnamed" xml:space="preserve"><value>по умолчанию</value></data>
+  <data name="MicOpenWindowsSettings" xml:space="preserve"><value>Открыть настройки микрофона</value></data>
+  <data name="MicRestoredNotice" xml:space="preserve"><value>Микрофон подключился: {0}. Ваш голос снова записывается.</value></data>
+  <data name="SoundCheckMicDenied" xml:space="preserve"><value>Windows не даёт Replio микрофон. Нажмите «Открыть настройки микрофона», включите доступ к микрофону для классических приложений (и для Replio, если он есть в списке) и проверьте звук ещё раз. Если стоит антивирус, разрешите Replio микрофон и в нём.</value></data>
+  <data name="SoundCheckMicZero" xml:space="preserve"><value>Микрофон присылает полную тишину: он выключен в Windows или Windows не даёт Replio к нему доступ. Нажмите «Открыть настройки микрофона», а в «Параметры → Звук» проверьте громкость микрофона.</value></data>
   <data name="AudioDevicesTitle" xml:space="preserve"><value>Устройства</value></data>
   <data name="AudioDeviceMic" xml:space="preserve"><value>Микрофон</value></data>
   <data name="AudioDeviceOutput" xml:space="preserve"><value>Звук собеседников с устройства</value></data>

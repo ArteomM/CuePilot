@@ -4159,6 +4159,10 @@
                                         </Grid>
                                         <TextBlock Margin="0,8,0,0" MaxWidth="560" HorizontalAlignment="Left" Foreground="{DynamicResource EchoTextBrush}" TextWrapping="Wrap" Text="{Binding SoundCheckStatus}"
                                                    Visibility="{Binding ShowSoundCheckLevels, Converter={StaticResource BoolToVisibility}}" />
+                                        <!-- Windows refused the microphone or it sends digital silence (MainViewModel.MicAccess.cs). -->
+                                        <TextBlock Margin="0,6,0,0" HorizontalAlignment="Left" Visibility="{Binding ShowMicSettingsLink, Converter={StaticResource BoolToVisibility}}">
+                                            <Hyperlink Style="{StaticResource AddonLinkStyle}" Command="{Binding OpenMicSettingsCommand}"><Run Text="{Binding L[MicOpenWindowsSettings], Mode=OneWay}" /></Hyperlink>
+                                        </TextBlock>
                                         <TextBlock Margin="0,8,0,0" Foreground="{DynamicResource EchoTextBrush}" TextWrapping="Wrap" Text="{Binding AudioHealthMessage}" />
                                         <StackPanel Visibility="{Binding IsCapturing, Converter={StaticResource BoolToVisibility}}">
                                             <TextBlock Margin="0,4,0,0" FontSize="13" Foreground="{DynamicResource EchoMutedBrush}" Text="{Binding SystemStatsText}" />

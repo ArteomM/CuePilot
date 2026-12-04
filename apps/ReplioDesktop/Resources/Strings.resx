@@ -984,6 +984,13 @@
   <data name="CaptureFailedToStart" xml:space="preserve"><value>The recording did not start: {0}</value></data>
   <data name="MicFallbackNotice" xml:space="preserve"><value>The main microphone is unavailable, recording from another: {0}</value></data>
   <data name="MicUnavailableNotice" xml:space="preserve"><value>The microphone is unavailable: recording the computer sound only. Check it in Settings → Speech → Check sound.</value></data>
+  <data name="MicDeniedNotice" xml:space="preserve"><value>Windows does not let Replio use the microphone, so your voice is not recorded. In the microphone settings, allow access for desktop apps (and for Replio if it is listed), or allow Replio the microphone in your antivirus. The recording goes on: the microphone joins by itself.</value></data>
+  <data name="MicZeroNotice" xml:space="preserve"><value>The microphone “{0}” sends complete silence: it is muted in Windows or Windows does not let Replio use it. Check the microphone settings and its volume in Settings → Sound. The recording goes on.</value></data>
+  <data name="MicZeroUnnamed" xml:space="preserve"><value>default</value></data>
+  <data name="MicOpenWindowsSettings" xml:space="preserve"><value>Open microphone settings</value></data>
+  <data name="MicRestoredNotice" xml:space="preserve"><value>Microphone connected: {0}. Your voice is recorded again.</value></data>
+  <data name="SoundCheckMicDenied" xml:space="preserve"><value>Windows does not let Replio use the microphone. Press “Open microphone settings”, allow microphone access for desktop apps (and for Replio if it is listed) and check the sound again. If you use an antivirus, allow Replio the microphone there too.</value></data>
+  <data name="SoundCheckMicZero" xml:space="preserve"><value>The microphone sends complete silence: it is muted in Windows or Windows does not let Replio use it. Press “Open microphone settings” and check the microphone volume in Settings → Sound.</value></data>
   <data name="AudioDevicesTitle" xml:space="preserve"><value>Devices</value></data>
   <data name="AudioDeviceMic" xml:space="preserve"><value>Microphone</value></data>
   <data name="AudioDeviceOutput" xml:space="preserve"><value>Other participants from device</value></data>

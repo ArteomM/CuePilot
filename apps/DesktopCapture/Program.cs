@@ -243,6 +243,12 @@ namespace DesktopCapture
 #pragma warning restore CS0219
                 var followSignal = new AutoResetEvent(false);
 
+                // A microphone that sends only digital zeros for half a minute is muted in Windows or silenced by a privacy
+                // switch (real microphones always have some noise): «[mic-zero]» tells the app once per microphone.
+                long micSamplesSeen = 0;
+                bool micHeard = false;
+                bool micZeroReported = false;
+
                 IWaveIn micCapture = null;
                 try
                 {
@@ -251,6 +257,9 @@ namespace DesktopCapture
                 }
                 catch (Exception ex)
                 {
+                    // Before the general line, so the app says where to allow the microphone (MicAccess.cs). The device
+                    // follower below keeps trying it and the recording picks it up by itself («[mic-restored]»).
+                    MicAccess.ReportIfDenied(AudioSources.LastMicRefused);
                     Console.WriteLine("Microphone capture is unavailable: " + ex.Message);
                 }
 
@@ -328,6 +337,8 @@ namespace DesktopCapture
                         lock (sync)
                         {
                             micStats.TotalBytes += eventArgs.BytesRecorded;
+                            micSamplesSeen += monoSamples.Length;
+                            micHeard |= localPeak > 0f;
                             micStats.Peak = localPeak > micStats.Peak ? localPeak : micStats.Peak;
                             double now = ClockNow();
                             micTrack?.Append(monoSamples, capture.WaveFormat.SampleRate, now);
@@ -371,7 +382,8 @@ namespace DesktopCapture
                 // The new device is opened first; if it does not open, the current one keeps recording.
                 // follow = true: the device follower moves to what Windows uses now; the choice in Settings stays as it is.
                 object switchGate = new object();
-                void SwitchDevice(string kind, string id, bool follow = false)
+                // quiet: the follower retrying a refused microphone every few seconds writes no error line each time.
+                void SwitchDevice(string kind, string id, bool follow = false, bool quiet = false)
                 {
                     lock (switchGate)
                     {
@@ -388,11 +400,15 @@ namespace DesktopCapture
                         IWaveIn next;
                         try
                         {
-                            next = mic ? AudioSources.CreateMicCapture() : AudioSources.CreateSystemCapture();
+                            next = mic ? AudioSources.CreateMicCapture(quiet) : AudioSources.CreateSystemCapture();
                         }
                         catch (Exception ex)
                         {
-                            Console.WriteLine("[" + kind + "-error] " + ex.Message);
+                            if (!quiet)
+                            {
+                                Console.WriteLine("[" + kind + "-error] " + ex.Message);
+                            }
+
                             return;
                         }
 
@@ -450,6 +466,12 @@ namespace DesktopCapture
                             AttachMic(next, false);
                             micCapture = next;
                             micFailed = false;
+                            lock (sync)
+                            {
+                                micSamplesSeen = 0;
+                                micHeard = false;
+                                micZeroReported = false;
+                            }
                         }
                         else
                         {
@@ -543,7 +565,10 @@ namespace DesktopCapture
                     }
                     catch (Exception ex)
                     {
-                        Console.WriteLine("[mic-error] " + ex.Message);
+                        // Not started: the device follower retries it (a microphone that never started is not «working»).
+                        micFailed = true;
+                        Console.WriteLine("[mic-error] " + MicAccess.Describe(ex));
+                        MicAccess.ReportIfDenied(MicAccess.IsAccessDenied(ex));
                         Console.WriteLine("Microphone capture is unavailable: " + ex.Message);
                     }
                 }
@@ -576,6 +601,7 @@ namespace DesktopCapture
                         float[] micChunk = null;
                         double systemChunkStart = -1;
                         double micChunkStart = -1;
+                        bool reportMicZero = false;
 
                         lock (sync)
                         {
@@ -593,7 +619,18 @@ namespace DesktopCapture
                             {
                                 micChunk = TakeChunkAtPause(micChunkState, options);
                                 micChunkStart = micChunkState.LastCutStart;
+                                if (!micZeroReported && !micHeard && micSamplesSeen > micChunkState.SampleRate * 30L)
+                                {
+                                    micZeroReported = true;
+                                    reportMicZero = true;
+                                }
                             }
+                        }
+
+                        if (reportMicZero)
+                        {
+                            Console.WriteLine("[mic-zero] " + AudioSources.CurrentMicName);
+                            MicAccess.ReportIfDenied(false);
                         }
 
                         double seconds = (DateTime.UtcNow - startedAt).TotalSeconds;
@@ -776,12 +813,22 @@ namespace DesktopCapture
                         return;
                     }
 
-                    SwitchDevice(kind, null, follow: true);
+                    // A microphone Windows refused (privacy switch, the consent prompt, an antivirus) is tried again every few
+                    // seconds without an error line each time: once the user allows it, the recording picks it up by itself.
+                    bool retryRefused = mic && !works && AudioSources.LastMicRefused;
+                    SwitchDevice(kind, null, follow: true, quiet: retryRefused);
                     string now2 = mic ? AudioSources.CurrentMicId : AudioSources.CurrentOutputId;
+                    bool worksNow = mic ? micCapture != null && !micFailed : !systemFailed;
+                    if (mic && !works && worksNow)
+                    {
+                        Console.WriteLine("[mic-restored] " + AudioSources.CurrentMicName);
+                    }
+
                     if (!string.Equals(now2, target, StringComparison.OrdinalIgnoreCase))
                     {
-                        // It would not open (a Bluetooth microphone busy elsewhere): not again for half a minute.
-                        followBad[target] = now.AddSeconds(30);
+                        // It would not open (a Bluetooth microphone busy elsewhere): not again for half a minute; a refused
+                        // one again in a few seconds.
+                        followBad[target] = now.AddSeconds(mic && !worksNow && AudioSources.LastMicRefused ? 3 : 30);
                     }
                 }
 
