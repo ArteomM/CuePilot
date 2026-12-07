@@ -18,8 +18,8 @@
     <Copyright>© 2026 ИП Макаров Артём Павлович</Copyright>
     <Description>Replio — команда для ИИ-агентов</Description>
     <AssemblyTitle>Replio — команда для ИИ-агентов</AssemblyTitle>
-    <AssemblyVersion>1.1.5.0</AssemblyVersion>
-    <FileVersion>1.1.5.0</FileVersion>
+    <AssemblyVersion>1.1.6.0</AssemblyVersion>
+    <FileVersion>1.1.6.0</FileVersion>
     <Product>Replio</Product>
   </PropertyGroup>
 
