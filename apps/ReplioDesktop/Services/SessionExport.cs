@@ -14,7 +14,9 @@ public enum ExportFormat
     Docx,
     Pdf,
     Markdown,
-    Text
+    Text,
+    /// <summary>A page that opens in any browser: only the group's report is saved so (GroupReportHtml.cs).</summary>
+    Html
 }
 
 public enum ExportBlockKind
@@ -52,6 +54,7 @@ public static class SessionExport
         ExportFormat.Docx => "docx",
         ExportFormat.Pdf => "pdf",
         ExportFormat.Markdown => "md",
+        ExportFormat.Html => "html",
         _ => "txt"
     };
 
@@ -60,6 +63,7 @@ public static class SessionExport
         ExportFormat.Docx => "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         ExportFormat.Pdf => "application/pdf",
         ExportFormat.Markdown => "text/markdown",
+        ExportFormat.Html => "text/html",
         _ => "text/plain"
     };
 
@@ -130,6 +134,7 @@ public static class SessionExport
         ExportFormat.Docx => BuildDocx(document),
         ExportFormat.Pdf => BuildPdf(document),
         ExportFormat.Markdown => Encoding.UTF8.GetBytes(BuildMarkdown(document)),
+        ExportFormat.Html => throw new NotSupportedException("A page is made by GroupReportHtml."),
         _ => Encoding.UTF8.GetBytes(BuildText(document))
     };
 
@@ -435,7 +440,7 @@ public static class SessionExport
         return builder.Build();
     }
 
-    private static byte[] Font(string name)
+    internal static byte[] Font(string name)
     {
         using Stream? stream = typeof(SessionExport).Assembly.GetManifestResourceStream("Replio.Fonts." + name);
         if (stream == null)

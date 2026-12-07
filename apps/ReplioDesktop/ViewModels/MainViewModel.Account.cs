@@ -460,6 +460,7 @@ public partial class MainViewModel
         OnAddonsChanged();
         OnTelegramAccountChanged();
         OnCrmStateChanged();
+        OnReportChanged();
     }
 
     private void SetReplioModel(ReplioModelOption? value, Action<string> store)

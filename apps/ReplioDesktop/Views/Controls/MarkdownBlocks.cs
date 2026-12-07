@@ -222,11 +222,35 @@ public static class MarkdownBlocks
 /// </summary>
 public static class MarkdownLinks
 {
-    /// <summary>Group 1: the text, group 2: the address (http, https or file).</summary>
-    public const string Pattern = @"\[([^\]\n]+)\]\((https?://[^)\s]+|file:///[^)\s]+)\)";
+    /// <summary>Group 1: the text, group 2: the address (http, https, file, or Replio's own «replio://» of a group's report).</summary>
+    public const string Pattern = @"\[([^\]\n]+)\]\((https?://[^)\s]+|file:///[^)\s]+|replio://[^)\s]+)\)";
+
+    /// <summary>Opens a «replio://» link inside the app (a meeting at a line, a material of a group); set by MainViewModel.Report.cs.</summary>
+    public static Action<string>? OpenInApp { get; set; }
+
+    /// <summary>The hint of a «replio://» link: the line it points to, the meeting or the material; set by MainViewModel.Report.cs.</summary>
+    public static Func<string, string?>? DescribeInApp { get; set; }
+
+    /// <summary>What the pointer shows over a link: the address, or for Replio's own links what they point to.</summary>
+    public static string? TipOf(string url)
+    {
+        if (url.StartsWith("replio:", StringComparison.OrdinalIgnoreCase))
+        {
+            string? tip = DescribeInApp?.Invoke(url);
+            return string.IsNullOrWhiteSpace(tip) ? null : tip;
+        }
+
+        return Uri.UnescapeDataString(url);
+    }
 
     public static void Open(string url)
     {
+        if (url.StartsWith("replio:", StringComparison.OrdinalIgnoreCase))
+        {
+            OpenInApp?.Invoke(url);
+            return;
+        }
+
         if (!Uri.TryCreate(url, UriKind.Absolute, out Uri? uri))
         {
             return;

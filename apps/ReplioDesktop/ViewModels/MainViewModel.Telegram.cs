@@ -553,6 +553,7 @@ public partial class MainViewModel
             ExportSummary or ExportTranscript or ExportEmail when SelectedSession is { } session => MeetingMessage(session, what),
             ShareTasks => TasksMessage(),
             ShareDay => DayMessage(),
+            ExportReport => ReportMessage(),
             _ => null
         };
         if (parts == null || parts.Count == 0)

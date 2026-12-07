@@ -59,7 +59,7 @@ public static class MarkdownInlines
             else
             {
                 string url = match.Groups[5].Value;
-                var link = new Hyperlink(new Run(match.Groups[4].Value)) { Cursor = Cursors.Hand, ToolTip = Uri.UnescapeDataString(url) };
+                var link = new Hyperlink(new Run(match.Groups[4].Value)) { Cursor = Cursors.Hand, ToolTip = MarkdownLinks.TipOf(url) };
                 link.SetResourceReference(TextElement.ForegroundProperty, "EchoAccentTextBrush");
                 link.Click += (_, _) => MarkdownLinks.Open(url);
                 inlines.Add(link);

@@ -563,6 +563,65 @@ public class SessionTopic
     /// <summary>After each meeting its summary and tasks go to the deal by themselves; null means yes.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? CrmAuto { get; set; }
+
+    /// <summary>«Отчёт»: the latest report of the group for a manager (MainViewModel.Report.cs); null until one is made.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public TopicReport? Report { get; set; }
+}
+
+/// <summary>
+/// «Отчёт по группе»: status, changes, deadlines, tasks, risks and questions, each line with a link to the minute of a
+/// meeting or to a document (GroupReport.cs). Made when asked; the one before is handed to the next for «Что изменилось».
+/// </summary>
+public class TopicReport
+{
+    /// <summary>The report as Markdown; its links are «replio://meeting/…» and «replio://source/…».</summary>
+    public string Text { get; set; } = string.Empty;
+
+    public DateTime MadeAt { get; set; } = DateTime.Now;
+
+    /// <summary>«on_track», «at_risk», «off_track» or empty when the model gave none.</summary>
+    public string Status { get; set; } = string.Empty;
+
+    /// <summary>The reason after the status, one line, without links.</summary>
+    public string StatusReason { get; set; } = string.Empty;
+
+    /// <summary>The group's meetings and materials it was made from: a different stamp now means the group changed since.</summary>
+    public string Stamp { get; set; } = string.Empty;
+
+    public int Meetings { get; set; }
+
+    public int Documents { get; set; }
+
+    /// <summary>Lines with a number or date not found in the source they cite.</summary>
+    public int Unconfirmed { get; set; }
+
+    /// <summary>The tasks as they were when the report was made: the HTML file filters them.</summary>
+    public List<TopicReportTask> Tasks { get; set; } = [];
+
+    public double? CostRub { get; set; }
+}
+
+/// <summary>A row of the report's «Задачи»: from the summaries' «## Задачи», ticks from «Задачи».</summary>
+public class TopicReportTask
+{
+    public string Text { get; set; } = string.Empty;
+
+    public string Owner { get; set; } = string.Empty;
+
+    public string Due { get; set; } = string.Empty;
+
+    /// <summary>The deadline read from <see cref="Due"/>; null when it says no date Replio understands.</summary>
+    public DateTime? DueDate { get; set; }
+
+    /// <summary>«done», «overdue» or «open».</summary>
+    public string State { get; set; } = string.Empty;
+
+    public string SessionId { get; set; } = string.Empty;
+
+    public string SessionTitle { get; set; } = string.Empty;
+
+    public DateTime SessionDate { get; set; }
 }
 
 /// <summary>The calendar meeting a recording was made in: its name, time and the people invited.</summary>

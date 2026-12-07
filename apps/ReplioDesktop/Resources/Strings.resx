@@ -1522,4 +1522,30 @@
   <data name="IndicatorMarkNotice" xml:space="preserve"><value>⭐ Marked: {0}</value></data>
   <data name="IndicatorSnapshotSavedNotice" xml:space="preserve"><value>📷 Saved</value></data>
   <data name="IndicatorSnapshotFailedNotice" xml:space="preserve"><value>📷 Not saved</value></data>
+  <data name="TopicTabReport" xml:space="preserve"><value>Report</value></data>
+  <data name="TipTopicTabReport" xml:space="preserve"><value>Status, deadlines, tasks, risks and questions for the next meeting from all the group's meetings and materials</value></data>
+  <data name="ReportMake" xml:space="preserve"><value>Make report</value></data>
+  <data name="ReportRemake" xml:space="preserve"><value>Make again</value></data>
+  <data name="TipReportMake" xml:space="preserve"><value>Make a report from all the group's meetings and materials (about a minute)</value></data>
+  <data name="TipCopyReport" xml:space="preserve"><value>Copy the report</value></data>
+  <data name="ReportBusy" xml:space="preserve"><value>Making the report… about a minute</value></data>
+  <data name="ReportCounts" xml:space="preserve"><value>Meetings: {0} · materials: {1}</value></data>
+  <data name="ReportOutdated" xml:space="preserve"><value>meetings or materials changed, make it again</value></data>
+  <data name="ReportMadeAt" xml:space="preserve"><value>made at {0}</value></data>
+  <data name="ReportMadeOn" xml:space="preserve"><value>made {0}</value></data>
+  <data name="ReportUnconfirmed" xml:space="preserve"><value>lines not confirmed: {0}</value></data>
+  <data name="ReportHint" xml:space="preserve"><value>The report gathers from all the group's meetings and materials: status, what changed, deadlines, tasks with overdue ones, risks, discrepancies and questions for the next meeting. Every line links to the minute of a meeting or a document, and lines with numbers not found in their sources are marked «unconfirmed».</value></data>
+  <data name="ReportNoMaterial" xml:space="preserve"><value>The group has no meetings or materials yet. Record a meeting or add documents to «Knowledge base», and you can make a report here.</value></data>
+  <data name="ReportLocked" xml:space="preserve"><value>The group report is in the Pro, Team and Private plans.</value></data>
+  <data name="ReportSignIn" xml:space="preserve"><value>Sign in to Replio to make group reports.</value></data>
+  <data name="ReportStatusOnTrack" xml:space="preserve"><value>On track</value></data>
+  <data name="ReportStatusAtRisk" xml:space="preserve"><value>At risk</value></data>
+  <data name="ReportStatusOffTrack" xml:space="preserve"><value>Off track</value></data>
+  <data name="ReportMeetingGone" xml:space="preserve"><value>This meeting is no longer there</value></data>
+  <data name="ReportSourceGone" xml:space="preserve"><value>This material is no longer in the group</value></data>
+  <data name="ReportSpeakerMe" xml:space="preserve"><value>Me</value></data>
+  <data name="ReportSpeakerOther" xml:space="preserve"><value>Other side</value></data>
+  <data name="ReportMaterial" xml:space="preserve"><value>Group material</value></data>
+  <data name="ReportKind" xml:space="preserve"><value>Group report</value></data>
+  <data name="ExportFormatHtml" xml:space="preserve"><value>Page (.html) with filters, opens offline</value></data>
 </root>

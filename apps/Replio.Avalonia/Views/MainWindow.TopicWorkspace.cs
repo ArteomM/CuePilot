@@ -24,6 +24,12 @@ public partial class MainWindow
         _viewModel.NoteEditor = (title, text) => Dispatcher.UIThread.Invoke(() => EchoNoteDialog.Show(this, _viewModel.L, title, text));
         _viewModel.QuestionItems.CollectionChanged += QuestionItems_OnCollectionChanged;
         _viewModel.TopicGraphChanged += () => Dispatcher.UIThread.Post(CloseGraphDetails);
+        // A link of «Отчёт» to a line: the meeting opens on «Транскрипт», the list shows that line once laid out.
+        _viewModel.TranscriptLineRequested += line => Dispatcher.UIThread.Post(() =>
+        {
+            TranscriptList.SelectedItem = line;
+            TranscriptList.ScrollIntoView(line);
+        }, DispatcherPriority.Background);
         TopicGraphView.NodeSelected += ShowGraphDetails;
         TopicGraphView.LayoutChanged += _viewModel.SaveGraphLayout;
         AddHandler(KeyDownEvent, KnowledgePaste_OnPreviewKeyDown, RoutingStrategies.Tunnel);

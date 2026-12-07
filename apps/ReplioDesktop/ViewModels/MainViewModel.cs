@@ -331,6 +331,7 @@ public partial class MainViewModel : ObservableObject
         InitializeVoices();
         InitializeTasks();
         InitializeDayDigest();
+        InitializeReport();
         InitializeTelegram();
         InitializeCalendar();
         InitializeMeetingCalendar();

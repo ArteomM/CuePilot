@@ -41,7 +41,7 @@ public partial class MainWindow
             Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom
         };
         menu.Items.Add(new System.Windows.Controls.MenuItem { Header = _viewModel.L["ExportMenuTitle"], IsEnabled = false, FontWeight = FontWeights.SemiBold });
-        foreach (ViewModels.ExportFormatOption option in _viewModel.ExportFormats)
+        foreach (ViewModels.ExportFormatOption option in _viewModel.ExportFormatsFor(what))
         {
             menu.Items.Add(CreateMenuItem(option.Title, () => _ = _viewModel.ExportAsync(what, option.Format)));
         }
@@ -61,7 +61,7 @@ public partial class MainWindow
         menu.IsOpen = true;
     }
 
-    /// <summary>«В Telegram» on «Задачи» and «Итоги дня» (Tag «tasks» or «day»): one chat gets it at once, else a pick.</summary>
+    /// <summary>«В Telegram» on «Задачи», «Итоги дня» and «Отчёт» (Tag «tasks», «day», «report»): one chat gets it at once, else a pick.</summary>
     private void TelegramButton_OnClick(object sender, RoutedEventArgs e)
     {
         if (sender is not System.Windows.Controls.Button button || button.Tag is not string what || !_viewModel.HasTelegramChats)

@@ -176,6 +176,12 @@ public sealed class ReplioAccountInfo
     /// <summary>Битрикс24 and amoCRM (Settings → Интеграции): the plans «Про», «Команда» and «Приватный».</summary>
     public bool Crm { get; init; }
 
+    /// <summary>
+    /// «Отчёт» of a group (MainViewModel.Report.cs): the plans «Про», «Команда» and «Приватный». The server's «report»
+    /// flag, or «crm» from a server that does not send it yet (the same plans).
+    /// </summary>
+    public bool Report { get; init; }
+
     public IReadOnlyList<ReplioModelOption> FastModels { get; init; } = [];
     public IReadOnlyList<ReplioModelOption> AnalysisModels { get; init; } = [];
     public IReadOnlyList<ReplioModelOption> SttModels { get; init; } = [];
@@ -281,6 +287,7 @@ public sealed class ReplioAccountInfo
             ModelChoice = Json.Bool(features, "model_choice"),
             Telegram = Json.Bool(features, "telegram"),
             Crm = Json.Bool(features, "crm"),
+            Report = Json.Bool(features, "report") || Json.Bool(features, "crm"),
             FastModels = Models(models, "fast"),
             AnalysisModels = Models(models, "analysis"),
             SttModels = Models(models, "stt"),

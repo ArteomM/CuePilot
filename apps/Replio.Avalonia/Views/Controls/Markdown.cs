@@ -88,7 +88,7 @@ public static class MarkdownInlines
             TextDecorations = TextDecorations.Underline,
             Cursor = new Cursor(StandardCursorType.Hand)
         };
-        ToolTip.SetTip(link, Uri.UnescapeDataString(url));
+        ToolTip.SetTip(link, MarkdownLinks.TipOf(url));
         link.Bind(TextBlock.ForegroundProperty, link.GetResourceObservable("EchoAccentTextBrush"));
         link.PointerReleased += (_, e) =>
         {

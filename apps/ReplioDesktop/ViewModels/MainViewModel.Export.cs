@@ -29,6 +29,12 @@ public partial class MainViewModel
     /// <param name="what"><see cref="ExportSummary"/>, <see cref="ExportTranscript"/> or <see cref="ExportEmail"/>.</param>
     public async Task ExportAsync(string what, ExportFormat format)
     {
+        if (what == ExportReport)
+        {
+            await ExportReportAsync(format);
+            return;
+        }
+
         if (SelectedSession is not { } session)
         {
             return;

@@ -869,6 +869,18 @@
                                                  IsVisible="{Binding IsTopicKnowledgeStale}" />
                                     </StackPanel>
                                 </RadioButton>
+                                <RadioButton GroupName="TopicTab" Classes="topicTab" IsChecked="{Binding IsTopicTabReport, Mode=TwoWay}" ToolTip.Tip="{Binding L[TipTopicTabReport]}"
+                                             IsVisible="{Binding HasGroupTabs}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding L[TopicTabReport]}" />
+                                        <Ellipse Width="7"
+                                                 Height="7"
+                                                 Margin="6,0,0,0"
+                                                 VerticalAlignment="Center"
+                                                 Fill="{DynamicResource EchoAccentBrush}"
+                                                 IsVisible="{Binding IsReportOutdated}" />
+                                    </StackPanel>
+                                </RadioButton>
                                 <RadioButton GroupName="TopicTab" Classes="topicTab" IsChecked="{Binding IsTopicTabKnowledge, Mode=TwoWay}" ToolTip.Tip="{Binding L[TipTopicTabKnowledge]}"
                                              IsVisible="{Binding HasGroupTabs}">
                                     <StackPanel Orientation="Horizontal">
@@ -1406,6 +1418,118 @@
                                                    Foreground="{DynamicResource EchoMutedBrush}"
                                                    Text="{Binding DayDigestEmptyHint}"
                                                    IsVisible="{Binding !HasDayDigest}" />
+                                    </Grid>
+                                </Border>
+                            </Grid>
+                        </Border>
+
+                        <!-- «Отчёт»: the group's report (MainViewModel.Report.cs); its links open the meeting at the line or the material. -->
+                        <Border Grid.Row="2"
+                                Margin="0,16,0,0"
+                                Padding="24,16,16,14"
+                                CornerRadius="16"
+                                Background="{DynamicResource EchoSurfaceBrush}"
+                                BorderBrush="{DynamicResource EchoBorderBrush}"
+                                BorderThickness="1"
+                                IsVisible="{Binding ShowReportPanel}">
+                            <Grid RowDefinitions="Auto,*">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock FontSize="18"
+                                                       FontWeight="ExtraBold"
+                                                       Foreground="{DynamicResource EchoTextBrush}"
+                                                       Text="{Binding L[ReportKind]}" />
+                                            <!-- The status the report gave: green, amber or red dot. -->
+                                            <Border Margin="10,0,0,0"
+                                                    Padding="9,2,11,3"
+                                                    CornerRadius="10"
+                                                    VerticalAlignment="Center"
+                                                    Background="{DynamicResource EchoSurfaceAltBrush}"
+                                                    IsVisible="{Binding HasReportStatus}">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Ellipse Width="8" Height="8" Margin="0,0,6,0" VerticalAlignment="Center" Fill="#2FBF71" IsVisible="{Binding IsReportOnTrack}" />
+                                                    <Ellipse Width="8" Height="8" Margin="0,0,6,0" VerticalAlignment="Center" Fill="#F0A830" IsVisible="{Binding IsReportAtRisk}" />
+                                                    <Ellipse Width="8" Height="8" Margin="0,0,6,0" VerticalAlignment="Center" Fill="#E5484D" IsVisible="{Binding IsReportOffTrack}" />
+                                                    <TextBlock FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource EchoTextBrush}" Text="{Binding ReportStatusTitle}" />
+                                                </StackPanel>
+                                            </Border>
+                                        </StackPanel>
+                                        <StackPanel Margin="0,3,0,0" Orientation="Horizontal">
+                                            <controls:EchoThinkingDots Margin="0,0,8,0" VerticalAlignment="Center" IsVisible="{Binding IsReportBusy}" />
+                                            <TextBlock Classes="staleStatus"
+                                                       Classes.stale="{Binding IsReportOutdated}"
+                                                       FontSize="13"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       Text="{Binding ReportInfo}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button Height="34"
+                                                Padding="16,0"
+                                                Command="{Binding MakeReportCommand}"
+                                                ToolTip.Tip="{Binding L[TipReportMake]}"
+                                                Content="{Binding MakeReportText}"
+                                                IsVisible="{Binding IsReportAvailable}" />
+                                        <!-- «Сохранить ▾»: a page with filters, Word, PDF or Markdown. -->
+                                        <Button Height="34"
+                                                Margin="8,0,0,0"
+                                                Padding="14,0"
+                                                Tag="report"
+                                                Click="ExportButton_OnClick"
+                                                ToolTip.Tip="{Binding L[TipExportSave]}"
+                                                IsEnabled="{Binding HasReport}">
+                                            <TextBlock><Run Text="{Binding L[ExportSave]}" /><Run Text=" ▾" /></TextBlock>
+                                        </Button>
+                                        <Button Height="34"
+                                                Margin="8,0,0,0"
+                                                Padding="14,0"
+                                                Command="{Binding CopyReportCommand}"
+                                                ToolTip.Tip="{Binding L[TipCopyReport]}"
+                                                Content="{Binding L[CopyText]}" />
+                                        <Button Height="34"
+                                                Margin="8,0,0,0"
+                                                Padding="14,0"
+                                                Tag="report"
+                                                Click="TelegramButton_OnClick"
+                                                ToolTip.Tip="{Binding L[TipTelegramSend]}"
+                                                Content="{Binding L[TelegramSend]}"
+                                                IsEnabled="{Binding HasReport}"
+                                                IsVisible="{Binding HasTelegramChats}" />
+                                    </StackPanel>
+                                </Grid>
+                                <Border Grid.Row="1" Margin="0,12,0,0" BorderBrush="{DynamicResource EchoBorderBrush}" BorderThickness="0,1,0,0">
+                                    <Grid Margin="0,12,0,0">
+                                        <controls:MarkdownDocumentView Markdown="{Binding ReportText}"
+                                                                       IsVisible="{Binding HasReport}" />
+                                        <StackPanel MaxWidth="520"
+                                                    Margin="0,40,0,0"
+                                                    HorizontalAlignment="Center"
+                                                    VerticalAlignment="Top"
+                                                    IsVisible="{Binding !HasReport}">
+                                            <TextBlock TextAlignment="Center"
+                                                       TextWrapping="Wrap"
+                                                       FontSize="14"
+                                                       LineHeight="21"
+                                                       Foreground="{DynamicResource EchoMutedBrush}"
+                                                       Text="{Binding ReportEmptyHint}" />
+                                            <TextBlock Margin="0,14,0,0"
+                                                       TextAlignment="Center"
+                                                       TextWrapping="Wrap"
+                                                       FontSize="14"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource EchoTextBrush}"
+                                                       Text="{Binding ReportLockedText}"
+                                                       IsVisible="{Binding IsReportLocked}" />
+                                            <Button Height="34"
+                                                    Margin="0,10,0,0"
+                                                    Padding="14,0"
+                                                    HorizontalAlignment="Center"
+                                                    Command="{Binding OpenUpgradeCommand}"
+                                                    ToolTip.Tip="{Binding L[TipAccountUpgrade]}"
+                                                    Content="{Binding L[AccountUpgrade]}"
+                                                    IsVisible="{Binding ShowReportUpgrade}" />
+                                        </StackPanel>
                                     </Grid>
                                 </Border>
                             </Grid>
@@ -2357,7 +2481,8 @@
                                                Text="{Binding VoicesStatus}" IsVisible="{Binding HasVoicesStatus}" />
                                 </Grid>
                             </Border>
-                            <ListBox Grid.Row="2"
+                            <ListBox x:Name="TranscriptList"
+                                     Grid.Row="2"
                                      Margin="0,18,0,0"
                                      Background="Transparent"
                                      BorderThickness="0"

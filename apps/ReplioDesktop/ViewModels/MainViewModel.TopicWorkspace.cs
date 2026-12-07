@@ -482,6 +482,8 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(ShowKnowledgePanel));
         OnPropertyChanged(nameof(ShowQuestionsPanel));
         OnPropertyChanged(nameof(ShowGraphPanel));
+        OnPropertyChanged(nameof(IsTopicTabReport));
+        OnPropertyChanged(nameof(ShowReportPanel));
         if (TopicTab == TopicTabGraph)
         {
             OnPropertyChanged(nameof(GraphStatusText));
@@ -491,6 +493,7 @@ public partial class MainViewModel
         OnQuestionsScopeChanged();
         RefreshTasks();
         RefreshDayDigest();
+        RefreshReport();
     }
 
     /// <summary>Selected topic changed, or its sessions or sources did.</summary>

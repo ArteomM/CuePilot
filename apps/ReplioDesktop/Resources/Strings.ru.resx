@@ -1522,4 +1522,30 @@
   <data name="IndicatorMarkNotice" xml:space="preserve"><value>⭐ Отмечено: {0}</value></data>
   <data name="IndicatorSnapshotSavedNotice" xml:space="preserve"><value>📷 Снимок сохранён</value></data>
   <data name="IndicatorSnapshotFailedNotice" xml:space="preserve"><value>📷 Снимок не сохранён</value></data>
+  <data name="TopicTabReport" xml:space="preserve"><value>Отчёт</value></data>
+  <data name="TipTopicTabReport" xml:space="preserve"><value>Статус, сроки, задачи, риски и вопросы к следующей встрече по всем встречам и материалам группы</value></data>
+  <data name="ReportMake" xml:space="preserve"><value>Собрать отчёт</value></data>
+  <data name="ReportRemake" xml:space="preserve"><value>Собрать заново</value></data>
+  <data name="TipReportMake" xml:space="preserve"><value>Собрать отчёт по всем встречам и материалам группы (около минуты)</value></data>
+  <data name="TipCopyReport" xml:space="preserve"><value>Скопировать отчёт</value></data>
+  <data name="ReportBusy" xml:space="preserve"><value>Собираю отчёт… это займёт около минуты</value></data>
+  <data name="ReportCounts" xml:space="preserve"><value>Встреч: {0} · материалов: {1}</value></data>
+  <data name="ReportOutdated" xml:space="preserve"><value>встречи или материалы изменились, соберите заново</value></data>
+  <data name="ReportMadeAt" xml:space="preserve"><value>собран в {0}</value></data>
+  <data name="ReportMadeOn" xml:space="preserve"><value>собран {0}</value></data>
+  <data name="ReportUnconfirmed" xml:space="preserve"><value>не подтверждено строк: {0}</value></data>
+  <data name="ReportHint" xml:space="preserve"><value>Отчёт соберёт по всем встречам и материалам группы: статус, что изменилось, сроки, задачи с просрочкой, риски, расхождения и вопросы к следующей встрече. У каждой строки есть ссылка на минуту встречи или документ, а строки с числами, которых нет в источниках, помечаются «не подтверждено».</value></data>
+  <data name="ReportNoMaterial" xml:space="preserve"><value>В группе ещё нет встреч и материалов. Запишите встречу или добавьте документы в «База знаний», и здесь можно будет собрать отчёт.</value></data>
+  <data name="ReportLocked" xml:space="preserve"><value>Отчёт по группе есть в тарифах Про, Команда и Приватный.</value></data>
+  <data name="ReportSignIn" xml:space="preserve"><value>Войдите в Replio, чтобы собирать отчёты по группам.</value></data>
+  <data name="ReportStatusOnTrack" xml:space="preserve"><value>Идёт по плану</value></data>
+  <data name="ReportStatusAtRisk" xml:space="preserve"><value>Есть риски</value></data>
+  <data name="ReportStatusOffTrack" xml:space="preserve"><value>Отстаём</value></data>
+  <data name="ReportMeetingGone" xml:space="preserve"><value>Этой встречи больше нет</value></data>
+  <data name="ReportSourceGone" xml:space="preserve"><value>Этого материала больше нет в группе</value></data>
+  <data name="ReportSpeakerMe" xml:space="preserve"><value>Я</value></data>
+  <data name="ReportSpeakerOther" xml:space="preserve"><value>Собеседник</value></data>
+  <data name="ReportMaterial" xml:space="preserve"><value>Материал группы</value></data>
+  <data name="ReportKind" xml:space="preserve"><value>Отчёт по группе</value></data>
+  <data name="ExportFormatHtml" xml:space="preserve"><value>Страница (.html) с фильтрами, открывается без интернета</value></data>
 </root>
